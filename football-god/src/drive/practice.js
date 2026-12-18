@@ -5,7 +5,7 @@ export {shells}
 let memory=[]
 let volatile=false
 function valid(r){
-  return r&&(!r.defend||r.defend===true&&isDefender(r.defender)&&Number.isInteger(r.scheme)&&!!shells[r.scheme])&&Number.isInteger(r.seed)&&r.seed>=0&&Number.isInteger(r.concept)&&!!calls[r.concept]&&
+  return r&&(r.scheme==null&&!r.defend||Number.isInteger(r.scheme)&&!!shells[r.scheme])&&(!r.defend||r.defend===true&&isDefender(r.defender))&&Number.isInteger(r.seed)&&r.seed>=0&&Number.isInteger(r.concept)&&!!calls[r.concept]&&
     Number.isInteger(r.down)&&r.down>=1&&r.down<=4&&r.spot>0&&r.spot<100&&r.distance>0&&r.distance<=100&&
     Number.isInteger(r.target)&&!!names[r.target]&&[r.spot,r.distance,r.gain,r.elapsed,r.seed].every(Number.isFinite)&&
     [r.space,r.pressure,r.release].every(n=>r.target===0?n===null:Number.isFinite(n)&&n>=0)&&typeof r.play==='string'

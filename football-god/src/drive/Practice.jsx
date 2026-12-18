@@ -8,7 +8,7 @@ const ratio=(a,b)=>b?a+' / '+b:'—'
 const decimal=n=>n==null?'—':n.toFixed(1)
 const avg=(val,suffix='')=>val==null?'—':decimal(val)+suffix
 const signed=v=>(v>0?'+':'')+decimal(v)
-const shell=r=>r.defend?r.scheme:r.seed%shells.length
+const shell=r=>r.scheme??r.seed%4
 const label=r=>['','1st','2nd','3rd','4th'][r.down]+' & '+(r.spot+r.distance>=99.999?'goal':Math.ceil(r.distance-1e-6))
 function Band({title,rows}){
  const s=statsFor(rows)
@@ -54,7 +54,7 @@ export default function Practice({start}){
    ]).map(([label,v])=><div key={label}><small>{label}</small><strong>{v}</strong></div>)}</div>
    <div className="practicePanels">
     <section><h2>Yards per snap</h2><p>Select a matchup to filter the report.</p>
-    <div className="matchMatrix"><span/>{shells.map(d=><span key={d}>{d}</span>)}
+    <div className="matrixWrap"><div className="matchMatrix"><span/>{shells.map(d=><span key={d}>{d}</span>)}
      {calls.map(({name},i)=><React.Fragment key={name}><span>{name}</span>{shells.map((d,j)=>{
        const cell=statsFor(side.filter(r=>r.concept===i&&shell(r)===j))
        return <button key={j} aria-label={name+' vs '+d} aria-description={cell.n?signed(cell.avg)+' yards per snap over '+cell.n+' attempts':'No snaps'} aria-pressed={call===i&&def===j} disabled={!cell.n}
@@ -63,7 +63,7 @@ export default function Practice({start}){
          {cell.n?<>{signed(cell.avg)}<small>{cell.n} {cell.n===1?'snap':'snaps'}</small></>:'—'}
        </button>
      })}</React.Fragment>)}
-    </div></section>
+    </div></div></section>
     <section><h2>{defending?'Opponent passing':'Passing windows'}</h2><p>Completions by space at release</p>
      <Band title="Under 1 yd" rows={throws.filter(r=>r.space<1)}/>
      <Band title="1 to under 3 yd" rows={throws.filter(r=>r.space>=1&&r.space<3)}/>

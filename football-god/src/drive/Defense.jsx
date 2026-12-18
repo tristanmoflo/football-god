@@ -4,20 +4,25 @@ import {calls,names} from './engine'
 import {defenderName,playerCredit,shells,shellNotes} from './defense'
 
 function Board({scheme}){
-  const high=scheme===1?[0]:scheme===3?[-9,3]:[-8,8]
+  const high=scheme===1?[0]:scheme===3?[-9,3]:scheme===4?[-15,0,15]:scheme===5?[]:[-8,8]
+  const under=scheme===4?[-15,-5,5,15]:[-16,-7,5,16,1.2]
   return <svg viewBox="-23 -1 46 21" aria-hidden="true">
     <path d="M-23 4H23" stroke="#698a9a" strokeWidth=".29"/>
     {[-16,-8,4,16].map(x=><circle key={x} cx={x} cy="2" r=".7" fill="#cdd4db"/>)}
     {[-3.6,-1.6,1,3.55].map(x=><g key={x}>
       <circle cx={x} cy="5.5" r=".68" fill="currentColor"/><path d={'M'+x+' 5V2'} stroke="currentColor" strokeWidth=".38"/></g>)}
-    {[-16,-7,5,16,1.2].map((x,i)=><g key={x}>
+    {under.map((x,i)=><g key={x}>
       <circle cx={x} cy="8" r=".77" fill="currentColor"/>
-      {scheme===3&&i===1?<path d="M-7 8L-5 5L-6 0" fill="none" stroke="#ff9d65" strokeWidth=".7"/>:
-        scheme===1||scheme===3?<path d={'M'+x+' 7.5L'+x*.95+' 2'} stroke="currentColor" strokeDasharray=".75" strokeWidth=".44"/>:
+      {(scheme===3&&i===1||scheme===5&&(i===1||i===4))?<path d={'M'+x+' 8l1 -3 -1 -5'} fill="none" stroke="#ff9d65" strokeWidth=".7"/>:
+        scheme===1||scheme===3||scheme===5?<path d={'M'+x+' 7.5L'+x*.95+' 2'} stroke="currentColor" strokeDasharray=".75" strokeWidth=".44"/>:
         <ellipse cx={x} cy={scheme===0&&(i===0||i===3)?12:9} rx="4" ry="2.5" fill="currentColor" fillOpacity=".16" stroke="currentColor" strokeWidth=".32"/>}
     </g>)}
     {high.map(x=><g key={x}><ellipse cx={x} cy={scheme===3&&x<0?11:16} rx={scheme===1?10:7} ry="3" fill="currentColor" fillOpacity=".14" stroke="currentColor" strokeWidth=".32"/>
       <circle cx={x} cy={scheme===3&&x<0?10:14} r=".79" fill="currentColor"/></g>)}
+    {scheme===5&&[-9,2].map(x=><g key={x}>
+      <circle cx={x} cy="11.5" r=".74" fill="currentColor"/>
+      <path d={'M'+x+' 11L'+(x+2)+' 2'} stroke="currentColor" strokeDasharray=".75" strokeWidth=".44"/>
+    </g>)}
     {scheme===1&&<circle cx="-3" cy="10" r=".7" fill="currentColor"/>}
   </svg>
 }

@@ -105,3 +105,9 @@
 @media(max-width:950px){.offenseBook .playCalls{grid-template-columns:repeat(5,minmax(0,1fr))}.callCue{min-height:0;margin-bottom:12px}.callGroups{width:min(100%,320px)}}
 @media(max-width:630px){.offenseBook .playCalls{grid-template-columns:repeat(3,minmax(0,1fr))}.offenseBook .playCalls small{white-space:normal}}
 @media(max-width:374px){.offenseBook .playCalls{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.labShell{display:flex;align-items:center;justify-content:space-between;font-size:12px;color:#c0cad1;gap:6px;margin-top:8px}
+.labShell select{max-width:60%;font-size:11px}
+.scoutDetail{font-size:12px;margin-top:9px}
+.scoutDetail summary{font-weight:600;color:#b1d6ff}
+@media(min-width:671px) and (max-width:950px){.defensiveCalls{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:670px){.defensiveCalls{grid-template-columns:repeat(2,minmax(0,1fr))}}

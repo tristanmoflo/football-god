@@ -12,6 +12,7 @@ const zone=r=>{
  const team=code=>({LA:'LAR',ARZ:'ARI'})[code]||code
  return +v>20?'middle':team(side)===team(r.t)?'own20':'red'
 }
+export const distanceBand=distance=>distance<=2?'1–2':distance<=6?'3–6':distance<=10?'7–10':'11+'
 export function collectDropbacks(rows,events,chart,participation){
  const source=index(events),ch=index(chart)
  return rows.filter(r=>!r.exclude&&!r.flag&&types.has(r.k)&&r.t&&+r.down>=1&&+r.down<=4&&+r.dist>0).map(r=>{
@@ -22,7 +23,7 @@ export function collectDropbacks(rows,events,chart,participation){
   const pass=['Catch','Incomplete','INT'].includes(r.k)
   const yards=['Incomplete','INT'].includes(r.k)?0:numeric(r.y)
   const distance=+r.dist
-  const band=distance<=2?'1–2':distance<=6?'3–6':distance<=10?'7–10':'11+'
+  const band=distanceBand(distance)
   return {r,passer,rush,blitz,pressure,pass,yards,band,zone:zone(r),
    motion:flag(c?.is_motion),action:flag(c?.is_play_action),screen:flag(c?.is_screen_pass),
    throwTime:pass?numeric(p?.time_to_throw):null,read:c?.read_thrown||'',coverage:p?.defense_coverage_type||'',
@@ -43,7 +44,10 @@ export function pocketStats(rows){
    net:average(yardage,x=>x.yards),netN:yardage.length,seconds:average(measured,x=>x.throwTime),clockN:measured.length}
 }
 
+const coverTags=['COVER_0','COVER_1','COVER_2','2_MAN','COVER_3','COVER_4','COVER_6','COVER_9','COMBO']
 export const dimensions={
+ coverage:{name:'Coverage',labels:['Cover 0','Cover 1','Cover 2','2 Man','Cover 3','Cover 4','Cover 6','Cover 9','Combo','Other','Not tagged'],
+   group:x=>!x.coverage?10:coverTags.includes(x.coverage)?coverTags.indexOf(x.coverage):9},
  rush:{name:'Rush count',labels:['1–3','Four','Five','Six or more','Zero listed','Missing'],
    group:x=>x.rush==null?5:x.rush===0?4:x.rush<4?0:x.rush===4?1:x.rush===5?2:3},
  blitz:{name:'Blitzers',labels:['None','One','Two or more','Missing'],group:x=>x.blitz==null?3:Math.min(2,x.blitz)},

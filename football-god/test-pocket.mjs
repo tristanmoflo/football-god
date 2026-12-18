@@ -2,7 +2,21 @@ import assert from 'node:assert/strict'
 import {readFileSync,existsSync} from 'node:fs'
 import {unzipSync,strFromU8} from 'fflate'
 import Papa from 'papaparse'
+import {rushScout,defensiveDraw} from './src/drive/scout.js'
 import {collectDropbacks,matchRush,pocketStats,gameSensitivity,dimensions} from './src/pocket.js'
+const sample=Array.from({length:40},(_,i)=>({r:{game_id:String(i%4),down:1,season:2025},side:'SF',band:'7–10',zone:'middle',rush:i<30?4:i<38?5:6}))
+const scout=rushScout([...sample,...sample.map(x=>({...x,side:'OPP'})),...sample.map(x=>({...x,rush:null}))])
+const opening=scout({down:1,distance:10,spot:30})
+assert.equal(opening.n,40)
+assert.equal(opening.five,8)
+assert.equal(opening.six,2)
+assert.equal(opening.games,4)
+assert.equal(scout({down:2,distance:10,spot:98}).scope,'All field situations')
+assert.equal(rushScout(sample.slice(0,23)),null)
+const simulated=sample.map((_,i)=>defensiveDraw(opening,(i+.5)/40,(i%4)/4))
+assert.equal(simulated.filter(i=>i===5).length,2)
+assert.equal(simulated.filter(i=>i===3).length,8)
+assert.equal(new Set(simulated).size,6)
 const row={r:{t:'SF',season:2026,down:3,game_id:'one'},band:'7–10',zone:'middle',passer:'A',rush:4,yards:0}
 const tests=[row,{...row,yards:8},{...row,rush:5,yards:10},{...row,rush:6,yards:-2},
  {...row,rush:5,zone:'red'},{...row,rush:5,passer:'B'},{...row,rush:null},{...row,rush:0}]
@@ -53,6 +67,16 @@ if(existsSync(file)){
   assert.equal(stats.netN,stats.n)
   assert.equal(stats.attempts+stats.sacks+list.filter(x=>x.r.k==='Scramble').length,stats.n)
   assert.equal(stats.pressures,list.filter(x=>x.pressure===true).length)
+ }
+ const scout=rushScout(group)
+ if(scout){
+   for(const down of [1,2,3,4])for(const distance of [1,4,10,14])for(const spot of [8,37,80]){
+     const p=scout({down,distance,spot})
+     assert(p.n>=24&&p.n>=p.five+p.six)
+     assert.deepEqual(p,rushScout(group.map(x=>({...x,yards:0,pressure:null})) )({down,distance,spot}))
+   }
+   const first=scout({down:1,distance:10,spot:30})
+   console.log('First and 10 at own 30, rush sample',first)
  }
  console.log('Verified pressure tags, matched controls and outcome reconciliation across',group.length,'dropbacks')
 }

@@ -1,0 +1,33 @@
+// The simulated defense has only four, five and six rushers. Keep the
+// denominator to plays it can represent. Use the same clean sample and
+// field bands as the pass rush report. Never read a result to make a call.
+import {distanceBand} from '../pocket.js'
+
+export function rushScout(list){
+ const base=list.filter(x=>x.side==='SF'&&x.rush>=4&&x.zone!=='unknown')
+ if(base.length<24)return null
+ const cache=new Map()
+ return ({down,distance,spot})=>{
+  const band=distanceBand(Math.ceil(distance-1e-6)),zone=spot<=20?'own20':spot>=80?'red':'middle'
+  const key=[down,band,zone].join('|')
+  if(cache.has(key))return cache.get(key)
+  const downs=base.filter(x=>+x.r.down===down)
+  const distances=downs.filter(x=>x.band===band)
+  const zones=distances.filter(x=>x.zone===zone)
+  const [sample,scope]=[[zones,'Down, distance band and field zone'],[distances,'Down and distance band'],
+    [downs,'Down only'],[base,'All field situations']].find(([rows])=>rows.length>=24)
+  const five=sample.filter(x=>x.rush===5).length,six=sample.filter(x=>x.rush>=6).length
+  const profile={n:sample.length,scope,five,six,yearCount:new Set(sample.map(x=>x.r.season)).size,
+    games:new Set(sample.map(x=>x.r.game_id)).size}
+  cache.set(key,profile)
+  return profile
+ }
+}
+
+// A six-or-more draw maps to the six-man blitz. Four-man calls rotate
+// independently of the charted outcome and of the user's pending choice.
+export function defensiveDraw(profile,draw,coverage){
+ if(draw<profile.six/profile.n)return 5
+ if(draw<(profile.five+profile.six)/profile.n)return 3
+ return [0,1,2,4][Math.floor(coverage*4)]
+}

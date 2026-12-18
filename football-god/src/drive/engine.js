@@ -28,7 +28,20 @@ export function makeSnap({spot=25,down=1,distance=10,concept=0,seed=1,defend=fal
     if(call.set==='Bunch')defense[7][0]=6.4
   }
   if(shell==='Man free'){defense[4][0]=1.7;defense[7][0]=1.9;defense[9]=[deep,0];defense[10]=[5,-3]}
-  if(shell==='Slot pressure'){defense[5]=[1,-5];defense[9]=[6,-9];defense[10]=[deep,3]}
+  if(shell==='Slot pressure'){
+    const side=Math.sign(offense[2][1])
+    defense[5]=[1,5*side];defense[9]=[6,9*side];defense[10]=[deep,-3*side]
+  }
+  if(shell==='Cover 3'){
+    defense[4]=[6,-15];defense[7]=[6,15];defense[5]=[4,-11]
+    defense[6]=[4,5];defense[8]=[4,-3];defense[9]=[deep,-3];defense[10]=[8,11]
+  }
+  if(shell==='Zero blitz'){
+    const side=Math.sign(offense[2][1])
+    defense[4][0]=1.7;defense[7][0]=call.set==='Bunch'?2.45:1.7
+    defense[5]=[.95,5*side];defense[8]=[1.4,-.17]
+    defense[9]=[4,offense[2][1]-.42*side];defense[10]=[4,offense[5][1]||-1.6]
+  }
   const players=[...offense,...defense].map(([d,z],i)=>{
     const x=spot+(i<11?d:Math.min(d,107-spot))
     return {i,x,z,homeX:x,homeZ:z,vx:0,vz:0,heading:i>=11?Math.PI:0,stride:i*.94,number:jersey[i],top:speed[i],routeIndex:0}
@@ -195,7 +208,9 @@ function direct(s,p,dt,control){
 function cover(s,p,dt){
   const i=p.i,all=s.players,carrier=all[s.carrier]||all[0]
   const call=calls[s.concept],rushing=call.run
-  if(call.fake&&s.time<.88&&i>=16&&i<=19&&i!==18&&s.shell!=='Slot pressure'){
+  const zero=s.shell==='Zero blitz'
+  const blitz=(s.shell==='Slot pressure'&&i===16)||(zero&&(i===16||i===19))
+  if(call.fake&&s.time<.88&&i>=16&&i<=19&&i!==18&&!blitz){
     const bite=(s.seed+i)%4===0?.12:1
     return move(p,p.homeX-1.6*bite,p.homeZ+(2.2-p.homeZ)*.28*bite,dt,4,12,Math.PI)
   }
@@ -204,11 +219,11 @@ function cover(s,p,dt){
     const outside=all[4]
     return move(p,outside.x+.82,outside.z-.52,dt,p.top,14,Math.PI)
   }
-  if(rushing&&(i===16||i===17)&&!(i===16&&s.shell==='Slot pressure')&&s.time<1.32+(s.seed%5)*.11){
+  if(rushing&&(i===16||i===17)&&!blitz&&s.time<1.32+(s.seed%5)*.11){
     const block=all[i===16?2:3]
     return move(p,block.x+.86,block.z,dt,p.top,14,Math.PI)
   }
-  const engaged=rushing&&s.time<releaseBlock&&(i<=14||i===19)
+  const engaged=rushing&&!blitz&&s.time<releaseBlock&&(i<=14||i===19)
   if(engaged){
     const blocker=call.lane===-1?all[i===19?9:[6,7,8,10][i-11]]:all[i===19?8:[6,7,9,10][i-11]]
     if(i===19&&call.lane===-1){
@@ -220,7 +235,6 @@ function cover(s,p,dt){
   const run=s.phase==='carry'
   const airborne=s.phase==='flight'
   const afterThrow=airborne&&s.time-s.throw.t>.16
-  const blitz=s.shell==='Slot pressure'&&i===16
   if(run){
     const lead=Math.min(1.48,dist(p,carrier)/(p.top+1.6))
     return move(p,carrier.x+carrier.vx*lead,carrier.z+carrier.vz*lead,dt,p.top*(i>=15?1.046:1),17)
@@ -235,18 +249,38 @@ function cover(s,p,dt){
     }
     return move(p,carrier.x,carrier.z,dt,p.top,17)
   }
-  const safety=i>19
+  const safety=i>19&&!zero
+  const assignment=zero&&i===20?2:zero&&i===21?5:i-14
   const zone=s.shell==='Split zone'||s.shell==='Two deep'
-  if(afterThrow&&(safety||i-14===s.target||dist(p,s.throw.b)<11)){
+  if(afterThrow&&(safety||assignment===s.target||dist(p,s.throw.b)<11)){
     const aim=s.throw.b
     const left=s.throw.t+s.throw.duration-s.time
     const carry=left<.38&&all[s.target].vx>5&&p.x>aim.x&&p.x-aim.x<4
     return move(p,aim.x+(carry?.5:0),aim.z,dt,p.top,16)
   }
+  if(s.shell==='Cover 3'){
+    // Outside corners and the post safety protect three deep thirds.
+    // The other safety rolls down. Zone defenders key the depth of routes
+    // entering their area and carry a vertical until the ball is thrown.
+    const deep=i===15||i===18||i===20
+    const width=deep?(i===20?0:i===15?-16:16):({16:-15,19:-5,17:5,21:15})[i]
+    const depth=deep?(i===20?14:12):Math.min(9,Math.max(4,s.distance-1))
+    let threat=null,score=-Infinity
+    for(let j=1;j<=5;j++){
+      const receiver=all[j],reach=Math.abs(receiver.z-width)
+      if(reach>(deep?11:8))continue
+      const value=deep?receiver.x-reach*.55:-Math.abs(receiver.x-s.spot-depth)-reach*.82
+      if(value>score){threat=receiver;score=value}
+    }
+    const stretch=deep&&threat&&threat.vx>3&&threat.x+4>s.spot+depth
+    const goal=stretch?threat.x+4:!deep&&threat&&score>-5?threat.x+.9:s.spot+depth
+    const shade=stretch?.95:deep?.34:.64
+    return move(p,Math.min(108,goal),threat?width+(threat.z-width)*shade:width,dt,p.top,16,stretch?undefined:Math.PI)
+  }
   if(safety){
     if(s.shell==='Slot pressure'&&i===20){
       const target=all[2]
-      return move(p,target.x+1.5,target.z-.7,dt,8.5,12)
+      return move(p,target.x+1.5,target.z+Math.sign(target.homeZ)*.7,dt,8.5,12)
     }
     let deep=all[1],best=-Infinity
     for(const v of all.slice(1,6)){
@@ -260,7 +294,7 @@ function cover(s,p,dt){
     const shade=vertical?.88:.51
     return move(p,Math.min(108,goal),p.homeZ*(1-shade)+deep.z*shade,dt,vertical?p.top:6.8,14,vertical?undefined:Math.PI)
   }
-  const target=all[i-14]
+  const target=all[assignment]
   if(zone){
     const depth=i===15||i===18?(s.shell==='Two deep'?6:11):5
     if((i===15||i===18)&&target.vx>3.5&&target.x+3.3>=s.spot+depth&&Math.abs(target.z-p.homeZ)<6){
@@ -434,7 +468,7 @@ export function steering(s,x,z,touch){
   return {x:Math.max(.75,touch.x),z:touch.z}
 }
 
-// Compare the four fronts against the identical offensive concept. The CPU
+// Compare all coverages against the identical offensive concept. The CPU
 // re-reads the new coverage. Each trial has all 11 defenders on assignment.
 export function compareCoverages(s){
   if(!s.defend||!s.verdict)return []

@@ -3,7 +3,7 @@ import {ArrowRight,ArrowUpRight,Camera,Map,Moon,Pause,Play,RotateCcw,Sun,Timer,V
 import {makeSnap,snap,tick,TICK,PRESSURE_YARDS,throwTo,nearest,names,calls,capture,compareThrows} from './engine'
 import {compareCoverages} from './engine'
 import {lineup} from './playbook'
-import {cpuCall,changeDefender,defenderName,breakOnBall} from './defense'
+import {shells,cpuCall,changeDefender,defenderName,breakOnBall} from './defense'
 import {DefenseControls,DefensiveCall,DefenseReview} from './Defense.jsx'
 import {recordPractice} from './practice'
 import {prepareKick} from './kick'
@@ -59,6 +59,7 @@ export default function Drive({row,go,blocked,retry,report,match,startGame,saved
   const [trace,setTrace]=useState(true),[speed,tempo]=useState(.75),[log,history]=useState([]),[fallback,flat]=useState(false)
   const [,paint]=useState(0)
   const sound=useRef(null),[audible,setAudible]=useState(false)
+  const [fixed,setFixed]=useState(null)
   const [radar,showMap]=useState(true)
   const game=useRef(null),mount=useRef(null),display=useRef(null),controls=useRef({}),keyboard=useRef(new Set())
   const canvas=useRef(null)
@@ -98,8 +99,8 @@ export default function Drive({row,go,blocked,retry,report,match,startGame,saved
   function reset(i=start){
     choose(i);history([])
     const cfg=starts[i],seed=cfg.seed??s.seed+1
-    if(i===0&&retry){load(retry);return}
-    load({...cfg,seed,defend:s.defend,defender:s.startDefender,scheme:s.defend?s.scheme:seed%4,
+    if(i===0&&retry){setFixed(null);load(retry);return}
+    load({...cfg,seed,defend:s.defend,defender:s.startDefender,scheme:s.defend?s.scheme:fixed??seed%shells.length,
       concept:s.defend?cpuCall(seed,cfg.down,cfg.distance):s.concept})
   }
   function changeSide(defend){
@@ -109,6 +110,7 @@ export default function Drive({row,go,blocked,retry,report,match,startGame,saved
     choose(i)
     const cfg=starts[i]
     const seed=defend?Math.floor(Math.random()*1000000):s.seed
+    setFixed(null)
     load({...cfg,seed,defend,concept:defend?cpuCall(seed,cfg.down,cfg.distance):0})
   }
   function switchTo(index){
@@ -129,7 +131,7 @@ export default function Drive({row,go,blocked,retry,report,match,startGame,saved
     const {down,distance,spot}=s.verdict
     history(v=>v.concat([{...s.verdict,call:calls[s.concept].name,downAtSnap:line(s)}]))
     const seed=s.seed+1
-    load({down,distance,spot,seed,game:s.game,defend:s.defend,defender:s.startDefender,scheme:s.defend?s.scheme:seed%4,
+    load({down,distance,spot,seed,game:s.game,defend:s.defend,defender:s.startDefender,scheme:s.defend?s.scheme:fixed??seed%shells.length,
       concept:s.defend?cpuCall(seed,down,distance):s.concept})
   }
   function hike(){
@@ -326,6 +328,15 @@ export default function Drive({row,go,blocked,retry,report,match,startGame,saved
         {!finished&&s.kick&&<KickPanel s={s} choose={special} disabled={!ready}/>}
         {!finished&&!s.kick&&<><div className="driveHead"><h2>{s.defend?'Coverage':'Play call'}</h2><span>Snap {(match?.m.records.length??log.length)+1}</span></div>
         {s.defend?<DefensiveCall s={s} choose={scheme=>load({...s,scheme})} disabled={!ready}/>:<>
+        {!match&&ready&&<label className="labShell">Practice against
+          <select value={fixed??''} onChange={e=>{
+            const pick=e.target.value===''?null:+e.target.value
+            setFixed(pick);load({...s,scheme:pick??s.seed%shells.length})
+          }}>
+            <option value="">Rotate defense</option>
+            {shells.map((name,i)=><option key={i} value={i}>{name}</option>)}
+          </select>
+        </label>}
         <Playbook {...{s,ready,load}}/></>}</>}
         {finished&&<section className="driveDebrief">
           <div className="driveHead"><h2>Decision review</h2><span>Snap {(match?.m.records.length??log.length)+1}</span></div>

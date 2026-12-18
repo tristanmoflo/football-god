@@ -28,6 +28,10 @@ Practice either side in [Drive Lab](https://football-god.vercel.app/#drive) or t
 | P / C / M | Pause or resume / change camera / toggle the field map |
 | Stadium sound | Enable optional crowd and play sounds. Sound starts off and pauses during replay. |
 
+Ten plays use Doubles, Trips, Bunch and Pistol alignments. In Drive Lab, **Practice against** holds a defensive call fixed or rotates through six coverages. The practice report shows each call against its actual coverage. After a defensive snap, replay other coverages to see how the quarterback responds.
+
+When the study is connected, Harbor can use the rush-size distribution from SF dropbacks with four or more known rushers. The sample starts with the same down, distance band and field zone. With fewer than 24 examples, it broadens to down and distance, then down and finally the full pool. Six or more maps to Zero blitz. Coverage rotates separately and recent calls can change Harbor's response. Neither an assignment nor the result of a specific past play is copied into the simulation.
+
 Choose one to three minutes per quarter before the first snap. An inbounds huddle uses 13 seconds, or three in hurry-up. Set aim and power for kicks. Kickoffs place the receiving team at its 30. Interceptions stop at the catch, and ties stand after four quarters.
 
 At the final whistle, select a possession to inspect its game log. **Practice snap** reopens a scrimmage play in Drive Lab with its starting spot, play call and defensive coverage. The inputs are yours to try again. Your final score stays saved.
@@ -36,7 +40,7 @@ The browser saves one game after each whistle. Resume returns to the last saved 
 
 ## Read the pass-rush comparison
 
-Season, offense, passer and down set the comparison pool. Splits narrow the summary and play list. The result filter narrows the log and export. Dropbacks include sacks and scrambles. Flagged plays, disputed events and invalid downs or distances are excluded. Incompletions and interceptions count as zero yards. Pressure and time to throw are available for 2025 only.
+Season, offense, passer and down set the comparison pool. Splits narrow the summary and play list. The result filter narrows the log and export. Dropbacks include sacks and scrambles. Flagged plays, disputed events and invalid downs or distances are excluded. Incompletions and interceptions count as zero yards. Coverage, pressure and time to throw are available for 2025 only.
 
 Each play facing five or more rushers needs at least two four-man rushes with the same season, offense, passer, down, field zone and distance group. The two 20-yard lines divide the field into three zones. Use bands of 1–2, 3–6, 7–10 and 11+ yards or select **Exact yards to go**.
 

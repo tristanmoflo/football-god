@@ -1,4 +1,5 @@
 import {calls,names} from './engine.js'
+import {defensiveDraw} from './scout.js'
 import {selectConcept} from './playbook.js'
 import {possessions} from './series.js'
 import {shells} from './defense.js'
@@ -58,7 +59,7 @@ function noise(x){
 
 // All choices are locked before the user selects a call. No peeking at
 // live input or at a future outcome. The defense learns only from past snaps.
-export function plan(m,model){
+export function plan(m,model,scout){
   const {down,awayBall:defend}=m
   const seed=Math.floor(noise(m.seed+31*m.records.length)*1000000)
   const margin=m.away-m.home
@@ -80,10 +81,13 @@ export function plan(m,model){
   const attempts=user.filter(r=>!r.run).length
   const repeated=user.filter(r=>r.call==='Verticals').length
   const draw=noise(seed+117)
+  const profile=!defend&&!m.tryPlay&&scout?scout({down,distance,spot}):null
+  const baseShell=profile?defensiveDraw(profile,noise(seed+281),noise(seed+823)):
+    Math.floor(noise(seed+823)*(m.records.length?shells.length:4))
   const scheme=defend?0:repeated>=3&&draw<.62?2:
-    attempts>=4&&draw<.42?3:user.length-attempts>=3&&draw<.6?1:Math.floor(noise(seed+823)*4)
+    attempts>=4&&draw<.42?3:user.length-attempts>=3&&draw<.6?1:baseShell
   const concept=defend?selectConcept(noise(seed+97)<runRate,noise(seed+19)):0
-  return {down,distance,spot,seed,defend,scheme,concept,defender:19,kick,runRate,
+  return {down,distance,spot,seed,defend,scheme,concept,defender:19,kick,runRate,profile,
     read:user.length>=3?{attempts,total:user.length,deep:repeated}:null}
 }
 

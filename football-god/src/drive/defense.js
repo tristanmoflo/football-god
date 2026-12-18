@@ -1,11 +1,13 @@
 // Player indices 11–21 are on defense. Distances are in yards.
 import {calls,selectConcept} from './playbook.js'
-export const shells=['Split zone','Man free','Two deep','Slot pressure']
+export const shells=['Split zone','Man free','Two deep','Slot pressure','Cover 3','Zero blitz']
 export const shellNotes=[
   'Corners sink to the deep outside. Protect the middle underneath and close on the catch.',
   'One deep safety. Trail your receiver without giving up the inside release.',
   'Two high safeties. Protect the flats underneath and drive on short throws.',
-  'The slot defender joins the rush. Cover the quick throw before help arrives.'
+  'The slot defender joins the rush. Cover the quick throw before help arrives.',
+  'Three deep defenders protect the seams. Keep a hook defender between the quarterback and the first down.',
+  'Six rushers and no deep safety. Stay tight in man coverage and deny the quick throw.'
 ]
 export const positions=['End','Tackle','Tackle','End','Corner','Nickel','Backer','Corner','Mike','Safety','Safety']
 export const defenderName=(p)=>positions[p.i-11]+' #'+p.number

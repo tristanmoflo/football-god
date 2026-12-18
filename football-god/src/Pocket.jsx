@@ -1,21 +1,16 @@
 import React,{useMemo,useState} from 'react'
 import {ArrowUpRight, ChevronRight, Download, Focus} from 'lucide-react'
-import {rows,club,readTable,participation,seasonWeek,downText,download,result} from './data'
-import {pocketStats,collectDropbacks,dimensions,matchRush,gameSensitivity} from './pocket.js'
+import {club,seasonWeek,downText,download,result} from './data'
+import {pocketStats,dimensions,matchRush,gameSensitivity} from './pocket.js'
 import './Pocket.css'
 
-let data
-function sources(){
- if(!data)data=collectDropbacks(rows,readTable('Events.csv').concat(readTable('2025/Events.csv')),
-  readTable('Charting-2026.csv').concat(readTable('2025/Charting-2025.csv')),participation)
- return data
-}
+import {sources} from './dropbacks'
 const fmt=(n,d=1)=>n==null?'—':n.toFixed(d)
 const delta=n=>n==null?'—':(n>0?'+':'')+fmt(n,2)
 const pct=n=>n==null?'—':Math.round(n*100)+'%'
 const totals=(x,y)=>y?x+' / '+y:'—'
 const count=n=>n.toLocaleString('en-US')
-const query={rush:'Rushers',blitz:'Blitzers',action:'Play action',motion:'Motion',pressure:'Pressure'}
+const query={rush:'Rushers',blitz:'Blitzers',action:'Play action',motion:'Motion',pressure:'Pressure',coverage:'Coverage'}
 const views={all:'All results',passes:'Pass attempts',sacks:'Sacks',picks:'Interceptions',late:'3rd or 4th down',mapped:'3D available'}
 const checks={all:()=>true,passes:x=>x.pass,sacks:x=>x.taken,picks:x=>x.r.k==='INT',late:x=>+x.r.down>=3,mapped:x=>x.r.frames?.length}
 function Stat({name,value,note}){
@@ -48,7 +43,7 @@ function Splits({list,axis,setAxis,index,select}){
      <span>{g.label}</span><span><i style={{width:100*g.n/max+'%'}}/>{count(g.n)}</span>
      <b>{fmt(g.net,2)}</b><span>{g.sacks}</span><span>{g.interceptions}</span>
    </button>)}
-   <p className="fine">{axis==='pressure'?'2025 participation carries pressure tags. 2026 has no equivalent field.':
+   <p className="fine">{axis==='coverage'?'The coverage label comes from 2025 participation. A missing label cannot establish the call.':axis==='pressure'?'2025 participation carries pressure tags. 2026 has no equivalent field.':
    'FTN lists rushers and blitzers separately. A bigger rush does not establish that pressure arrived.'} Select a row to filter the numbers and plays.</p>
  </section>
 }
@@ -147,7 +142,7 @@ export default function Pocket({row,go,openFile,resume}){
   {matched==='four'&&<p className="fine">This summary counts each four-man rush once. The comparison above weights those plays to match the situations faced against five or more. Expand a play below to see its weight.</p>}
   {matched==='extra'&&<p className="fine">Expand any play below to inspect its four-man comparisons and yardage difference.</p>}
   <Snapshot list={selected}/>
-  {season!=='2025'&&<p className="fine">Pressure and time to throw are available for 2025 only. Missing rush counts stay out of matched comparisons.</p>}
+  {season!=='2025'&&<p className="fine">Coverage, pressure and time to throw are available for 2025 only. Missing rush counts stay out of matched comparisons.</p>}
   <div className="pocketBar"><h2>Play log · {count(shown.length)}</h2>
     <select aria-label="Log results" value={mode} onChange={e=>{filter(e.target.value);more(18)}}>{Object.entries(views).map(([v,name])=><option key={v} value={v}>{name}</option>)}</select>
     <button className="basic" disabled={!shown.length} onClick={exportSelection}><Download size={14}/>Save selection</button>

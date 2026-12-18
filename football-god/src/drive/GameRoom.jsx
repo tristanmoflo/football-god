@@ -1,4 +1,6 @@
 import React,{useState,useMemo,useLayoutEffect} from 'react'
+import {sources} from '../dropbacks'
+import {rushScout} from './scout'
 import {opponentModel} from '../forecast'
 import {demo,rows} from '../data'
 import Drive from './Drive.jsx'
@@ -19,7 +21,8 @@ export default function GameRoom(props){
    }
  },[])
  const model=useMemo(()=>!active||demo?null:opponentModel(rows),[active])
- const config=plan(m,model)
+ const scout=useMemo(()=>!active||demo?null:rushScout(sources()),[active])
+ const config=plan(m,model,scout)
  function commit(next){ok(saveMatch(next))}
  function leave(){if(after)change(after);resolve(null);props.setGame(false)}
  function start(){props.setGame(true)}
@@ -41,7 +44,7 @@ export default function GameRoom(props){
      if(!after)return null
      change(after);resolve(null)
      if(after.awayBall!==m.awayBall)hurry(false)
-     return after.over?null:plan(after,model)
+     return after.over?null:plan(after,model,scout)
    }}
  return <Drive key={m.seed} {...props} retry={null} match={match}/>
 }
