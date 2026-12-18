@@ -14,6 +14,7 @@ import {rows,byID,club,seasons,seasonWeek,games,gain,num,downText,result,label,m
 import Compare,{readPair} from './Compare'
 import Practice from './drive/Practice.jsx'
 import Coverage from './Coverage.jsx'
+import Pocket from './Pocket.jsx'
 import GameRoom from './drive/GameRoom.jsx'
 import Game from './Game'
 import Viewer from './Viewer'
@@ -67,8 +68,8 @@ function Finder({go,close,initial}){
 function readLocation(){
  const hash=location.hash
  const pair=readPair(hash)
- const tab=pair?'Compare':(hash==='#drive'||hash==='#match')?'Drive':hash==='#coverage'&&!demo?'Insights':'Film room'
- return {tab,pair,game:hash==='#match',play:pair?.first||byID.get(hash.slice(1))||byID.get('W01-044')||rows[0]}
+ const tab=pair?'Compare':(hash==='#drive'||hash==='#match')?'Drive':(hash==='#coverage'||hash==='#rush')&&!demo?'Insights':'Film room'
+ return {tab,pair,report:hash==='#rush'?'Pass rush':'Study coverage',game:hash==='#match',play:pair?.first||byID.get(hash.slice(1))||byID.get('W01-044')||rows[0]}
 }
 function App(){
  const [entry,enter]=useState(readLocation)
@@ -76,10 +77,10 @@ function App(){
  const [retry,repeat]=useState(null)
  function practice(snap){repeat(snap||null);nav('Drive');window.scrollTo(0,0)}
  const [tab,nav]=useState(entry.tab),[dialog,find]=useState(false),[drawer,open]=useState(false)
- const [report,setReport]=useState(entry.tab==='Insights'?'Study coverage':'Decision trends')
+ const [report,setReport]=useState(entry.tab==='Insights'?entry.report:'Decision trends')
  useLayoutEffect(()=>{
-  if(tab===entry.tab&&(location.hash!=='#coverage'||report==='Study coverage'))return
-  if(location.hash.startsWith('#compare/')||location.hash==='#drive'||location.hash==='#match'||location.hash==='#coverage'){
+  if(tab===entry.tab&&(!['#coverage','#rush'].includes(location.hash)||report===entry.report))return
+  if(location.hash.startsWith('#compare/')||location.hash==='#drive'||location.hash==='#match'||location.hash==='#rush'||location.hash==='#coverage'){
    history.replaceState(null,'','#'+r.event)
    enter({tab:'Film room',play:r})
   }
@@ -108,7 +109,7 @@ function App(){
   const pop=()=>{
    const next=readLocation()
    enter(next);repeat(null);go(next.play.event,false);nav(next.tab)
-   if(next.tab==='Insights')setReport('Study coverage')
+   if(next.tab==='Insights')setReport(next.report)
   }
   const key=e=>{
    if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();find(true);return}
@@ -146,7 +147,7 @@ function App(){
   history.replaceState(null,'',game?'#match':'#drive')
   enter({play:r,tab:'Drive',game})
   repeat(null)
- }} row={r} go={go} retry={retry} report={()=>{setReport('Practice');nav('Insights');window.scrollTo(0,0)}} blocked={!!dialog||folder}/>:tab==='Compare'?<Compare key={entry.pair?.hash} row={r} go={go} bookmark={entry.pair}/>:tab==='Insights'&&demo?<Practice start={practice}/>:tab==='Insights'?<><div className="reportNav">{['Decision trends','Pre-snap','Game report','Study coverage','Practice'].map(name=><button key={name} aria-current={report===name?'page':undefined} className={report===name?'current':''} onClick={()=>setReport(name)}>{name}</button>)}</div>{report==='Study coverage'?<Coverage {...{row:r,go,openFile}}/>:report==='Practice'?<Practice start={practice}/>:report==='Pre-snap'?<Forecast row={r} go={go} openFile={openFile}/>:report==='Game report'?<Game row={r} go={go}/>:<Insights {...{row:r,rows,go,openFile}}/>}</>:tab==='Evidence'?<Evidence {...{go,focus}}/>:<Players row={r} initial={person} go={go}/>}</div>}
+ }} row={r} go={go} retry={retry} report={()=>{setReport('Practice');nav('Insights');window.scrollTo(0,0)}} blocked={!!dialog||folder}/>:tab==='Compare'?<Compare key={entry.pair?.hash} row={r} go={go} bookmark={entry.pair}/>:tab==='Insights'&&demo?<Practice start={practice}/>:tab==='Insights'?<><div className="reportNav">{['Decision trends','Pre-snap','Pass rush','Game report','Study coverage','Practice'].map(name=><button key={name} aria-current={report===name?'page':undefined} className={report===name?'current':''} onClick={()=>setReport(name)}>{name}</button>)}</div>{report==='Pass rush'?<Pocket {...{row:r,go,openFile}}/>:report==='Study coverage'?<Coverage {...{row:r,go,openFile}}/>:report==='Practice'?<Practice start={practice}/>:report==='Pre-snap'?<Forecast row={r} go={go} openFile={openFile}/>:report==='Game report'?<Game row={r} go={go}/>:<Insights {...{row:r,rows,go,openFile}}/>}</>:tab==='Evidence'?<Evidence {...{go,focus}}/>:<Players row={r} initial={person} go={go}/>}</div>}
  {dialog&&<Finder initial={dialog} close={()=>find(false)} go={go}/>}</>
 }
 createRoot(document.getElementById('root')).render(<App/>)
