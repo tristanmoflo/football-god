@@ -1,0 +1,90 @@
+.olPage{max-width:1490px;margin:auto;padding:22px clamp(12px,2.3vw,40px) 32px;--ice:#77ceff}
+.olPage :is(.olMain,.olRail,.olUnit,.olTools label,.olPeer label){min-width:0}
+.olPage p{font-size:12px;color:#b1bac1;line-height:1.55;margin:10px 0}
+.olPage small,.olPage label{color:#acb6bd;font:11px var(--mono);letter-spacing:.015em}
+.olTitle,.olHead,.olEvidence,.olPeer,.olDelta,.olRail h3,.olTools,.olPeer label{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.olTitle small{color:var(--lime);letter-spacing:.1em}
+.olTitle h2{font-size:clamp(34px,3.8vw,52px)}
+.olTitle>div+div{color:#b4bdc4;text-align:right;line-height:1.6}
+.olTitle b{font:600 16px var(--mono);color:#fff}
+.olTools{margin:18px 0;justify-content:flex-start;align-items:flex-end}
+.olTools label{display:grid;gap:5px;flex:0 1 152px}
+.olTools label:last-of-type{flex:1}
+.olPage select{font:500 13px Inter,sans-serif;color:white;width:100%;min-height:36px;text-overflow:ellipsis}
+.olTools button,.olEvidence button,.olMore{min-height:36px;padding:0 12px;border:1px solid var(--line);border-radius:4px;font-size:12px}
+.olGrid{display:grid;grid-template-columns:clamp(224px,22%,294px) minmax(0,1fr);gap:20px;align-items:start}
+.olRail,.olUnit,.olMatch{border:1px solid var(--line);background:var(--panel);border-radius:6px}
+.olPage h3{font-size:22px}
+.olRail h3{padding:14px}
+.olChoices{max-height:min(65vh,700px);overflow:auto;padding:2px}
+.olChoices button{width:100%;display:grid;grid-template-columns:100%;text-align:left;gap:7px;line-height:1.55;padding:13px;border-top:1px solid var(--line);border-left:3px solid transparent}
+.olChoices button[aria-pressed=true]{background:#c1fa4b0d;border-left-color:var(--lime);color:var(--lime)}
+.olPeer{margin-bottom:12px}
+.olPeer label{flex:0 1 356px;white-space:nowrap}
+.olPair{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:12px}
+.olA{--team:var(--lime)}
+.olB{--team:var(--ice)}
+.olUnit{border-top:2px solid var(--team);padding:16px;background:linear-gradient(170deg,color-mix(in srgb,var(--team) 5%,var(--panel)),var(--panel) 55%)}
+.olHead{justify-content:flex-start;gap:9px;flex-wrap:wrap}
+.olHead strong{font:italic 700 25px var(--display);text-transform:uppercase}
+.olHead small{margin-left:auto}
+.olBadge{display:inline-grid;place-items:center;background:var(--team);color:#0d1414;font:italic 800 17px var(--display);width:24px;height:24px;border-radius:4px}
+.olFive{display:flex;align-items:stretch;gap:4px;margin:17px 0;flex-wrap:wrap}
+.olFive>div{flex:1 0 15%;min-width:61px;background:#22292f;border-radius:4px;text-align:center;padding:10px 2px;font:600 15px var(--display);overflow-wrap:anywhere}
+.olFive small,.olNums small{display:block;font:11px Inter,sans-serif;margin:3px 0}
+.olFive .olDiff{color:var(--team);box-shadow:inset 0 0 0 1px var(--team);background:transparent}
+.olNums{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;font-size:12px;color:#c9d1d8}
+.olNums strong{color:white;display:block;font:italic 700 32px var(--display);margin-top:3px}
+.olNums div:first-child strong{color:var(--team)}
+.olMatch{padding:16px;margin:14px 0}
+.olBars>div{display:grid;grid-template-columns:24px 1fr 62px 76px;align-items:center;gap:10px;margin-top:8px}
+.olBars strong{font:600 16px var(--mono);color:var(--team);text-align:right}
+.olTrack{height:9px;background:#2c333a;border-radius:2px}
+.olTrack i{display:block;height:100%;background:var(--team);border-radius:2px}
+.olDelta{margin-top:12px;font-size:12px;color:#c5d0d7}
+.olDelta b{color:#fff;font:600 15px var(--mono)}
+.olMatch summary{color:var(--lime);font-size:12px}
+.olEvidence{margin-top:19px}
+.olEvidence small{margin-left:8px}
+.olPlay{width:100%;display:grid;grid-template-columns:auto minmax(205px,.9fr) 1.4fr 95px 16px;text-align:left;gap:12px;min-height:45px;padding:8px 4px;border-top:1px solid var(--line);font-size:12px;overflow-wrap:anywhere}
+.olPlay b{color:var(--team);font:500 12px var(--mono)}
+.olPlay:hover{background:#ffffff07}
+.olMore{margin:14px auto;display:flex}
+@media(max-width:1190px){
+ .olGrid{display:block}
+ .olRail{margin-bottom:14px}
+ .olChoices{display:flex;max-height:none;gap:6px;scroll-snap-type:x proximity}
+ .olRail h3{padding:9px 13px}
+ .olChoices button{flex:0 0 235px;scroll-snap-align:start;padding:9px}
+}
+@media(max-width:860px){
+ .olPair{grid-auto-flow:row}
+ .olTitle,.olDelta{align-items:flex-start;flex-direction:column;gap:5px}
+ .olTitle>div+div{text-align:left;font-size:12px}
+ .olTitle b{font-size:13px}
+ .olTools{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+ .olTools label:last-of-type{grid-column:span 2}
+ .olTools:not(.olRefine) label:last-of-type{grid-column:auto}
+ .olTools:not(.olRefine) button{grid-column:span 2}
+ .olPlay{grid-template-columns:24px 1fr 16px;gap:4px 9px;padding:12px 4px}
+ .olPlay span:first-child,.olPlay svg{grid-row:1/4}
+ .olPlay svg{grid-column:3}
+ .olPlay span:not(:first-child),.olPlay small{grid-column:2}
+ .olPage select{font-size:16px;min-height:40px}
+}
+@media(max-width:500px){
+ .olPage{padding-top:14px}
+ .olUnit,.olMatch{padding:12px}
+ .olHead strong{font-size:22px}
+ .olHead small{margin:0}
+ .olPeer{display:block}
+ .olPeer label{margin-top:6px}
+ .olFive>div{flex:1 0 29%;padding:5px}
+ .olNums{grid-template-columns:repeat(2,1fr)}
+ .olNums strong{font-size:26px}
+ .olBars>div{grid-template-columns:24px 1fr 52px 63px;gap:6px}
+ .olBars strong{font-size:14px}
+ .olEvidence small{display:block;margin:4px 0}
+ .olEvidence button{white-space:nowrap}
+ .olTools label,.olTools select{max-width:100%}
+}
