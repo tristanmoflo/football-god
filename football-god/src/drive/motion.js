@@ -24,12 +24,16 @@ export function visualBall(s,out){
  // The pass model targets the receiver's centre. Show a short reach in
  // front of the pads as he receives a chest-level throw. Keep missed
  // throws, interceptions and the official contact spot untouched.
- if(s.throw&&!s.contact&&!s.verdict&&(s.phase==='flight'||s.phase==='carry')){
+ // The first wrap sample still carries the loose catch offset. Ease from
+ // that grip into the contact pose without changing the simulated spot.
+ const receiving=s.contact&&s.throw&&s.catchTime!=null&&s.contact.from-s.catchTime<.19
+ const tuck=receiving?1-smooth((s.time-s.contact.from)/.095):0
+ if(s.throw&&!s.verdict&&(s.phase==='flight'||s.phase==='carry'||tuck)){
    const p=s.players[s.target],{b,t,duration}=s.throw
    const dt=s.time-(t+duration)
    const early=Math.min(0,dt),late=Math.max(0,dt)
    const gather=smooth((early+.115)/.115)*(1-smooth(late/.19))
-   if(gather>0){
+   if(gather>0||tuck){
      const u=cos(p.heading),v=sin(p.heading)
      const dx=b.x-p.x+p.vx*dt,dz=b.z-p.z+p.vz*dt
      const amount=gather*(1-smooth((hypot(dx,dz)-.32)/.64))
@@ -37,6 +41,10 @@ export function visualBall(s,out){
      if(dt<0){
        out.x+=amount*(offsetX-dx)
        out.z+=amount*(offsetZ-dz)
+     }else if(tuck){
+       out.x=mix(x,p.x+mix(.32,offsetX,amount),tuck)
+       out.z=mix(z,p.z+mix(.24,offsetZ,amount),tuck)
+       out.y=mix(y,mix(1.26,b.y,gather),tuck)
      }else{
        out.x=mix(x,p.x+offsetX,amount)
        out.z=mix(z,p.z+offsetZ,amount)

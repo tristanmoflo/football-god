@@ -46,6 +46,26 @@ for(const {frame,grip} of records.reverse()){
  assert(error<1e-6,'seek pose changed by '+error)
 }
 console.log('Verified invariant hand poses on',records.length,'sampled frames')
+// A receiver contacted one tick after the catch used to move the ball
+// over half a yard to the far shoulder and back in two ticks.
+{
+ const s=makeSnap({seed:20813,concept:5,spot:5,scheme:2})
+ snap(s)
+ let prior,checked=0
+ while(!s.verdict){
+  if(s.time>1.3)throwTo(s,4)
+  tick(s,s.phase==='carry'?{x:1,z:0}:{})
+  if(!s.catchTime)continue
+  const b=visualBall(s,new Vector3())
+  if(prior&&s.contact&&s.time-s.contact.from<.12){
+   assert(b.distanceTo(prior)<.12,'catch to tackle pop')
+   checked++
+  }
+  prior=b
+ }
+ assert(checked>=14)
+ assert.deepEqual(prior.toArray(),[s.ball.x,s.ball.y,s.ball.z])
+}
 for(const k of ['windup0','read0','carry5','carry3','contact5','contact3']){
  assert(scores[k]>.05&&scores[k]<.135,k+' lost grip')
 }

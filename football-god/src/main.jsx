@@ -107,7 +107,7 @@ function App(){
  const [r,set]=useState(entry.play)
  const [retry,repeat]=useState(entry.retry)
  function practice(snap,origin,source){
-  if(source)set(source)
+  if(source){set(source);setIdx(0);setSelected('')}
   history.pushState({route:'#drive',event:r.event,...(origin||{trial:snap?trialKey(snap):null})},'','#drive')
   enter({tab:'Drive',play:source||r,game:false})
   repeat(snap||null);nav('Drive');window.scrollTo(0,0)

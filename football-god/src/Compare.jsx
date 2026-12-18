@@ -123,6 +123,16 @@ const presets=[
  ['Miami and New Orleans · 17 air yards on third-and-11','W02-083','2025-REG-02-131','shared'],
  ['Miami · Douglas on third down','W02-063','W02-118','shared'],
  ['Miami · two ways to move the chains on third-and-four','W02-111','W02-131','shared'],
+ ['Saints · two first-down outs, Bourne and McCaffrey','2025-REG-02-151','2025-REG-02-124','shared'],
+ ['Saints · same 22, Jennings corner vs slant','2025-REG-02-154','2025-REG-02-164','shared'],
+ ['Saints · Bosa and Huff beat opposite edges','2025-REG-02-158','2025-REG-02-174','shared'],
+ ['Saints · Cooks and Olave against Cover 6','2025-REG-02-167','2025-REG-02-169','shared'],
+ ['Saints and Miami · Jones closes out two wins','2025-REG-02-178','W02-137','shared'],
+ ['Arizona and Seattle · two six-yard catches vs Cover 3','2025-REG-03-003','2025-REG-01-141','shared'],
+ ['Arizona · two one-yard runs, one conversion','2025-REG-03-004','2025-REG-03-005','shared'],
+ ['Arizona · Conner and Benson on swing passes','2025-REG-03-009','2025-REG-03-013','shared'],
+ ['Arizona and Seattle · Murray and Purdy escape right','2025-REG-03-011','2025-REG-01-022','shared'],
+ ['Arizona and Los Angeles · 57 missed vs 56 made','2025-REG-03-014','W01-123','shared'],
  ['Miami · three rushers vs seven, catch vs grounding','W02-111','W02-114','shared']
 ].filter(([,a,b])=>[a,b].every(id=>enabled.has(id)))
 // Some cuts start at different points in the play. Open these pairs on

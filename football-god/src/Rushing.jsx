@@ -55,7 +55,7 @@ function RunMap({list,active,choose}){
      {[93,607].map(x=><path key={x} strokeWidth="9" strokeDasharray="1 9" d={'M'+x+' 0v150'}/>)}</g>
     {bins.map(([k,t],i)=>{
      const x=50+100*i,lit=!active||active===k
-     return t.n?<g key={k} fill={lit?'#c3fc4a':'#76917c'} opacity={lit?.56+.44*t.n/max:.38}>
+     return t.n?<g key={k} fill={lit?'#c3fc4a':'#76917c'} opacity={lit ? .56+.44*t.n/max : .38}>
       <path d={'M350 131 C350 94 '+x+' 92 '+x+' 13'} fill="none" stroke="currentColor"
        color={lit?'#c3fc4a':'#76917c'} strokeWidth={2+7*t.n/max}/>
       <path d={'M'+x+' 3l-10 15h20z'}/></g>:null
@@ -68,12 +68,24 @@ function RunMap({list,active,choose}){
    {!!missing&&<button className="link" aria-pressed={active==='?'} onClick={()=>toggle('?')}>{missing} unknown</button>}</div>
  </section>
 }
-function Matches({m}){
+function Matches({m,narrowed}){
  const {edge,inside,groups,matched}=m
- const pairs=matched.flatMap(group=>group.edge.filter(hasMap).flatMap(a=>group.inside.filter(hasMap).map(b=>[a,b])))
- const pair=pairs.find(([a,b])=>a.r.game_id===b.r.game_id)||pairs[0]
+ const pair=useMemo(()=>{
+  let fallback
+  for(const group of matched){
+   const inside=group.inside.filter(hasMap)
+   if(!inside.length)continue
+   for(const a of group.edge.filter(hasMap)){
+    const b=inside.find(x=>x.r.game_id===a.r.game_id)
+    if(b)return [a,b]
+    fallback??=[a,inside[0]]
+   }
+  }
+  return fallback
+ },[matched])
  return <section className="rgMatch">
   <div className="tgHeading"><h3>Outside vs. inside</h3><span>{groups} matched groups</span></div>
+  {narrowed&&<p className="rgScope">Includes all directions and outcomes for the filters above.</p>}
   {groups?<div className="rgTable">
    <span>Weighted results</span><strong>End</strong><strong>Guard + middle</strong>
    {[['Carries',edge.n,inside.n],['Yards / carry',edge.ypc.toFixed(2),inside.ypc.toFixed(2)],
@@ -120,7 +132,7 @@ export default function Rushing({row,go,resume,practice}){
   <div className="tgStats" aria-live="polite">{metrics.map(([v,k])=><div key={k}><strong>{v}</strong><small>{k}</small></div>)}</div>
   <div className="tgPanels">
    <RunMap list={filtered} active={q.gap} choose={gap=>change({gap})}/>
-   <Matches m={m}/>
+   <Matches m={m} narrowed={!!(q.gap||q.show)}/>
   </div>
   <div className="tgHeading tgEvidence"><h3>Supporting runs <small>{count(list.length)}</small></h3>
    {q.gap&&<button className="basic" onClick={()=>update({gap:''})}>{lanes[q.gap]||'Unknown'} <X size={14}/></button>}

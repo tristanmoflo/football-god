@@ -50,7 +50,7 @@ const outcome=(v,tryPlay)=>tryPlay?(v.touch?'Two points':'Try failed'):v.touch?'
 const defensivePhase={read:'Read the QB',windup:'Pass incoming',flight:'Play the ball',carry:'Pursuit'}
 const heading={kick:'Kick in flight',contact:'Contact',ready:'Pre-snap',snap:'Snap',read:'Find a target',windup:'Releasing',flight:'In flight',fake:'Play fake',exchange:'Handoff',carry:'Run',dead:'Play over'}
 const valid=r=>!demo&&!r.exclude&&+r.down>0&&+r.down<=4&&+r.dist>0&&startAt(r)>0&&startAt(r)<100
-const Reference=React.memo(function Reference({row,go}){
+const Reference=React.memo(function Reference({row,go,fromRun}){
   if(!valid(row))return null
   const peers=situation(row,rows)
   const side=row.t==='SF'?'SF':'OPP'
@@ -61,7 +61,7 @@ const Reference=React.memo(function Reference({row,go}){
     <p>{downText(row)} · {result(row)} {row.y!=null?yardage(row.y):''}</p>
     {test&&<p>Pre-snap run estimate <strong>{Math.round(100*test.p)}%</strong> from {test.games} earlier SF games{side==='OPP'?', all opponents pooled':''}.</p>}
     {peers.n>0&&<p>Retrospective · {peers.scope}<br/>{peers.label} <strong>{Math.round(peers.rate*100)}%</strong> in {peers.n} other plays.</p>}
-    <small>Only the starting down, distance and spot carry over. All 22 athletes and their actions are fictional.</small>
+    <small>{fromRun?'Same down, distance and spot. The initial practice call uses the recorded direction as a guide. The actual play design is unknown.':'Only the starting down, distance and spot carry over.'} All 22 athletes and their actions are fictional.</small>
   </section>
 })
 
@@ -427,7 +427,7 @@ export default function Drive({row,go,blocked,retry,report,match,startGame,saved
   const drillResult=drill&&dead?(finished.over?finished.title:finished.first?'First down earned':'Short of the line'):''
   const attempts=log.length+(dead?1:0)
   const pressure=shown.phase==='read'?nearest(shown,0).distance:null
-  const fromFilm=start===(retry?1:0)&&valid(row)
+  const fromFilm=valid(row)&&(start===(retry?1:0)||start===0&&retry?.runEvent===row.event)
   return <div className={'drive'+(drill?' shortDrive':'')} data-choosing={!!drill&&ready}>
     {split&&<DecisionSplit game={g} drill={drill} display={display} night={night} match={match} close={()=>{if(!review)g.paused=false;compare(false)}}/>}
     <div className="driveHeader">
@@ -590,7 +590,7 @@ export default function Drive({row,go,blocked,retry,report,match,startGame,saved
            <div key={i} className="driveLog"><span>{p.downAtSnap}<small>{p.call}</small></span><b>{p.play}<small>{p.turnover?(s.defend?'Takeaway':'Turnover'):yardage(p.gain)}</small></b></div>)}
         </section>
         <button className="link" style={{marginTop:14}} onClick={report} disabled={live}>Practice report <ArrowRight size={14}/></button>
-        {fromFilm&&<Reference row={row} go={go}/>}</>}
+        {fromFilm&&<Reference row={row} go={go} fromRun={start===0&&retry?.runEvent===row.event}/>}</>}
       </aside>
     </div>
   </div>
