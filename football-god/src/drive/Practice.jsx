@@ -21,6 +21,32 @@ function Band({title,rows}){
    <strong>{ratio(s.completions,s.throws)}</strong>
  </div>
 }
+function adjustmentStats(rows){
+ const groups={'As drawn':[],'Audible only':[],'Hot route':[]}
+ for(const r of rows){
+   const mod=r.adjustment
+   if(mod&&Object.keys(mod.routes).length)groups['Hot route'].push(r)
+   else if(mod&&mod.base!==mod.concept)groups['Audible only'].push(r)
+   else groups['As drawn'].push(r)
+ }
+ if(groups['As drawn'].length===rows.length)return null
+ return Object.entries(groups).map(([name,snaps])=>({name,...statsFor(snaps)}))
+}
+function AdjustmentReport({rows}){
+ const summary=adjustmentStats(rows)
+ if(!summary)return null
+ return <div className="practiceMoves practiceAdjustments">
+   <h2>Pre-snap adjustments</h2>
+   <p>Conversions on 3rd and 4th down. A hot route counts once, even after an audible.</p>
+   <table aria-label="Pre-snap adjustments">
+    <thead><tr><th scope="col">Call</th><th scope="col">Snaps</th><th scope="col">Yds / snap</th><th scope="col">Converted</th></tr></thead>
+    <tbody>{summary.map(({name,n,avg,converted,attempts})=><tr key={name}>
+      <th scope="row">{name}</th><td>{n}</td><td>{signed(avg)}</td><td>{ratio(converted,attempts)}</td>
+    </tr>)}</tbody>
+   </table>
+   <small>Small samples and different game situations can skew these comparisons.</small>
+ </div>
+}
 function CarrierReport({rows}){
  const summary=moveStats(rows)
  if(!summary.length)return null
@@ -90,6 +116,7 @@ export default function Practice({start,row,resume={}}){
      <p>Completions by nearest defender to QB</p>
      <Band title={'Under '+PRESSURE_YARDS+' yd'} rows={throws.filter(r=>r.pressure<PRESSURE_YARDS)}/>
      <Band title={PRESSURE_YARDS+' yd or more'} rows={throws.filter(r=>r.pressure>=PRESSURE_YARDS)}/>
+     {!defending&&<AdjustmentReport rows={shown}/>}
      {!defending&&<CarrierReport rows={shown}/>}
     </section>
    </div>

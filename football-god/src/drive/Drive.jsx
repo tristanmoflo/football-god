@@ -2,6 +2,7 @@ import React,{useEffect,useRef,useState} from 'react'
 import {ArrowRight,ArrowUpRight,Camera,Map,Moon,Pause,Play,RotateCcw,Sun,Timer,Volume2,VolumeX} from 'lucide-react'
 import {makeSnap,snap,tick,TICK,PRESSURE_YARDS,throwTo,nearest,names,calls,capture,compareThrows} from './engine'
 import {compareCoverages,skillMove} from './engine'
+import {compareRoutes} from './restore'
 import {compareMoves,moves,moveLabel} from './branches'
 import {lineup} from './playbook'
 import {audible as callAudible,hot,hotRoutes,checks,adjustmentText} from './audible'
@@ -95,7 +96,7 @@ export default function Drive({row,go,blocked,retry,report,match,startGame,saved
     openMenu(null)
     if(!g.beforeHit&&(view==='Ball cam'||view==='Broadcast'))setView('Wide')
     if(g.beforeHit){setView(g.beforeHit.view);tempo(g.beforeHit.speed);g.beforeHit=null}
-    g.s=startSnap(config,match);g.alt=null;g.choices=null;g.release=null;g.cutPoint=null;g.moves=null;g.replay=-1;g.record=[];g.paused=false;g.remainder=0;g.queued=0
+    g.s=startSnap(config,match);g.alt=null;g.choices=null;g.release=null;g.cutPoint=null;g.moves=null;g.routeChoices=null;g.replay=-1;g.record=[];g.paused=false;g.remainder=0;g.queued=0
     keyboard.current.clear();controls.current={};draw();update()
   }
   function chooseCall(config){
@@ -226,6 +227,7 @@ export default function Drive({row,go,blocked,retry,report,match,startGame,saved
           if(g.s.verdict){
             if(g.s.defend&&!g.s.kick)g.choices=compareCoverages(g.s)
             else if(g.release)g.choices=compareThrows(g.release)
+            if(g.s.adjustment&&g.release)g.routeChoices=compareRoutes(g.s)
             if(g.cutPoint)g.moves=compareMoves(g.cutPoint)
             if(pref.current.match)pref.current.match.finish(g.s)
             else recordPractice(g.s,g.cutPoint)
@@ -295,6 +297,8 @@ export default function Drive({row,go,blocked,retry,report,match,startGame,saved
   const action=calls[s.concept],finished=s.verdict
   const pass=!s.kick&&!s.defend&&!action.run&&(s.phase==='read'||s.phase==='snap'||s.phase==='fake')
   const alt=g.alt
+  const routeReplay=alt?.kind==='hot'||alt?.kind==='stock'
+  const moveReplay=g.moves?.includes(alt)
   const now=alt?'What if · '+(alt.name||names[alt.i]):review?'Replay':g.paused&&live?'Paused':
     (shown.phase==='carry'&&shown.skill&&shown.time<shown.skill.from+shown.skill.duration?moveLabel(shown.skill.kind):null)||(s.defend&&defensivePhase[shown.phase])||heading[shown.phase]
   const attempts=log.length+(dead?1:0)
@@ -364,8 +368,8 @@ export default function Drive({row,go,blocked,retry,report,match,startGame,saved
              </div>:<span>{dead&&match?(match.after?.over?'Game over':match.after?.tryPlay?'Conversion':match.after?.awayBall?'You defend':'You attack'):s.kick?(ready?'Special teams':heading[s.phase]):dead?(finished.over?'Drive complete':line(finished)+' · '+field(finished.spot)):ready?action.name+' · steer after the handoff':heading[s.phase]}</span>}
           </>}
         </div>
-        {review&&<ReplayMoments branch={alt?.kind?alt.name:null} frames={tape(g)} index={g.replay} jump={i=>replayAt(i)}/>}
-        <p className="driveHelp">{alt?.kind?'Same decision point with automatic steering. End replay to return to the original result.':alt&&s.defend?'The offense reads the new coverage from the snap. End replay to return to your drive.':alt?'Simulated from the original release. End replay to return to your drive.':review?'Scrub through the snap or press P to pause. Change your angle with C.':
+        {review&&<ReplayMoments branch={moveReplay?alt.name:null} frames={tape(g)} index={g.replay} jump={i=>replayAt(i)}/>}
+        <p className="driveHelp">{routeReplay?'Same play, target and throw timing from the snap. Both replays use automatic movement.':moveReplay?'Same decision point with automatic steering. End replay to return to the original result.':alt&&s.defend?'The offense reads the new coverage from the snap. End replay to return to your drive.':alt?'Simulated from the original release. End replay to return to your drive.':review?'Scrub through the snap or press P to pause. Change your angle with C.':
           s.kick?'A kick ends at the posts, the returner or the turf. Press P to pause and C to change your angle.':
           s.defend?dead?'Replay any coverage to see how the quarterback responds. The original result stands.':'Steer with WASD, arrows or a drag. Q switches defenders. E attacks the ball. Release to return to assignment.':
           ready&&!action.run?'Select a receiver to change his route. Y opens audibles. After the snap, use 1–5 or tap to throw.':
@@ -407,6 +411,15 @@ export default function Drive({row,go,blocked,retry,report,match,startGame,saved
           </>}
           {s.kick?null:s.defend?<DefenseReview s={s} choices={g.choices} alternate={alt} replay={a=>replayAt(0,false,a)}/>:s.releaseInfo?<><div className="kv"><span>Release</span><strong>{s.releaseInfo.time.toFixed(2)}s · {names[s.target]}</strong></div>
             <div className="kv"><span>Closest to QB</span><strong>{s.releaseInfo.pressure.toFixed(1)} yd</strong></div>
+            {g.routeChoices?.length>0&&<>
+              <p>Did the hot routes help?</p>
+              <div className="driveAlternates">{g.routeChoices.map(a=>
+                <button key={a.kind} aria-label={'Replay '+a.name} aria-pressed={a===alt} onClick={()=>replayAt(0,false,a)}>
+                  <Play size={11} fill="currentColor"/><b>{a.name}</b>
+                  <span className={a.verdict.turnover||a.verdict.downs?'lost':a.verdict.first?'won':''}>{outcome(a.verdict)}</span>
+                </button>)}</div>
+              <small>Both start at the snap with the same play, coverage, target and throw timing. Neither uses your steering. A sack can beat the throw.</small>
+            </>}
             {g.choices&&<>
               <p>Replay a different throw</p>
               <div className="driveAlternates">
@@ -416,7 +429,7 @@ export default function Drive({row,go,blocked,retry,report,match,startGame,saved
                 </button>)}
               </div>
               <small>Each throw starts at {s.releaseInfo.time.toFixed(2)}s with the same coverage. Runners go straight ahead after a catch, even on your pick.</small>
-              {alt&&!alt.kind&&<button className="link originalReplay" onClick={()=>replayAt(0,false,null)}>Replay original snap <ArrowRight size={14}/></button>}
+              {alt&&(!alt.kind||routeReplay)&&<button className="link originalReplay" onClick={()=>replayAt(0,false,null)}>Replay original snap <ArrowRight size={14}/></button>}
             </>}
             <p>Separation at release</p>
             {s.releaseInfo.windows.map(w=><div key={w.i} className={'driveGap'+(s.target===w.i?' picked':'')}><span>{names[w.i]}</span><div><i style={{width:Math.min(100,w.space*10)+'%'}}/></div><b>{w.space.toFixed(1)} yd</b></div>)}

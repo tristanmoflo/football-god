@@ -24,6 +24,8 @@
 .practiceMoves thead{color:#a6b8c5}
 .practiceMoves tbody tr{border-top:1px solid #303e48}
 .practiceMoves td:last-child,.practice small.practiceMove{color:#79cfff}
+.practiceAdjustments small{margin-top:5px}
+@media(max-width:400px){.practiceAdjustments :is(th,td){font-size:11px}.practiceAdjustments th+th{padding-left:6px}}
 .practiceMeter{height:8px;background:#2c3944;border-radius:1px;overflow:hidden}.practiceMeter i{display:block;height:100%;background:#79cfff}
 .practiceRow{grid-template-columns:1fr 1fr 1fr 1fr auto;border-top:1px solid #303e48;padding:10px 0;line-height:1.4}
 .practice .link{margin:9px 0;display:block}
