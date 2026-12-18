@@ -1,3 +1,4 @@
+import {aperture} from './aperture.js'
 import {playerCamera} from './playerLens.js'
 import {createTurf} from './turf'
 import {football} from './football'
@@ -63,6 +64,7 @@ export function gameView(el,initial){
   const canvas=renderer.domElement
   renderer.shadowMap.enabled=true
   renderer.shadowMap.type=T.PCFShadowMap
+  let glass
   const scene=new T.Scene()
   scene.background=new T.Color(0xb6d7ef);scene.fog=new T.FogExp2(0xd3e2ee,.006)
   const cam=new T.PerspectiveCamera(43,1,.12,380)
@@ -298,7 +300,10 @@ export function gameView(el,initial){
       teaching.style.left=w*(temp.x+1)/2+'px'
       teaching.style.top=clamp(h*(1-temp.y)/2,80,h-44)+'px'
     }
-    renderer.render(scene,cam)
+    if(isolated?.depth||directing){
+      glass??=aperture(renderer)
+      glass.render(scene,cam,aim)
+    }else renderer.render(scene,cam)
     lastView=view;lastTime=s.time
     const label=el.querySelector('[data-defender]')
     if(label){
@@ -355,6 +360,7 @@ export function gameView(el,initial){
     observer.disconnect()
     if(paths)free(paths)
     turf.dispose()
+    glass?.dispose()
     free(mask);free(field);free(layer)
     actors.forEach(a=>free(a,false))
     lights.key.shadow.dispose()

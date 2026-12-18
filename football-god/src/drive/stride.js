@@ -89,6 +89,14 @@ export function makeRig(group,pivot,root,torso,helmet,legs,arms,hip,section,clot
       shoulder.rotation.set(side*mix(-.12-.12*speed-.89*stretch,.3,reach),0,mix(arm,1.39,reach))
       forearm.rotation.set(0,side*(passing?.7:carrying?.38:.12),mix(bend,-.79,reach))
       if(state.grip)solve(pivot,group.scale,state.grip)
+      // Present open palms through the approach, close on a catch or
+      // wrap and reopen the throwing hand during follow-through.
+      const gather=state.gather||0
+      const spread=wrap?.82*(1-(state.grip?.right||0)):
+        blocking?.75:ready?.19:passing?.16:.13
+      forearm.morphTargetInfluences[0]=clamp(Math.max(
+        spread,reach*(1-gather),i?state.follow||0:0,state.snap||0
+      ),0,1)
     })
   }
   return group

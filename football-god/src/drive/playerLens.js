@@ -62,7 +62,7 @@ export function newLens(frame,player){
   const value=gap+.18*cos(a+p.heading-.48)
   if(value>score){score=value;yaw=a}
  }
- return {player,yaw,pitch:.16,radius:3.72,solo:false}
+ return {player,yaw,pitch:.16,radius:3.72,solo:false,depth:true}
 }
 export function playerCamera(frame,lens,aspect,eye,target){
  const {player,yaw,pitch,radius}=lens

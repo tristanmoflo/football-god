@@ -24,6 +24,17 @@ class Surface {
     build();
     this.fabric.push([start,this.xyz.length/3]);
   }
+  // Both extremes use the same local topology. Capture only the displacement
+  // of these vertices so the rest of the arm stays rigid during a grasp.
+  articulate(build){
+    const target=new Surface()
+    const base=this.xyz.length
+    build(this,0)
+    build(target,1)
+    if(this.xyz.length-base!==target.xyz.length)throw Error('Mismatched joint geometry')
+    this.flex??=[]
+    this.flex.push([base,target.xyz])
+  }
   vertex(p,col){
     const id=this.xyz.length/3;
     this.xyz.push(p.x,p.y,p.z);
@@ -89,6 +100,14 @@ class Surface {
       const knit=new Uint8Array(this.xyz.length/3);
       for(const [a,b] of this.fabric)knit.fill(1,a,b);
       g.setAttribute('knit',new T.BufferAttribute(knit,1));
+    }
+    if(this.flex){
+      const offset=new Float32Array(this.xyz.length)
+      for(const [base,points] of this.flex)for(let i=0;i<points.length;i++){
+        offset[base+i]=points[i]-this.xyz[base+i]
+      }
+      g.morphAttributes.position=[new T.BufferAttribute(offset,3)]
+      g.morphTargetsRelative=true
     }
     g.setIndex(this.idx);
     g.translate(-origin.x,-origin.y,-origin.z);
@@ -257,7 +276,14 @@ function leg(mesh,center,foot,side,pants,primary,accent,bulk,seed,kneeling,parts
   mesh.bone(ankle,knee,[[.13,.058,.058,shade(tape,.62)],[.25,.06],[.32,.061],[.485,.08],[.616,.084],[.682,.084,.084,shade(tape,.75)]],tape);
   mesh.bone(ankle,knee,[[.68,.085],[.72,.081]],accent);
   mesh.bone(ankle,knee,[[.72,.082],[.84,.079],[.96,.075]],primary);
-  mesh.ell(knee,.097,.112,.091,pants,u,front);
+  mesh.ell(knee,.097,.112,.091,shade(pants,.86),u,front);
+  // A springy cap with a raised border and two channels moulded into it.
+  const pad=(t,b,depth=0)=>at(knee,u,.11*sin(t),front,(.098+depth)*cos(t)*cos(b),
+    front.clone().cross(u),.093*cos(t)*sin(b))
+  mesh.textile(()=>mesh.grid(7,10,false,(i,j)=>{
+    const a=-.77+i*.24,b=(j-5)*.216
+    return [pad(a,b,.006),shade(pants,i===0||i===7||!j||j===10?.64:i===2||i===5?.83:1)]
+  }));
   if(parts)mesh=parts.at(-1).thigh
   const thigh=hip.clone().sub(knee).normalize();
   const fore=X.clone().projectOnPlane(thigh).normalize(),wide=fore.clone().cross(thigh);
@@ -293,7 +319,15 @@ function leg(mesh,center,foot,side,pants,primary,accent,bulk,seed,kneeling,parts
   },true);
   mesh.ell(shoe(.078,-.03),.084,.045,.049,shade(base,.48),up,forward,10,4);
   mesh.bone(shoe(0,.014),shoe(0,.077),[[0,.069,.065],[.45,.065,.06],[.49,.066,.061,shade(base,.7)],[.91,.06,.055],[.93,.046,.038]],base);
-  for(let i=0;i<4;i++)mesh.cord([shoe(.055+.021*i,.017-.006*i,-.039),shoe(.055+.021*i,.017-.006*i,.039)],.004,pearl,4);
+  for(let i=0;i<5;i++){
+    const x=.046+.021*i,y=.02-.006*i
+    mesh.cord([shoe(x,y,-.041),shoe(x+.009,y+.009,0),shoe(x+.018,y-.004,.041)],.0037,pearl,5)
+    mesh.cord([shoe(x,y,.041),shoe(x+.009,y+.012,0),shoe(x+.018,y-.004,-.041)],.0037,pearl,5)
+  }
+  for(const z of [-.037,.037])for(const x of [-.055,.005,.112,.169,.212]){
+    const a=shoe(x,-.084,z),b=shoe(x,-.102,z)
+    mesh.bone(b,a,[[0,.009,.009,shade(accent,.4)],[.25,.011],[1,.015]],primary,7)
+  }
   for(let j of [-1,1])mesh.cord([shoe(-.05,-.04,.06*j),shoe(.055,-.057,.067*j),shoe(.166,-.05,.061*j)],.009,primary);
 }
 
@@ -325,9 +359,29 @@ function arm(mesh,shoulder,elbow,hand,side,primary,secondary,skin,bulk,seed,pose
   const place=(a,b,c)=>at(hand,axis,a,flat,b,handOut,side*c);
   const glove=pose==='qb'?skin:(seed%2?secondary:pearl);
   mesh.ell(hand,.056,.081,.037,glove,axis,flat,10,6);
-  mesh.ell(place(-.014,.046,-.026),.022,.053,.024,glove,axis,flat,8,5);
+  if(parts){
+    mesh.articulate((fingers,reach)=>{
+      const lining=shade(glove,.54)
+      const mid=place(-.028,.051+.026*reach,-.035)
+      const tip=place(-.057,.033+.055*reach,-.055+.015*reach)
+      fingers.cord([place(.004,.033,-.006),mid,tip],.019,glove,8)
+      fingers.ell(tip,.016,.02,.018,lining,axis,flat,8,4)
+      for(let i=0;i<4;i++){
+        const spread=(i-1.5)*.023
+        const u=(i-1.5)*.009*reach
+        const length=.142-.009*abs(i-1)-.006*(i===3)
+        const knuckle=place(-.064,spread+.42*u,-.001)
+        const middle=place(-.083-.022*reach,spread+.95*u,-.024+.016*reach)
+        const end=place(-.071+(.071-length)*reach,spread+1.5*u,-.052+.035*reach)
+        fingers.cord([place(-.029,spread,.007),knuckle,middle,end],.0115,glove,8)
+        fingers.ell(end,.011,.013,.011,lining,axis,flat,8,4)
+        fingers.ell(knuckle,.012,.014,.014,shade(glove,.87),axis,flat,8,4)
+        fingers.bone(knuckle,middle,[[.68,.012],[.8,.012]],lining,8)
+      }
+    })
+  }else mesh.ell(place(-.014,.046,-.026),.022,.053,.024,glove,axis,flat,8,5);
   const open=pose==='catch'||pose==='qb'||pose==='hold'||(pose==='line'&&side<0);
-  for(let i=0;i<4;i++){
+  if(!parts)for(let i=0;i<4;i++){
     const s=(i-1.5)*.023;
     const base=place(-.038,s,0),mid=place(-.082,open?s*1.28:s,-.006),end=place(open?-.13+.007*abs(i-1):-.086,open?s*1.49:s,open?-.025:-.042);
     mesh.cord([base,mid,end],.012,glove,6);
@@ -340,6 +394,8 @@ function arm(mesh,shoulder,elbow,hand,side,primary,secondary,skin,bulk,seed,pose
       mesh.cord([place(-.069,b,.009),place(-.04,b,.029),place(-.017,b*.83,.037)],.004,piping,4);
     }
     mesh.bone(hand,elbow,[[.093,.046],[.18,.053]],glove);
+    mesh.bone(hand,elbow,[[.14,.051],[.16,.054],[.185,.054]],shade(piping,.7));
+    mesh.cord([place(.033,-.029,.035),place(.017,0,.041),place(.033,.029,.035)],.004,shade(glove,.72),4);
   }
   if(side<0&&(pose==='qb'||(pose==='live'&&seed%7===0))){
     // Wrist coach with fabric binding and an inset play card.
@@ -356,16 +412,25 @@ const textile=cloth.clone();
 // Object-space cross ribs stay fixed to the garment as each joint turns.
 // Fade before a thread becomes subpixel to keep distant replays shimmer-free.
 textile.onBeforeCompile=shader=>{
-  shader.vertexShader='attribute float knit; varying vec3 vThreads;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
+  shader.vertexShader='attribute float knit; varying vec3 vCloth; varying vec3 vThreads;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
     #include <begin_vertex>
+    vCloth=position;
     vThreads=vec3(dot(position,vec3(144.,46.,-138.)),dot(position,vec3(-51.,187.,53.)),knit);
   `);
-  shader.fragmentShader='varying vec3 vThreads;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
+  shader.fragmentShader='varying vec3 vCloth; varying vec3 vThreads;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
     #include <color_fragment>
     vec2 pitch=fwidth(vThreads.xy);
     float visibility=vThreads.z*(1.-smoothstep(.20,.65,max(pitch.x,pitch.y)));
     vec2 yarn=abs(fract(vThreads.xy)-.5)-.25;
-    diffuseColor.rgb*=1.+visibility*dot(yarn,vec2(.19,.28));
+    diffuseColor.rgb*=1.+visibility*dot(yarn,vec2(.28,.39));
+    // Broad puckering across each panel survives even where threads are
+    // subpixel. The folded seam is in object space and cannot swim.
+    vec3 foldCoord=vCloth*vec3(22.,71.,19.);
+    float seam=sin(foldCoord.y+1.9*sin(foldCoord.x+.35*foldCoord.y)+foldCoord.z);
+    float ridge=cos(1.7*foldCoord.y-foldCoord.x+2.2*sin(foldCoord.z));
+    float clothFade=vThreads.z*(1.-smoothstep(.35,1.8,fwidth(foldCoord.y)));
+    float valley=smoothstep(.35,1.,seam)*(.6+.4*ridge);
+    diffuseColor.rgb*=1.+clothFade*(.048*ridge-.19*valley+.032);
   `);
 };
 const enamel=new T.MeshStandardMaterial({vertexColors:true,roughness:.24,metalness:.16,side:T.DoubleSide});
@@ -379,8 +444,15 @@ enamel.onBeforeCompile=shader=>{
     float sky = smoothstep(.28,.42,viewRay.y);
     float lamps = (1.0 - smoothstep(.015,.105,abs(viewRay.y-.25))) *
       (.42 + .32*cos(10.*atan(viewRay.x,viewRay.z+.0001)));
-    outgoingLight += (.045 + grazing*.38) *
-      (vec3(.04,.07,.03) + sky*vec3(.42,.61,.88) + lamps*vec3(1.25,1.43,1.52));
+    float azimuth=atan(viewRay.x,viewRay.z+.0001);
+    float bank=smoothstep(-.4,.15,cos(azimuth*8.+.25));
+    float precisionFade=1.-smoothstep(.006,.13,fwidth(viewRay.y));
+    float spots=.6+.4*cos(azimuth*138.)*precisionFade;
+    float rim=1.-smoothstep(.005,.028,abs(viewRay.y-.108));
+    vec3 reflected=vec3(.024,.043,.027)+sky*vec3(.43,.64,.91);
+    reflected+=vec3(.55,.74,1.)*rim*precisionFade;
+    reflected+=vec3(1.45,1.58,1.8)*lamps*(.6+bank*spots*2.);
+    outgoingLight += (.064 + grazing*.45)*reflected;
     #include <opaque_fragment>
   `);
 };

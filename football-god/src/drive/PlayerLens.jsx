@@ -1,10 +1,10 @@
 import React,{useMemo} from 'react'
-import {Focus,Minus,Plus,RotateCcw,RotateCw,UserRound} from 'lucide-react'
+import {Aperture,Focus,Minus,Plus,RotateCcw,RotateCw,UserRound} from 'lucide-react'
 import {slot,playerTrace,newLens,reframe,range} from './playerLens.js'
 import './playerLens.css'
 
 export function LensControls({s,lens,change}){
- const pick=i=>change({...newLens(s,i),solo:lens.solo})
+ const pick=i=>change({...newLens(s,i),solo:lens.solo,depth:lens.depth})
  const button=(name,Icon,dx=0,distance=1,disabled=false)=><button type="button" aria-label={name} title={name} disabled={disabled}
    onClick={()=>change(prev=>reframe(prev,dx,0,distance))}><Icon size={16}/></button>
  return <div className="lensControls" role="group" aria-label="Player camera controls">
@@ -17,6 +17,7 @@ export function LensControls({s,lens,change}){
   {button('Orbit right',RotateCw,Math.PI/6)}
   {button('Zoom out',Minus,0,1.28,lens.radius>=range.max)}
   {button('Zoom in',Plus,0,1/1.28,lens.radius<=range.min)}
+  <button type="button" aria-pressed={lens.depth} title="Depth of field" aria-label="Depth of field" onClick={()=>change({...lens,depth:!lens.depth})}><Aperture size={16}/></button>
   <button type="button" aria-pressed={lens.solo} title="Isolate player" aria-label="Isolate player" onClick={()=>change({...lens,solo:!lens.solo})}><UserRound size={16}/></button>
   <button type="button" title="Reset player camera" aria-label="Reset player camera" onClick={()=>change(newLens(s,lens.player))}><Focus size={16}/></button>
  </div>

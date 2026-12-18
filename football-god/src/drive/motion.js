@@ -92,6 +92,8 @@ export function movement(s,p,ball){
  state.snap=snap
  state.follow=follow
  state.receiving=Math.max(arrival,playBall)
+ state.gather=s.catchTime!=null&&i===s.carrier?smooth((t-s.catchTime)/.085):
+   s.verdict?.turnover?1:0
  state.turn=state.receiving*Math.max(-1.04,Math.min(1.04,Math.atan2(-right,Math.max(1.7,forward))))
  if(grip>0){
    const f=1-follow
