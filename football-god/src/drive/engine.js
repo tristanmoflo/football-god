@@ -1,6 +1,7 @@
 import {findRoom} from './crease.js'
 import {passSet,passLandmark} from './protection.js'
 import {stepFeet} from './footwork.js'
+import {trackPush} from './scuff.js'
 import {tickKick} from './kick.js'
 import {wrap,settle} from './contact.js'
 import {shells,readField,isDefender} from './defense.js'
@@ -493,6 +494,7 @@ export function tick(s,control={}){
     }
     if(!carry&&s.time>5.5)return end(s,'Throw clock expired',ball.x)
     if(carry&&s.time>17)return end(s,'Whistle',ball.x)
+    if(carry&&s.carrier===5&&calls[s.concept].run)trackPush(s)
   }
 }
 

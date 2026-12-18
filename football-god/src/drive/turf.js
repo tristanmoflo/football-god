@@ -130,10 +130,10 @@ function soles(){
   return {mesh,draw}
 }
 
-// Short ballistic arcs on hard hits. Time comes from the fixed-step contact
-// record, so even replay scrubs and reversed seeks reproduce the same flecks.
+// The contact and cleat effects share a batch. All launches use the
+// simulation clock and fixed field coordinates so replay seeks stay exact.
 function clippings(random){
-  const mesh=new T.InstancedMesh(new T.OctahedronGeometry(1),new T.MeshLambertMaterial(),24)
+  const mesh=new T.InstancedMesh(new T.OctahedronGeometry(1),new T.MeshLambertMaterial(),32)
   mesh.name='Turf spray'
   mesh.frustumCulled=false
   const chip=new T.Object3D()
@@ -142,12 +142,10 @@ function clippings(random){
     speed:.58+random()*1.64,lift:1.04+random()*1.18,size:.008+random()*.012,
     tint:new T.Color([0x3e622c,0x759342,0x533e29,0x314727][Math.floor(random()*4)])
   }))
-  function draw(cam,s){
-    mesh.visible=false
+  function tackle(cam,s){
     const c=s.contact
     if(!c||c.closing<3||cam.position.y>12||Math.abs(c.x-50)>49.9)return
     const force=T.MathUtils.clamp(c.closing/11,.44,1)
-    mesh.count=0
     for(const f of flecks){
       const t=s.time-c.from-f.delay
       const y=t*(f.lift*force-5.364*t)
@@ -160,6 +158,35 @@ function clippings(random){
       mesh.setMatrixAt(mesh.count,chip.matrix)
       mesh.setColorAt(mesh.count++,f.tint)
     }
+  }
+  function scuff(cam,s){
+    const a=s.scuff
+    if(!a||s.time-a.from>.22||cam.position.y>9)return
+    const d=(cam.position.x-a.x)**2+(cam.position.z-a.z)**2
+    const fade=1-T.MathUtils.smoothstep(d,144,324)
+    if(!fade)return
+    // A few shorter arcs opposite the direction of the push. Vary the
+    // set of seeded blades at each footfall without drawing new numbers.
+    for(let i=0;i<3+5*a.force;i++){
+      const f=flecks[(a.step*7+i)%flecks.length]
+      const t=s.time-a.from-f.delay*.17
+      const y=t*(f.lift*(.35+.17*a.force)-5.364*t)
+      if(t<0||y<=0)continue
+      const yaw=a.angle+(f.direction-Math.PI)*.24
+      const r=f.spread*.13+f.speed*t*(.63+.45*a.force)
+      const size=f.size*fade
+      chip.position.set(a.x+Math.cos(yaw)*r,y,a.z-Math.sin(yaw)*r)
+      chip.rotation.set(yaw+t*22,t*31,yaw+t*9)
+      chip.scale.set(size*1.26,size*.26,size*.52)
+      chip.updateMatrix()
+      mesh.setMatrixAt(mesh.count,chip.matrix)
+      mesh.setColorAt(mesh.count++,f.tint)
+    }
+  }
+  function draw(cam,s,actors){
+    mesh.count=0
+    tackle(cam,s)
+    if(actors[5]?.visible)scuff(cam,s)
     mesh.visible=mesh.count>0
     if(mesh.visible)mesh.instanceMatrix.needsUpdate=mesh.instanceColor.needsUpdate=true
   }
@@ -236,7 +263,7 @@ export function createTurf(scene,field){
     draw(cam,actors,s){
       grass.draw(cam)
       prints.draw(cam,actors)
-      spray.draw(cam,s)
+      spray.draw(cam,s,actors)
       markers.draw(s)
     },
     dispose(){
