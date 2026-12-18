@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {armSolver} from './reach.js'
-const {sin,cos,PI,atan2,acos,hypot}=Math
+import {footTarget} from './footwork.js'
+const {sin,cos}=Math
 const mix=T.MathUtils.lerp
 const clamp=T.MathUtils.clamp
 
@@ -27,11 +28,10 @@ export function makeRig(group,pivot,root,torso,helmet,legs,arms,hip,section,clot
     const boot=joint(l.boot,shin,l.ankle,l.knee,'Cleat')
     const shoulder=joint(a.upper,pivot,a.shoulder,hip,'Sleeve')
     const forearm=joint(a.lower,shoulder,a.elbow,a.shoulder,'Glove')
-    const hipAngle=atan2(l.knee.x-l.hip.x,l.hip.y-l.knee.y)
-    const kneeAngle=atan2(l.ankle.x-l.knee.x,l.knee.y-l.ankle.y)-hipAngle
+    const foot=legSolver(upper,shin,boot,2*i-1)
     const palm=a.hand.clone().sub(a.elbow)
     const solve=armSolver(shoulder,forearm,palm,i*2-1)
-    return {upper,shin,boot,shoulder,forearm,hipAngle,kneeAngle,solve}
+    return {foot,shoulder,forearm,solve}
   })
   group.userData.move=(state)=>{
     const {stride,pace,blocking,receiving,passing,carrying,throwing,ready,t}=state
@@ -61,28 +61,17 @@ export function makeRig(group,pivot,root,torso,helmet,legs,arms,hip,section,clot
     const pitch=clamp((gaze?.pitch||0)-.86*pivot.rotation.z,-.37,.52)
     head.rotation.set(-pivot.rotation.x*.62,yaw*(1-collapse),pitch*(1-.7*collapse),'YZX')
     const reach=(receiving||0)*(1-collapse)
-    bones.forEach(({upper,shin,boot,hipAngle,kneeAngle,shoulder,forearm,solve},i)=>{
+    bones.forEach(({foot,shoulder,forearm,solve},i)=>{
       const side=i*2-1
-      const u=(stride/(2*PI)+.5*i)%1
-      const plant=.43-.16*speed
-      const flight=clamp((u-plant)/(1-plant),0,1)
-      const reachX=(.24+.32*speed)*Math.min(1,pace/1.25)
-      const x=u<plant ? reachX*(1-2*u/plant) : -reachX*cos(flight*PI)-.14*speed*sin(flight*2*PI)
-      const flex=Math.max(0,sin(flight*PI))
+      const step=footTarget(state,i,group.scale.x)
       const trailing=side===lean
-      const pitch=mix(-speed*flex*(1.15-.95*flight),trailing?-1.18:-.035,collapse)
+      const pitch=mix(step.pitch,trailing?-1.18:-.035,collapse)
       const swing=i===1?stretch:0
-      const dx=state.holder?(i===0?-.69:.41):mix(mix(mix(x,.15*side,set),trailing?-.71:.38,collapse),.91,swing)-(i===1?.59*wind:0)
-      const dz=(.025+.075*set+(blocking?.1:0)+Math.max(0,-side*cut)*.13)*side
-      const lift=flex*(.085+.43*speed)*(1.57-1.08*flight)*Math.min(1,pace/1.25)
+      const dx=state.holder?(i===0?-.69:.41):mix(mix(step.x,trailing?-.71:.38,collapse),.91,swing)-(i===1?.59*wind:0)
+      const dz=step.z+side*Math.max(0,-side*cut)*.13
+      const lift=state.holder?0:step.lift
       const dy=height-.098-lift*(1-collapse)-(trailing?.185:.01)*collapse-swing*.76-(i===1?.4*wind:0)
-      const length=clamp(hypot(dx,dy,dz),.18,.98)
-      const angle=atan2(dx,dy)+acos(clamp((.502**2+length**2-.479**2)/(1.004*length),-1,1))
-      const knee=-acos(clamp((length**2-.502**2-.479**2)/(2*.502*.479),-1,1))
-      upper.rotation.set(-atan2(dz,dy),0,angle-hipAngle,'XYZ')
-      shin.rotation.z=knee-kneeAngle
-      boot.rotation.z=pitch-upper.rotation.z-shin.rotation.z
-      boot.rotation.x=-upper.rotation.x
+      foot(dx,dy,dz,pitch,step.yaw*(1-collapse))
       let arm=-side*.86*sin(stride+.3)*speed+.12
       let bend=.21+.38*speed
       if(blocking){arm=1.5;bend=-.18}
@@ -103,4 +92,30 @@ export function makeRig(group,pivot,root,torso,helmet,legs,arms,hip,section,clot
     })
   }
   return group
+}
+
+// Use the original local bone directions, including each knee's natural
+// outward bend. Rotate the cleat back to a world-level sole at touchdown.
+function legSolver(upper,shin,boot,side){
+ const a=shin.position.length(),b=boot.position.length()
+ const restThigh=shin.position.clone().normalize(),restCalf=boot.position.clone().normalize()
+ const axis=new T.Vector3(),knee=new T.Vector3(),calf=new T.Vector3(),pole=new T.Vector3()
+ const inv=new T.Quaternion(),sole=new T.Euler(0,0,0,'YXZ')
+ return (x,dy,z,pitch,yaw)=>{
+  axis.set(x,-dy,z)
+  const length=clamp(axis.length(),.18,a+b-.0001)
+  axis.normalize()
+  pole.set(1,0,side*.18)
+  pole.addScaledVector(axis,-pole.dot(axis))
+  if(pole.lengthSq()<1e-8)pole.set(0,1,0).projectOnPlane(axis)
+  pole.normalize()
+  const along=(a*a-b*b+length*length)/(2*length)
+  knee.copy(axis).multiplyScalar(along).addScaledVector(pole,Math.sqrt(Math.max(0,a*a-along*along)))
+  calf.copy(axis).multiplyScalar(length).sub(knee).normalize()
+  upper.quaternion.setFromUnitVectors(restThigh,knee.normalize())
+  calf.applyQuaternion(inv.copy(upper.quaternion).invert())
+  shin.quaternion.setFromUnitVectors(restCalf,calf)
+  inv.multiplyQuaternions(upper.quaternion,shin.quaternion).invert()
+  boot.quaternion.setFromEuler(sole.set(0,yaw,pitch)).premultiply(inv)
+ }
 }

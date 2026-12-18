@@ -1,5 +1,6 @@
 // Fixed-step contact through knee-down. The whistle spot is the furthest
 // forward progress held during the wrap, even on a hit that drives him back.
+import {stepFeet} from './footwork.js'
 const clamp=(x,a,b)=>Math.max(a,Math.min(x,b))
 const turn=(p,to,dt)=>{
   const d=to-p.heading
@@ -31,7 +32,7 @@ export function settle(s,dt,edge){
     p.vx*=decay;p.vz*=decay
     p.x=clamp(p.x+dt*p.vx,-9.6,109.6)
     p.z=clamp(p.z+dt*p.vz,-edge-.05,edge+.05)
-    p.stride+=dt*Math.hypot(p.vx,p.vz)*1.6
+    stepFeet(p,dt)
   }
   // Bring the tackler's near shoulder across the hips, with room for
   // both helmets. Bend through the carrier's outside knee on the way down.

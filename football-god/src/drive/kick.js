@@ -1,5 +1,6 @@
 // Special teams share Drive's 120 Hz clock. Distances are in yards, with
 // the same 10 ft crossbar and 18 ft 6 in uprights used by the stadium.
+import {stepFeet} from './footwork.js'
 const clamp=(x,a,b)=>Math.max(a,Math.min(x,b))
 const gravity=10.728
 export function prepareKick(s,kind,aim,power){
@@ -69,7 +70,7 @@ export function tickKick(s,dt){
       p.x=p.homeX+k*(i<11?.14:i<=18?-.28:-1.55)
     }
     p.vx=(p.x-priorX)/dt;p.vz=(p.z-priorZ)/dt
-    p.stride+=dt*Math.hypot(p.vx,p.vz)*1.85
+    stepFeet(p,dt)
   }
   if(s.time<start){
     const u=Math.min(1,s.time/(punt?.63:.4))

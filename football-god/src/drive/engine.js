@@ -1,3 +1,4 @@
+import {stepFeet} from './footwork.js'
 import {tickKick} from './kick.js'
 import {wrap,settle} from './contact.js'
 import {shells,readField,isDefender} from './defense.js'
@@ -125,7 +126,7 @@ function move(p,x,z,dt,pace=p.top,acceleration=15,face){
   const wanted=face??(v>.58?Math.atan2(-p.vz,p.vx):p.heading)
   const angle=wanted-p.heading
   p.heading+=clamp(Math.atan2(Math.sin(angle),Math.cos(angle)),-dt*9,dt*9)
-  p.stride+=dt*v*2*Math.PI/(2.2+.22*v)
+  stepFeet(p,dt)
 }
 function route(s,p,dt){
   const path=s.paths[p.i-1]
