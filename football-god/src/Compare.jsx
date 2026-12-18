@@ -90,7 +90,17 @@ const presets=[
  ['Saints · same kick units','2025-REG-02-034','2025-REG-02-050','shared'],
  ['Saints · Winters on third-and-long','2025-REG-02-039','2025-REG-02-054','shared'],
  ['Saints · Jones on second down','2025-REG-02-044','2025-REG-02-046','shared'],
- ['Saints · Pearsall against Yiadom','2025-REG-02-046','2025-REG-02-056','shared']
+ ['Saints · Pearsall against Yiadom','2025-REG-02-046','2025-REG-02-056','shared'],
+ ['Miami · third-and-five to each back','W02-021','W02-036','shared'],
+ ['Miami · two catches behind the line','W02-026','W02-036','shared'],
+ ['Miami · third-and-nine to fourth-and-one','W02-031','W02-032','shared'],
+ ['Seattle · Love and Purdy in space','2025-REG-01-049','2025-REG-01-064','shared'],
+ ['Seattle · two short throws to Walker','2025-REG-01-054','2025-REG-01-056','shared'],
+ ['Seattle · same SF eleven against Smith-Njigba','2025-REG-01-045','2025-REG-01-072','shared'],
+ ['Saints · same 22 on the left side','2025-REG-02-064','2025-REG-02-066','shared'],
+ ['Saints · Jennings short and deep with the same 22','2025-REG-02-075','2025-REG-02-079','shared'],
+ ['Saints · Jones faces four twice','2025-REG-02-058','2025-REG-02-059','shared'],
+ ['Miami and Seattle · third-and-goal retreats','W02-042','2025-REG-01-069','shared']
 ].filter(([,a,b])=>[a,b].every(id=>enabled.has(id)))
 // Some cuts start at different points in the play. Open these pairs on
 // the first sample visible on both sides, leaving earlier frames seekable.

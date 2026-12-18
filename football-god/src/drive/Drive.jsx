@@ -188,12 +188,21 @@ export default function Drive({row,go,blocked,retry,report,match,startGame,saved
     load({down,distance,spot,seed,game:s.game,defend:s.defend,defender:s.startDefender,scheme:s.defend?s.scheme:fixed??seed%shells.length,
       concept:s.defend?cpuCall(seed,down,distance):s.concept})
   }
+  function revealField(){
+    if(innerWidth<=950)requestAnimationFrame(()=>{
+      mount.current?.scrollIntoView({block:innerHeight<=430?'start':'nearest'})
+    })
+  }
+  function jumpToMoment(i){
+    replayAt(i)
+    revealField()
+  }
   function hike(){
     if(drill&&!chosen||!snap(g.s))return
     openMenu(null)
     if(!g.s.kick&&!g.s.defend&&!calls[g.s.concept].run)g.drop={start:capture(g.s),inputs:[]}
     sound.current?.update(g.s)
-    if(innerWidth<=950&&(match||innerHeight<=430))mount.current?.scrollIntoView({block:innerHeight<=430?'start':'nearest'})
+    revealField()
     g.last=performance.now();g.remainder=0;g.record=[capture(g.s)];g.paused=false
     update()
   }
@@ -457,7 +466,7 @@ export default function Drive({row,go,blocked,retry,report,match,startGame,saved
              </div>:<span>{drill&&dead?(drill.retry?'Unscored retry':drillResult):drill&&ready?(!chosen?'Choose a call':action.run?'Steer after the handoff':'Throw to TE with 3 after the fake'):dead&&match?(match.after?.over?'Game over':match.after?.tryPlay?'Conversion':match.after?.awayBall?'You defend':'You attack'):s.kick?(ready?'Special teams':heading[s.phase]):dead?(finished.over?'Drive complete':line(finished)+' · '+field(finished.spot)):ready?action.name+' · steer after the handoff':heading[s.phase]}</span>}
           </>}
         </div>
-        {review&&<ReplayMoments branch={moveReplay?alt.name:null} frames={tape(g)} index={g.replay} jump={i=>replayAt(i)}/>}
+        {review&&<ReplayMoments branch={moveReplay?alt.name:null} frames={tape(g)} index={g.replay} jump={jumpToMoment}/>}
         <p className="driveHelp">{watching?'Drag to orbit. Choose a player or isolate him from the other 21. Jump to top speed or the closest opponent in the movement chart.':view==='Helmet'&&!fallback&&!dead?'Tap ‹ or › to look to either side. Tap the number to face forward. Keys [ and ] turn your view. Steering stays relative to the field.':drill&&ready?'1 · Lead right     2 · Fake flat     Space · Snap':drill&&dead&&!review?'Compare both calls in the review. Only your first attempt counts.':alt?.kind==='call'?'Automatic replay. End replay to return to your live result.':measuring?'Select an offensive player to measure the nearest defender in yards. Trails show recent movement. Proximity alone cannot establish an assignment.':alt?.kind==='timing'?'Timing replay from the snap. End replay to return to the original result.':routeReplay?'Same play, target and throw timing from the snap. Both replays use automatic movement.':moveReplay?'Same decision point with automatic steering. End replay to return to the original result.':alt&&s.defend?'The offense reads the new coverage from the snap. End replay to return to your drive.':alt?'Simulated from the original release. End replay to return to your drive.':review?'Scrub through the snap or press P to pause. Change your angle with C.':
           s.kick?'A kick ends at the posts, the returner or the turf. Press P to pause and C to change your angle.':
           s.defend?dead?'Replay any coverage to see how the quarterback responds. The original result stands.':'Steer with WASD, arrows or a drag. Q switches defenders. E attacks the ball. Release to return to assignment.':
@@ -468,7 +477,7 @@ export default function Drive({row,go,blocked,retry,report,match,startGame,saved
           'Snap with Space. Pass with 1–5 or tap a target. Steer with WASD, arrows or a drag on the field. The runner advances automatically. Press P to pause.'}</p>
       </div>
       <aside className="driveSide">
-        {watching&&<PlayerReport frames={tape(g)} index={g.replay} lens={lens} jump={i=>replayAt(i)}/>}
+        {watching&&<PlayerReport frames={tape(g)} index={g.replay} lens={lens} jump={jumpToMoment}/>}
         {drill&&!finished&&<Edge {...{s,drill,chosen}}/>}
         {drill?.row&&finished&&<ShortReview {...{s,drill,alt}} replay={a=>replayAt(0,false,a)}/>}
         {match&&ready&&<MatchOptions {...{match,s,choose:special}}/>}
