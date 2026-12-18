@@ -89,7 +89,7 @@ for(const r of rows){
  for(const [p,obs] of found)p.plays.push(obs)
 }
 const players=[...directory.values()].sort((a,b)=>b.plays.length-a.plays.length||a.name.localeCompare(b.name))
-export function Players({row,initial,go}){
+export function Players({row,initial,go,shared}){
  const [person,pick]=useState(initial||lookup(row,...(row.observations?.[0]||row.mentions?.[0]||[]))||players[0])
  const [s,set]=useState(''),[team,choose]=useState(''),[filter,setFilter]=useState(''),[year,period]=useState('')
  const items=players.filter(p=>(!team||p.team===team)&&[p.name,...p.roles,p.team,...p.entries.map(d=>d.gamebook_name)].join(' ').toLowerCase().includes(s.toLowerCase()))
@@ -102,6 +102,7 @@ export function Players({row,initial,go}){
  <div className="libHead"><h1>{person.name}</h1> <b>{person.team} · {[...person.roles].join(' / ')||'Roster'}</b></div>
  <div className="tally">{[['Roster listings',person.entries.length],['Linked plays',person.plays.length],['Film notes',person.plays.filter(p=>p.src==='Film').length]].map(([key,value])=><div key={key}><small>{key}</small><b>{qty(value)}</b></div>)}</div>
  <p className="sub">The strongest available source appears once for each play. Film observations take priority, followed by credited roles and reported participation from FTN or NFL Pro. A game roster alone cannot establish an appearance.</p>
+ {person.plays.some(v=>v.src==='Film'&&v.r.frames)&&<button className="basic" onClick={()=>shared(person.identity)}>Shared film <ArrowUpRight size={14}/></button>}
  <details><summary>Game-day rosters · {person.entries.length}</summary>{person.entries.map(e=><p key={e.game_id}><Link href={e.source}>{e.game_id} · #{e.number} · {e.listed}</Link> {e.offense_snaps&&'Offense '+e.offense_snaps+' / Defense '+e.defense_snaps+' / Special teams '+e.st_snaps}</p>)}</details>
  <div className="fileControls"><select aria-label="Source" value={filter} onChange={e=>setFilter(e.target.value)}><option value="">All evidence</option><option>Film</option><option>Record</option><option>FTN</option><option>NFL Pro</option></select>
  <select aria-label="Player season" value={year} onChange={e=>period(e.target.value)}><option value="">Both seasons</option><option>2026</option><option>2025</option></select><span>{selected.length} events</span></div>
