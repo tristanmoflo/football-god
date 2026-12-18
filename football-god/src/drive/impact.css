@@ -1,0 +1,22 @@
+.hitAngles,.hitDuel,.hitMarks button,.hitMarks span{display:flex;align-items:center;gap:8px}
+.hitAngles{padding:4px 11px 4px 4px;background:#15191d;border-radius:4px;border:1px solid #374046}
+.hitAngles button{border-radius:3px;min-height:31px;color:#cad2d9;font-size:12px;font-weight:600;padding:4px 10px}
+.hitAngles button[aria-pressed=true],.hitAngles button[aria-pressed=true]:hover{color:#11170c;background:var(--lime)}
+.hitAngles span{margin-left:auto;font:500 13px var(--mono);color:var(--lime)}
+.driveSide .hitReport{padding:14px;border:1px solid #485657;background:linear-gradient(137deg,#1d262b,#14191e);border-radius:5px;margin-bottom:12px}
+.hitDuel{margin:11px 0;justify-content:space-evenly}
+.hitDuel b{font:italic 800 43px/1 var(--display);color:var(--lime);text-align:center}
+.hitDuel b:last-child{color:#86d3ff}
+.hitDuel span{color:#97a2ad;font:italic 700 20px var(--display)}
+.hitDuel b small{display:block;color:white;text-transform:uppercase;font:11px var(--mono)}
+.hitMarks{margin:12px 0;display:grid;gap:4px}
+.hitMarks button{width:100%;justify-content:space-between;padding:9px 10px;background:#252e34;border:1px solid #36434a;border-radius:4px;font-size:12px}
+.hitMarks span{font:12px var(--mono);color:var(--lime)}
+.hitReport p{font-size:13px;line-height:1.55;margin-bottom:9px}
+.hitReport>small{font-size:11px;line-height:1.5;display:block}
+@media(max-width:500px){
+ .hitAngles{gap:2px;padding:3px 6px 3px 3px}
+ .hitAngles button{font-size:11px;padding:4px 6px}
+ .hitAngles span{font-size:11px}
+}
+@media(max-width:370px){.hitAngles button{font-size:10px;padding:3px 4px}.hitAngles span{font-size:10px}}

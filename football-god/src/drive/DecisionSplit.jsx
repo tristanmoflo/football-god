@@ -148,7 +148,7 @@ export function DecisionSplit({game,drill,night,match,display,close,head,lesson,
    <div className="dsTop">
     <h2>{head?'Replay library':'Compare decisions'}</h2>{head}<span>{calls[s.concept].name} · {s.shell}</span>
     {!flat&&<select value={camera} aria-label="Comparison camera" onChange={e=>angle(e.target.value)}>
-     {['Follow','Locked','Field level','Pocket','Pass rush','Helmet','Sideline','Sky','Spacing','Ball cam'].map(v=><option key={v}>{v}</option>)}
+     {['Follow','Locked',...(tapes.some(t=>t.frames.at(-1)?.contact)?['Tackle cam']:[]),'Field level','Pocket','Pass rush','Helmet','Sideline','Sky','Spacing','Ball cam'].map(v=><option key={v}>{v}</option>)}
     </select>}
     <button className="dsExit" aria-label="Close comparison" title="Return to your snap" onClick={close}><X size={20}/></button>
    </div>
@@ -160,7 +160,7 @@ export function DecisionSplit({game,drill,night,match,display,close,head,lesson,
     {frames.map((s,i)=><div className={'dsPane ds'+(i?'B':'A')} key={i}>
      {flat&&<Radar state={s} frames={tapes[i].frames} end={tapes[i].frames.indexOf(s)}/>}
      <div><b>{i?'B':'A'}</b><strong>{describeFrame(s)}</strong><small>{exact(s.time)}</small></div>
-     <span>{!flat&&camera==='Pass rush'?rusherGap(s,tapes[i].rush):measure(s)}</span>
+     <span>{!flat&&camera==='Tackle cam'&&s.contact?'#'+s.players[s.carrier].number+' vs #'+s.players[s.tackler].number+' · '+gain((s.progress??s.ball.x)-s.contact.x):!flat&&camera==='Pass rush'?rusherGap(s,tapes[i].rush):measure(s)}</span>
     </div>)}
    </div>
    <div className="dsScrub">

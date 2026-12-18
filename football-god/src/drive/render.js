@@ -1,3 +1,4 @@
+import {impactCamera,impactPlan} from './impact.js'
 import {splitCamera} from './splitCamera.js'
 import {lineView,rushOverlay} from './rushCam.js'
 import {aperture} from './aperture.js'
@@ -106,7 +107,9 @@ export function gameView(el,initial){
   highlight.rotation.x=-Math.PI*.5
   const los=plane(.105,53.33,mat('#4edbfb',.8),.025),gain=plane(.145,53.33,mat('#ffda3e',.96),.029)
   const ball=football(),shadow=plane(.65,.47,contactMat,.022)
-  layer.add(los,gain,...shadows,highlight,ball,shadow)
+  const firstTouch=plane(.042,4.2,mat('#77ceff',.85),.043)
+  const progress=plane(.045,4.2,mat('#b9fb46',.98),.047)
+  layer.add(los,gain,...shadows,highlight,ball,shadow,firstTouch,progress)
   // Use only simulated flight samples that have already happened. The path
   // ends on the last airborne frame, including an early interception.
   const trail=new T.InstancedMesh(new T.SphereGeometry(.052,8,6),mat('#d3ff64',.94),80)
@@ -143,7 +146,8 @@ export function gameView(el,initial){
     const passRush=view==='Pass rush'&&frames?.length>0&&!s.kick
     const rush=options.rush??11
     overlay(s,passRush?frames:null,rush)
-    const directing=view==='Broadcast'&&frames?.length>0
+    const hit=view==='Tackle cam'&&impactPlan(options.tape||frames)
+    const directing=(view==='Broadcast'||view==='Tackle cam')&&frames?.length>0
     if(directing||passRush)trace=false
     const ready=s.phase==='ready'
     if(!!(s.game&&s.defend)!==inverted){
@@ -162,6 +166,13 @@ export function gameView(el,initial){
     los.visible=gain.visible=!s.kick&&!directing&&!isolated
     highlight.visible=los.visible&&!passRush&&!measuring&&!isolated
     los.position.x=s.spot;gain.position.x=s.spot+s.distance
+    progress.visible=!!(hit&&s.contact)
+    firstTouch.visible=progress.visible&&s.progress-s.contact.x>.075
+    if(progress.visible){
+      const cross=clamp(s.contact.z,-24.56,24.56)
+      progress.position.set(clamp(s.progress,0,100),.047,cross)
+      firstTouch.position.set(s.contact.x,.043,cross)
+    }
     visualBall(s,ball.position)
     for(const p of s.players){
       const actor=actors[p.i]
@@ -281,7 +292,7 @@ export function gameView(el,initial){
     if(view==='Follow'||view==='Locked')splitCamera(s,view==='Locked'?options.other:null,cam.aspect,eye,target)
     if(measuring)overhead(s,cam.aspect,eye,target)
     if(!measuring&&eye.x< -9.4){eye.y+=-9.4-eye.x;eye.x=-9.4}
-    const fov=passRush?lineView(s,rush,options.rushAspect??cam.aspect,eye,target,options.other,options.otherRush):first?helmetPose(s,actors[mounted].userData.helmet,cam.aspect,eye,target,pan):
+    const fov=hit?impactCamera(s,hit,cam.aspect,eye,target,options.angle):passRush?lineView(s,rush,options.rushAspect??cam.aspect,eye,target,options.other,options.otherRush):first?helmetPose(s,actors[mounted].userData.helmet,cam.aspect,eye,target,pan):
       isolated?playerCamera(s,isolated,cam.aspect,eye,target,renderer.domElement.clientHeight):directing?broadcast(frames,s,cam.aspect,eye,target):43
     const near=first?.044:.12
     if(cam.fov!==fov||cam.near!==near){cam.fov=fov;cam.near=near;cam.updateProjectionMatrix()}
@@ -294,7 +305,7 @@ export function gameView(el,initial){
     cam.lookAt(aim)
     // Project the edge marker with this frame's view after a phone rotates.
     cam.updateMatrixWorld()
-    const focusX=isolated||passRush?target.x:x,focusZ=isolated||passRush?target.z:z
+    const focusX=isolated||passRush||hit?target.x:x,focusZ=isolated||passRush||hit?target.z:z
     lights.key.target.position.set(focusX,0,focusZ)
     lights.key.position.set(focusX-21,35,focusZ-16)
     turf.draw(cam,actors,s)
@@ -311,7 +322,7 @@ export function gameView(el,initial){
       teaching.style.left=w*(temp.x+1)/2+'px'
       teaching.style.top=clamp(h*(1-temp.y)/2,80,h-44)+'px'
     }
-    if(isolated?.depth||directing){
+    if(!options.split&&(isolated?.depth||directing)){
       glass??=aperture(renderer)
       glass.render(scene,cam,aim)
     }else renderer.render(scene,cam)
@@ -393,7 +404,7 @@ export function gameView(el,initial){
         // spacing, including the current intermediate physics tick.
         const trailFrames=tapes[i].frames.filter(f=>f.step%4===0||f===frame)
         draw(frame,view,night,true,trailFrames,match,frame.releaseInfo?.target||0,true,
-          {split:true,other:pair[1-i],rush:tapes[i].rush,otherRush:tapes[1-i].rush,rushAspect})
+          {split:true,tape:tapes[i].frames,other:pair[1-i],rush:tapes[i].rush,otherRush:tapes[1-i].rush,rushAspect})
        })
       }finally{
        renderer.setScissorTest(false)
