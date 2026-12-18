@@ -27,8 +27,8 @@ export function sharedFilm(rows,rosters,listed=()=>[]){
     if(appearances.has(key)&&appears?.gsis_id!==roster.gsis_id)continue
     const team=club(p[0]),identity=team+'-'+roster.gsis_id
     if(team!=='SF'&&team!==club(r.opp))continue
-    if(!players.has(identity))players.set(identity,{identity,team,name:surname(roster),position:roster.position})
-    sides[team==='SF'?0:1].push({who:players.get(identity),point:p,obs:obs[3],list:appears?.provider})
+    if(!players.has(key))players.set(key,{identity,team,name:surname(roster),position:roster.position})
+    sides[team==='SF'?0:1].push({who:players.get(key),point:p,obs:obs[3],list:appears?.provider})
    }
    for(const a of sides[0])for(const b of sides[1]){
     const identity=a.who.identity+'/'+b.who.identity
@@ -55,10 +55,10 @@ export function selectShared(pairs,query={}){
  for(const pair of pairs){
   if(query.team&&query.team!==pair.opp.team)continue
   if(query.player&&![pair.sf.identity,pair.opp.identity].includes(query.player))continue
-  if(q&&![pair.sf,pair.opp].some(p=>[p.name,p.position,p.team].join(' ').toLowerCase().includes(q)))continue
-  const moments=pair.moments.filter(m=>(!query.year||String(m.r.season)===query.year)&&
+  const moments=pair.moments.filter(m=>(!q||[m.a.who,m.b.who].some(p=>[p.name,p.position,p.team].join(' ').toLowerCase().includes(q)))&&
+    (!query.year||String(m.r.season)===query.year)&&
     (!query.phase||query.phase===m.phase)&&(!query.unit||query.unit===(m.r.t==='SF'?'SF':'OPP')))
-  if(moments.length)result.push({...pair,moments,...sharedCount(moments)})
+  if(moments.length)result.push({...pair,sf:moments[0].a.who,opp:moments[0].b.who,moments,...sharedCount(moments)})
  }
  return result.sort((a,b)=>b.events-a.events||b.n-a.n||a.sf.name.localeCompare(b.sf.name)||a.opp.name.localeCompare(b.opp.name))
 }

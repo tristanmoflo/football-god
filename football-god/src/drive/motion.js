@@ -1,6 +1,7 @@
 // Display poses are functions of one immutable simulation frame, so seeking,
 // pausing and replaying at a different speed give the same joint locations.
 import {focus} from './vision.js'
+import {dropTime} from './kick.js'
 const {hypot,cos,sin,abs}=Math
 const clip=x=>Math.max(0,Math.min(1,x))
 const smooth=t=>{const x=clip(t);return x*x*(3-2*x)}
@@ -48,13 +49,46 @@ export function visualBall(s,out){
 export function movement(s,p,ball){
  const i=p.i,t=s.time,pace=hypot(p.vx,p.vz),ready=s.phase==='ready'
  const wrap=s.contact&&i===s.tackler,runner=s.contact&&s.carrier===i
- const passing=!s.kick&&!runner&&i===0&&s.carrier===0&&s.phase!=='carry'
- const carrying=s.carrier===i&&(s.phase==='carry'||runner)
+ // A sideline or goal-line whistle ends the run without a tackle pose.
+ const carrying=s.carrier===i&&(s.phase==='carry'||runner||(s.phase==='dead'&&s.catchTime!=null))
+ const passing=!s.kick&&!carrying&&i===0&&s.carrier===0
  const blocking=!wrap&&i>=6&&i<15&&pace<4.2&&t<3.12
  const state={t,pace,ready,stepper:p,gaze:focus(s,p,ball),stride:p.stride,wrap,passing,carrying,blocking,
    collapse:(wrap||runner)?s.collapse||0:0,lean:s.contact?.side||1,
    strike:s.kick&&i===0?t-s.kick.start:undefined,holder:s.kick&&s.kick.kind!=='Punt'&&i===5}
- if(s.kick)return state
+ if(s.kick){
+   const {launch,start,kind,height}=s.kick
+   const punt=kind==='Punt'
+   if(i===0){
+     state.strikeTarget={x:launch-p.x,z:-p.z,height,punt}
+     if(punt){
+       const drop=start-dropTime
+       const open=smooth((t-drop)/.09)
+       const grip=smooth((t-.36)/.24)*(1-smooth((t-drop-.09)/.15))
+       state.receiving=grip
+       state.gather=smooth((t-.63)/.09)*(1-smooth((t-drop)/.05))
+       state.grip={left:grip,right:grip,x:Math.min(.62,ball.x-p.x)-.08*open,
+         y:Math.max(ball.y,1.21)-.03,z:ball.z-p.z,halfSpan:.177+.135*open,overhand:0,tuck:0}
+     }
+   }else if(state.holder){
+     // Turn sideways to the kicker. Catch with both hands, then leave
+     // just the fingertips of the back hand on top until the strike.
+     const set=smooth((t-.4)/.31)
+     const grip=smooth((t-.15)/.23)*(1-smooth((t-start)/.18))
+     state.placing=set*(1-smooth((t-start)/.4))
+     state.receiving=grip
+     state.gather=smooth((t-.4)/.11)*(1-set)
+     const angle=set*Math.PI*.5,arc=sin(2*angle)**.67
+     state.grip={left:grip,right:grip*(1-set),x:p.z-ball.z+.01-.02*set,
+       y:(t<start?ball.y:height)+(.21+.047*arc)*sin(angle),
+       halfSpan:(.147+.04*arc)*cos(angle)+.018*set,
+       z:Math.min(.27,ball.x-p.x)*(1-set),overhand:0,tuck:0}
+   }else if(i===8&&t<.12){
+     const pull=state.snap=1-smooth(t/.12)
+     state.grip={left:pull,right:pull,x:ball.x-p.x,y:ball.y,z:ball.z-p.z,overhand:0,tuck:0}
+   }
+   return state
+ }
  if(carrying&&s.skill&&s.phase==='carry'){
    const u=clip((s.time-s.skill.from)/s.skill.duration)
    const drive=sin(Math.PI*u)

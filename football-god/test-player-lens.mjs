@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import {Vector3,PerspectiveCamera} from 'three'
 import {makeSnap,snap,tick,throwTo,recordMoment,capture} from './src/drive/engine.js'
 import {prepareKick} from './src/drive/kick.js'
-import {newLens,playerCamera,playerTrace,reframe,slot} from './src/drive/playerLens.js'
+import {newLens,seekLens,playerCamera,playerTrace,reframe,slot} from './src/drive/playerLens.js'
 const eye=new Vector3(),target=eye.clone(),sample=eye.clone()
 const cam=new PerspectiveCamera()
 let count=0
@@ -54,3 +54,12 @@ for(const kind of ['Run','Pass','Punt','FG','PAT']){
  assert.equal(JSON.stringify(tape),before)
 }
 console.log('Verified',count,'player camera projections, gap, speed and path length across both sides and special teams')
+const frame={players:[{x:0,z:0,heading:.48},{x:1.55,z:0}]}
+const initial={...newLens(frame,0),yaw:0}
+const clear=seekLens(initial,frame)
+assert.notEqual(clear.yaw,initial.yaw)
+assert.equal(seekLens(clear,frame),clear)
+for(const frozen of [reframe(initial,.01,0),{...initial,solo:true}]){
+ assert.equal(seekLens(frozen,frame),frozen)
+}
+assert.equal(seekLens(initial,{players:[frame.players[0],{x:-1,z:0}]}),initial)

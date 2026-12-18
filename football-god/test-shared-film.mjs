@@ -48,11 +48,14 @@ const next={...row,season:2025,event:'three',game_id:'h',t:'LA',opp:'LA',
 const book=roster.concat(
  {...roster[0],game_id:'h',gsis_id:'z',full_name:'Charlie'},
  {...roster[1],game_id:'h'},
- {...roster[0],game_id:'h',number:'3'}
+ {...roster[0],game_id:'h',number:'3',position:'TE'}
 )
 const two={...row,event:'two',frames:[...row.frames,['Throw','Wide','01:12',[a,b]]]}
 const pairs=sharedFilm([next,row,two],book,r=>r===two?listed:[])
 const ranked=selectShared(pairs)
+assert.deepEqual(ranked[0].moments.map(m=>m.a.who.position),['TE','WR','WR','WR'])
+assert.equal(selectShared(pairs,{year:'2026'})[0].sf.position,'WR')
+assert.equal(selectShared(pairs,{search:'TE'})[0].events,1)
 assert.deepEqual(ranked.map(p=>p.identity),['SF-x/LAR-y','SF-z/LAR-y'])
 assert.deepEqual(sharedCount(ranked[0].moments),{events:3,games:2,listed:1,n:4})
 for(const query of [{player:'SF-x'},{search:'  aLPha '},{search:'CB',unit:'SF'},{year:'2026'}]){

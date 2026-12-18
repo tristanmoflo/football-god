@@ -466,11 +466,12 @@ export function tick(s,control={}){
 
 // Routes and throw trajectories never change after construction. Copy all mutable
 // state, including catch metrics, so rewinding cannot leak a later result.
-// Preserve changes of possession, first contact and release on their
+// Preserve changes of possession, first contact, kicks and releases on their
 // simulation tick, even when they fall between regular 30 Hz samples.
 export function recordMoment(s,base=0){
   return (s.step-base)%4===0||!!s.verdict||s.throw?.t===s.time||
-    s.catchTime===s.time||s.contact?.from===s.time
+    s.catchTime===s.time||s.contact?.from===s.time||
+    (!!s.kick&&s.time>=s.kick.start&&(s.step-1)*TICK<s.kick.start)
 }
 
 export function capture(s){

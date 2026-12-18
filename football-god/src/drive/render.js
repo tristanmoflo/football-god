@@ -271,7 +271,7 @@ export function gameView(el,initial){
     if(measuring)overhead(s,cam.aspect,eye,target)
     if(!measuring&&eye.x< -9.4){eye.y+=-9.4-eye.x;eye.x=-9.4}
     const fov=first?helmetPose(s,actors[mounted].userData.helmet,cam.aspect,eye,target,pan):
-      isolated?playerCamera(s,isolated,cam.aspect,eye,target):directing?broadcast(frames,s,cam.aspect,eye,target):43
+      isolated?playerCamera(s,isolated,cam.aspect,eye,target,renderer.domElement.clientHeight):directing?broadcast(frames,s,cam.aspect,eye,target):43
     const near=first?.044:.12
     if(cam.fov!==fov||cam.near!==near){cam.fov=fov;cam.near=near;cam.updateProjectionMatrix()}
     mask.visible=first

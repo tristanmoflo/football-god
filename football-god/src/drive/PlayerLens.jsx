@@ -33,20 +33,21 @@ function Plot({samples,index,field,color}){
    <path d={'M'+x(samples[index])+' 0v34'} stroke="#fff" vectorEffect="non-scaling-stroke"/>
  </svg>
 }
-export function PlayerReport({frames,index,lens,jump}){
+export function PlayerReport({frames,index,lens,jump,branch}){
  const i=lens.player
  const {samples,peak,nearest}=useMemo(()=>playerTrace(frames,i),[frames,i])
  const s=frames[index],p=s.players[i],m=samples[index]
  const label=k=>'#'+s.players[k].number+' '+slot(s,k)
  return <section className="playerReport">
   <div className="driveHead"><h2>{label(i)}</h2><span>{m.time.toFixed(2)} s</span></div>
+  {branch&&<b className="lensBranch">{branch}</b>}
   <div className="lensMetric"><span>Speed</span><strong>{m.speed.toFixed(1)} mph</strong></div>
   <Plot field="speed" {...{samples,index}} color="#c0f84c"/>
   <button onClick={()=>jump(peak)}>Peak {samples[peak].speed.toFixed(1)} mph <b>{samples[peak].time.toFixed(2)} s</b></button>
   <div className="lensMetric"><span>To {label(m.rival)}</span><strong>{m.gap.toFixed(1)} yd</strong></div>
   <Plot field="gap" {...{samples,index}} color="#72def8"/>
   <button onClick={()=>jump(nearest)}>Closest · {label(samples[nearest].rival)} <b>{samples[nearest].time.toFixed(2)} s</b></button>
-  <div className="lensMetric"><span>Distance traveled</span><strong>{m.travel.toFixed(1)} yd</strong></div>
+  <div className="lensMetric"><span>{frames[0].time>0?'Since '+frames[0].time.toFixed(2)+' s':'Distance traveled'}</span><strong>{m.travel.toFixed(1)} yd</strong></div>
   <div className="lensMetric"><span>From scrimmage</span><strong>{p.x>s.spot?'+':''}{(p.x-s.spot).toFixed(1)} yd</strong></div>
   <small>Simulated movement in this replay. The gap follows the nearest opponent, who can change during the snap.{lens.solo?' Other players are hidden in this view.':''}</small>
  </section>

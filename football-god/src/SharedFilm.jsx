@@ -71,7 +71,7 @@ function Detail({pair,m,select,open}){
    <button className="basic" onClick={()=>open(m)}>Open in 3D <ArrowUpRight size={14}/></button>
   </div>
   <div className="sharedStats">{[['Events',pair.events],['Shared moments',pair.n],['Games',pair.games],['Both listed',pair.listed]].map(([k,v])=><div key={k}><small>{k}</small><b>{v}</b></div>)}</div>
-  <div className="sharedTitle"><h3>{r.event} · {when(m)}</h3><span>{club(r.t)} at {r.spot} · {downText(r)}</span></div>
+  <div className="sharedTitle"><h3>{r.event} · {when(m)} · SF {r.sf_before} – {club(r.opp)} {r.opp_before}</h3><span>{club(r.t)} at {r.spot} · {downText(r)}</span></div>
   <h2>{label(r)}</h2>
   <div ref={phases} className="sharedPhases">{peers.map(v=><button key={v.index} onClick={()=>select(v)} aria-pressed={v===m}>{v.phase} · {v.stamp}</button>)}</div>
   <div className="sharedSlice">
@@ -82,7 +82,7 @@ function Detail({pair,m,select,open}){
    <div className="sharedNotes">
     <h3>{phase}{clock!=null?' · '+signed(clock)+'s':''} · ~{Math.round(m.gap)} yd apart</h3>
     {[a,b].map(p=><article key={p.who.identity}>
-     <b>{key(p.point)} · {p.who.name}</b>
+     <b>{key(p.point)} · {p.who.name} {p.who.position}</b>
      <small>{position(p.point)}</small><p>{p.obs}</p>
     </article>)}
     <Link href={source(m)}>{m.angle} · {m.stamp}</Link>
@@ -143,7 +143,7 @@ export default function SharedFilm({row,go,resume}){
     <input type="search" aria-label="Search pairs" placeholder="Search name or position" value={query.search} onChange={e=>filter({search:e.target.value})}/>
     <div className="sharedList" ref={results}>{matches.slice(0,query.limit).map(p=>
      <button key={p.identity} aria-pressed={p===pair} onClick={()=>change(p)}>
-      <span>{p.sf.name} <i>{p.sf.position}</i><small>{p.opp.name} · {p.opp.team}</small></span>
+      <span>{p.sf.name} <i>{[...new Set(p.moments.map(m=>m.a.who.position))].join(' / ')}</i><small>{p.opp.name} · {p.opp.team}</small></span>
       <span>{p.events} {p.events===1?'event':'events'}<small>{p.n} {p.n===1?'moment':'moments'}</small></span>
       <ChevronRight size={15}/>
      </button>)}

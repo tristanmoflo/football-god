@@ -46,3 +46,15 @@ for(const {frame,qb,target} of frames.reverse()){
  assert.deepEqual(pose(frame,0),qb)
 }
 console.log('Verified catch, release and finger poses across',frames.length,'replay frames')
+const sideline=makeSnap({concept:12,seed:0,spot:85})
+snap(sideline)
+while(!sideline.verdict){
+ if(sideline.step===120)throwTo(sideline,3)
+ tick(sideline,sideline.phase==='carry'?{x:.01,z:-1}:{})
+}
+assert(sideline.verdict.outOfBounds)
+const final=capture(sideline)
+assert.equal(final.carrier,3)
+const held=movement(final,final.players[3],visualBall(final,point))
+assert(held.carrying&&held.grip?.right===1&&held.grip.tuck===1)
+assert(!movement({...final,catchTime:null},final.players[3],point).carrying)

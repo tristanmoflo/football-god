@@ -4,6 +4,24 @@ import {footTarget} from './footwork.js'
 const {sin,cos}=Math
 const mix=T.MathUtils.lerp
 const clamp=T.MathUtils.clamp
+const smooth=T.MathUtils.smoothstep
+
+// Keep the plant foot fixed on the field. The other ankle swings past the
+// strike point, with the instep below a dropped punt or behind a placed ball.
+function kickFoot(foot,step,i,t,target,height){
+  const {x,z,punt,height:ballY}=target
+  const blend=smooth(t,i?-.48:-.23,i?-.21:-.105)*(1-smooth(t,.23,.62))
+  const before=clamp(1+t/.21,0,1),after=clamp(t/.16,0,1)
+  const reach=before**2.5,finish=1-(1-after)**2
+  const ankle=x-(punt?.176:.304)
+  const contact=ballY-(punt?.117:.015)
+  const dx=i?mix(mix(-.63,ankle,reach),.906,finish):x-(punt?.70:.24)
+  const dy=i?mix(mix(.59,contact,before),punt?.89:.8,finish):.098
+  const dz=i?mix(.09,z-.118-.023,reach):z+.118-.35
+  const pitch=i?mix(mix(-1.04,punt?.11:-.12,before),.26,finish):0
+  foot(mix(step.x,dx,blend),height-mix(.098+step.lift,dy,blend),
+    mix(step.z,dz,blend),mix(step.pitch,pitch,blend),step.yaw*(1-blend))
+}
 
 // The mesh sections are built once. Solve each planted foot from the hip
 // using the actual segment lengths, then blend arm swing into the action.
@@ -41,9 +59,9 @@ export function makeRig(group,pivot,root,torso,helmet,legs,arms,hip,section,clot
     const {collapse=0,wrap=false,lean=1}=state
     const kick=state.strike
     const stretch=kick==null?0:clamp((kick+.09)/.17,0,1)*clamp((.55-kick)/.27,0,1)
-    const wind=kick==null?0:clamp(1-Math.abs(kick+.22)/.19,0,1)
     const {push=0,plant:cut=0}=state
-    const height=state.holder?.56:mix(blocking?.77:.95-.053*set+(.035+.026*bob)*speed,wrap?.58:.519,collapse)-push*.062
+    const hipHeight=state.holder?.56:mix(blocking?.77:.95-.053*set+(.035+.026*bob)*speed,wrap?.58:.519,collapse)-push*.062
+    const height=state.strikeTarget?mix(hipHeight,.98,smooth(kick,-.29,-.10)*(1-smooth(kick,.21,.56))):hipHeight
     pivot.position.y=pelvis.position.y=height
     pivot.rotation.z=blocking?-.72:passing?-.07:ready?-.35:-.13-speed*.12+.013*sin(t*4)
     pivot.rotation.y=(state.turn||0)-.15*speed*sin(stride)+.42*(state.windup||0)-.4*(state.follow||0)*(1-(state.follow||0))*4
@@ -52,7 +70,7 @@ export function makeRig(group,pivot,root,torso,helmet,legs,arms,hip,section,clot
     pivot.rotation.x=collapse*lean*(wrap?.22:-.33)+.34*cut
     pivot.rotation.z-=.19*push
     pivot.rotation.y-=.26*cut
-    if(state.holder)pivot.rotation.z=-.42
+    if(state.holder)pivot.rotation.z=-.42-.67*state.placing
     if(stretch)pivot.rotation.z+=stretch*.43
     // Stabilize the gaze against shoulder rotation and the forward lean
     // of the torso. The helmet, face, chin strap and grille turn together.
@@ -64,14 +82,16 @@ export function makeRig(group,pivot,root,torso,helmet,legs,arms,hip,section,clot
     bones.forEach(({foot,shoulder,forearm,solve},i)=>{
       const side=i*2-1
       const step=footTarget(state,i,group.scale.x)
-      const trailing=side===lean
-      const pitch=mix(step.pitch,trailing?-1.18:-.035,collapse)
-      const swing=i===1?stretch:0
-      const dx=state.holder?(i===0?-.69:.41):mix(mix(step.x,trailing?-.71:.38,collapse),.91,swing)-(i===1?.59*wind:0)
-      const dz=step.z+side*Math.max(0,-side*cut)*.13
-      const lift=state.holder?0:step.lift
-      const dy=height-.098-lift*(1-collapse)-(trailing?.185:.01)*collapse-swing*.76-(i===1?.4*wind:0)
-      foot(dx,dy,dz,pitch,step.yaw*(1-collapse))
+      if(state.strikeTarget)kickFoot(foot,step,i,kick,state.strikeTarget,height)
+      else{
+        const trailing=side===lean
+        const pitch=mix(step.pitch,trailing?-1.18:-.035,collapse)
+        const dx=state.holder?(i===0?-.69:.41):mix(step.x,trailing?-.71:.38,collapse)
+        const dz=step.z+side*Math.max(0,-side*cut)*.13
+        const lift=state.holder?0:step.lift
+        const dy=height-.098-lift*(1-collapse)-(trailing?.185:.01)*collapse
+        foot(dx,dy,dz,pitch,step.yaw*(1-collapse))
+      }
       let arm=-side*.86*sin(stride+.3)*speed+.12
       let bend=.21+.38*speed
       if(blocking){arm=1.5;bend=-.18}

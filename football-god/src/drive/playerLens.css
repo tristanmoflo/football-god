@@ -21,3 +21,5 @@
 @media(max-width:700px){.lensControls{right:6px;bottom:6px;max-width:calc(100% - 12px);gap:1px}.lensControls button{width:32px;flex-shrink:0}.lensControls select{font-size:12px;padding:4px}.driveResult .inspectTools button{font-size:15px}.playerReport button{min-height:44px}}
 @media(max-width:370px){.lensControls button{width:28px}.lensControls{padding:1px}.inspectTools{gap:7px}}
 @media(max-height:430px) and (orientation:landscape){.driveResult .inspectTools button{margin-top:3px;padding-top:3px}.lensControls{bottom:4px}}
+.lensBranch{display:block;color:var(--lime);font-size:13px;margin-top:8px}
+@media(max-width:370px){.lensControls select{padding-inline:3px;font-size:11px;appearance:none}.lensControls button{width:27px}}

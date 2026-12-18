@@ -42,10 +42,10 @@ export function playerTrace(frames,i){
 
 export const range={min:1.55,max:14}
 export function reframe(lens,dx,dy,zoom=1){
- return {...lens,yaw:lens.yaw+dx,pitch:clamp(lens.pitch+dy,-.17,1.42),
+ return {...lens,manual:lens.manual||!!(dx||dy),yaw:lens.yaw+dx,pitch:clamp(lens.pitch+dy,-.17,1.42),
    radius:clamp(lens.radius*zoom,range.min,range.max)}
 }
-export function newLens(frame,player){
+export function newLens(frame,player,radius=3.72){
  const p=frame.players[player]
  // Start in front of the athlete. Prefer a three-quarter view with a
  // clear sight line over looking through another player's shoulder pads.
@@ -56,20 +56,36 @@ export function newLens(frame,player){
   for(const other of frame.players){
    if(other===p)continue
    const x=other.x-p.x,z=other.z-p.z
-   const along=clamp(x*c+z*s,0,3.8)
+   const along=clamp(x*c+z*s,0,radius+.08)
    gap=min(gap,hypot(x-along*c,z-along*s))
   }
   const value=gap+.18*cos(a+p.heading-.48)
   if(value>score){score=value;yaw=a}
  }
- return {player,yaw,pitch:.16,radius:3.72,solo:false,depth:true}
+ return {player,yaw,pitch:.16,radius,solo:false,depth:true}
 }
-export function playerCamera(frame,lens,aspect,eye,target){
+// Adjust a blocked starting angle on a seek. Never change a manual orbit,
+ // zoom or tilt, and keep the angle fixed during continuous playback.
+export function seekLens(lens,frame){
+ if(!frame||lens.manual||lens.solo)return lens
+ const p=frame.players[lens.player],c=cos(lens.yaw),s=sin(lens.yaw)
+ for(const other of frame.players){
+  if(other===p)continue
+  const dx=other.x-p.x,dz=other.z-p.z,along=dx*c+dz*s
+  if(along>0&&along<lens.radius*cos(lens.pitch)+.18&&Math.abs(dx*s-dz*c)<.26){
+   return {...lens,yaw:newLens(frame,lens.player,lens.radius).yaw}
+  }
+ }
+ return lens
+}
+export function playerCamera(frame,lens,aspect,eye,target,height=Infinity){
  const {player,yaw,pitch,radius}=lens
  const p=frame.players[player]
  const down=(frame.carrier===player||frame.tackler===player)?frame.collapse||0:0
- target.set(p.x,1.04-.38*down,p.z)
- const distance=radius*max(1,.68/aspect)
+ // Leave room under the planted foot for the mobile orbit controls.
+ const clearance=clamp((446-height)/185,0,1)
+ target.set(p.x,1.04-.38*down-.15*clearance,p.z)
+ const distance=radius*max(1,.68/aspect,1+.216*clearance)
  const rise=max(.17-target.y,sin(pitch)*distance)
  const horizontal=Math.sqrt(max(0,distance**2-rise**2))
  const x=clamp(p.x+cos(yaw)*horizontal,-10.7,110.7)
