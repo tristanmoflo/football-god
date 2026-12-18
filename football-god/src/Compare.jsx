@@ -2,7 +2,7 @@ import {unitName} from './lineups'
 import React,{useEffect,useState,useRef} from 'react'
 import {ArrowUpRight,ArrowLeftRight,ChevronRight,ChevronLeft,Link2,Unlink,RotateCcw,Play,Pause,Moon,Sun} from 'lucide-react'
 import FilmMatches from './FilmMatches.jsx'
-import PairReport from './PairReport'
+import PairReport,{DownReport} from './PairReport'
 import {byID,mapped,rows,lineup,club,downText,result,gain,positionOf,viewAt,demo} from './data'
 import {timedSource} from './sources'
 import {setup} from './scene'
@@ -220,7 +220,7 @@ function Panel({side,row,other,idx,choose,channel,camera,reset,go,step,locked,ni
   <div className="duoInfo"><b>{club(row.t)} → {row.spot}</b><span>{downText(row)}</span><span>Q{row.q} {row.clock}</span><span>SF {row.sf_before} · {club(row.opp)} {row.opp_before}</span></div>
   {row.frames?<Canvas {...{row,frame,camera,selected:active,select:choosePoint,channel,reset,night,stamp}}/>:<div className="duoUnavailable"><Plot row={row}/><span>Recorded field position · No mapped film for this play</span></div>}
   <Personnel row={row} other={other}/>
-  <div className="duoPhases">{row.frames?.map(([label],i)=><button key={i} className={idx===i?'current':''} onClick={()=>step(i)}>{label}{row.frame_times&&<small>{row.frame_times[i]>0?'+':''}{row.frame_times[i]}s</small>}</button>)}</div>
+  <div className="duoPhases">{row.frames?.map(([label],i)=><button key={i} aria-current={idx===i?'step':undefined} className={idx===i?'current':''} onClick={()=>step(i)}>{label}{row.frame_times&&<small>{row.frame_times[i]>0?'+':''}{row.frame_times[i]}s</small>}</button>)}</div>
   {frame&&<div className="duoNote">
    <div className="duoSource">{view&&<Link href={timedSource(row.view_sources?.[frame[1]],frame[2])}>{frame[1]} · {frame[2]}</Link>}
    <span>{counts.map(([team,n])=>team+' '+n+'/11').join('  ·  ')}</span></div>
@@ -340,7 +340,7 @@ export default function Compare({row,go,bookmark,resume,openLine,openTargets}){
    </select>
    {locked&&<a href={href} className="basic" target="_blank" rel="noreferrer" title="Open this comparison in a new tab" aria-label="Open this comparison in a new tab"><ArrowUpRight size={16}/></a>}
    <button className="basic" title="Swap plays" onClick={()=>both(pair[1],pair[0])}><ArrowLeftRight size={16}/></button>
-   <div className="duoCams">{cameras.map(v=><button key={v} className={camera===v?'current':''} onClick={()=>{bus.current.orbit=null;view(v);refit(n=>n+1)}}>{v}</button>)}</div>
+   <div className="duoCams">{cameras.map(v=><button key={v} aria-pressed={camera===v} className={camera===v?'current':''} onClick={()=>{bus.current.orbit=null;view(v);refit(n=>n+1)}}>{v}</button>)}</div>
    <button className="basic" title="Stadium lights" aria-pressed={night} onClick={toggle}>{night?<Moon size={15}/>:<Sun size={15}/>}</button>
    <button className="basic" title="Reset both cameras" onClick={()=>{bus.current.orbit=null;refit(v=>v+1)}}><RotateCcw size={15}/></button>
   </div>
@@ -349,11 +349,12 @@ export default function Compare({row,go,bookmark,resume,openLine,openTargets}){
    {locked?<>{canTime&&<select aria-label="Align plays by" value={sync} onChange={e=>changeSync(e.target.value)}>
     <option value="phase">Play phase</option><option value="time">Snap clock</option>
    </select>}<button aria-label="Earlier phase" disabled={!index} onClick={()=>to(index-1)}><ChevronLeft size={19}/></button>
-   <button aria-label="Play comparisons" className="duoPlay" disabled={phases.length===1} onClick={()=>{if(index===phases.length-1)seek(phases[0].indices);play(!run)}}>{run?<Pause size={14}/>:<Play size={14} fill="currentColor"/>}</button>
+   <button aria-label={run?'Pause comparisons':'Play comparisons'} className="duoPlay" disabled={phases.length===1} onClick={()=>{if(index===phases.length-1)seek(phases[0].indices);play(!run)}}>{run?<Pause size={14}/>:<Play size={14} fill="currentColor"/>}</button>
    <button aria-label="Later phase" disabled={index===phases.length-1} onClick={()=>to(index+1)}><ChevronRight size={19}/></button>
-   <div className="duoRail">{phases.map((p,i)=><button key={i} className={i===index?'current':''} onClick={()=>to(i)}>{demo?['Formation','Front','Depth'][i]:phases.length>3?p.phase.replace('Development','Mid'):p.phase}</button>)}</div></>:<span>Choose each moment separately. Drag either camera to orbit.</span>}
+   <div className="duoRail">{phases.map((p,i)=><button key={i} aria-current={i===index?'step':undefined} className={i===index?'current':''} onClick={()=>to(i)}>{demo?['Formation','Front','Depth'][i]:phases.length>3?p.phase.replace('Development','Mid'):p.phase}</button>)}</div></>:<span>Choose each moment separately. Drag either camera to orbit.</span>}
   </div>
   {!demo&&<FilmMatches key={pair[0].event} source={pair[0]} other={pair[1]} compare={both}/>}
+  {!demo&&<DownReport key={pair[0].event} pair={pair} compare={both}/>}
   {!demo&&<PairReport pair={pair} openLine={openLine} openTargets={openTargets}/>}
   {pair.some(r=>r.down==='3'&&+r.dist===1)&&<a className="shortLink compareDrill" href="#short">Practice third &amp; short <ArrowUpRight size={14}/></a>}
   <div className="duoPair">{pair.map((r,i)=><Panel key={i} stamp={locked&&timed?phases[index].phase:null} row={r} side={i} other={pair[1-i]} idx={indices[i]} camera={camera} locked={locked} reset={reset} night={night} go={id=>inspect(id,indices[i])}

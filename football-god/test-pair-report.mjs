@@ -34,7 +34,7 @@ const server=await createServer({
  }]
 })
 try{
- const {default:PairReport}=await server.ssrLoadModule('/src/PairReport.jsx')
+ const {default:PairReport,DownReport}=await server.ssrLoadModule('/src/PairReport.jsx')
  const {participation,mapped,club}=await server.ssrLoadModule('/src/data.js')
  const {extraCharts}=await server.ssrLoadModule('virtual:pair-data')
  const report=(...pair)=>renderToStaticMarkup(createElement(PairReport,{pair}))
@@ -96,6 +96,14 @@ try{
  assert.equal(report(a,b),'')
 
  if(study){
+  const late=mapped.find(r=>r.k==='Run'&&+r.down===3&&r.gun&&!r.exclude&&typeof r.converted==='boolean'&&r.chart?.startsWith('Shotgun'))
+  if(late){
+   const other={...late,event:'fixture-other'}
+   const html=renderToStaticMarkup(createElement(DownReport,{pair:[late,other]}))
+   assert.match(html,/Similar downs/)
+   assert.match(html,/Exclude these two plays/)
+   assert.equal(renderToStaticMarkup(createElement(DownReport,{pair:[late,late]})),'')
+  }
   // Find repeated personnel independently of event IDs or preset labels.
   const seen=new Map()
   let matches=0,charted=0

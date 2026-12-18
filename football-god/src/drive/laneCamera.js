@@ -19,6 +19,8 @@ export function drawLanes(s,read,layer,cam,vec,width,height){
  const [x,y]=project(s.players[5],.15)
  const gates=read.gates.map(g=>project(g,.14))
  const heads=read.gates.map(g=>project(s.players[g.defender.i],2.08))
+ // The compact landscape scoreboard ends 36px below the top edge.
+ const compact=gates[0][1]<130&&globalThis.matchMedia?.('(max-width:950px) and (max-height:430px) and (orientation:landscape)')?.matches
  const labels=[]
  for(const lane of read.gates){
   const [u,v]=gates[lane.index]
@@ -38,7 +40,7 @@ export function drawLanes(s,read,layer,cam,vec,width,height){
   line.setAttribute('visibility',shared?'hidden':'visible')
   if(shared)continue
   const [dx,dy]=heads[lane.index]
-  const [left,top]=placeLabel(dx,dy,width,gates,heads,labels)
+  const [left,top]=placeLabel(dx,dy,width,gates,heads,labels,compact?50:72)
   labels.push([left,top])
   line.setAttribute('x1',left)
   line.setAttribute('y1',top)
@@ -50,8 +52,8 @@ export function drawLanes(s,read,layer,cam,vec,width,height){
 
 // Keep the 40 × 20 number clear of other tags, helmets and the three
 // touch targets. Slide sideways when the scoreboard limits headroom.
-function placeLabel(dx,dy,width,gates,heads,labels){
- const x=Math.max(24,Math.min(width-24,dx)),y=Math.max(72,dy-22)
+function placeLabel(dx,dy,width,gates,heads,labels,topLimit){
+ const x=Math.max(24,Math.min(width-24,dx)),y=Math.max(topLimit,dy-22)
  // Very short landscape fields can leave no space above the lane row.
  for(const top of [y,gates[0][1]+32]){
   for(let offset=0;offset<=64;offset+=4){

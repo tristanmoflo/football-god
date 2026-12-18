@@ -1,5 +1,6 @@
 import React from 'react'
-import {club,lineup,participation,readTable} from './data'
+import {similarDowns} from './downs.js'
+import {rows,club,lineup,participation,readTable} from './data'
 import {alignment} from './alignment'
 import {changedPlayers} from './substitutions'
 import {lineFor} from './lineData'
@@ -174,3 +175,44 @@ function PairReport({pair,openLine,openTargets}){
  </details>
 }
 export default React.memo(PairReport)
+
+const fraction=v=>v.n?v.made+'/'+v.n:'—'
+export function DownReport({pair,compare}){
+ const [omit,setOmit]=React.useState(false)
+ const report=React.useMemo(()=>similarDowns(rows,pair,chartFor,omit),[pair,omit])
+ if(!report)return null
+ const {side,down,band,formation,play,filters,match,group,untagged,splits,distances,film,games}=report
+ const title=[side,down===3?'3rd & '+band:'4th & '+band,formation+' '+play,...filters].join(' · ')
+ return <details className="pairReport downReport">
+  <summary>Similar downs <span>{match.n?fraction(match)+' converted':'No other matches'}</span><small>{title}</small></summary>
+  <div className="downBody">
+   <div className="downMain">
+    <div role="status" aria-atomic="true">
+     <strong>{fraction(match)}</strong>
+     <div>Conversions in {games} {games===1?'game':'games'}</div>
+     <span className="downSelection">B · {pair[1].event}</span>
+    </div>
+    <label><input type="checkbox" checked={omit} onChange={e=>setOmit(e.target.checked)}/> Exclude these two plays</label>
+   </div>
+   <div><h3>By yards to go</h3>
+    <div className="downStats">{distances.map(v=><div key={v.d} className={v.picked?'chosen':''}>
+      <span>{v.d} yd</span><b>{fraction(v)}</b>
+      <i><i style={{width:(v.n?100*v.made/v.n:0)+'%'}}/></i>
+    </div>)}</div>
+   </div>
+   {splits.length>0&&<div><h3>By outcome</h3>
+    <div className="downStats">{splits.map(v=><div key={v.label}><span>{v.label}</span><b>{fraction(v)}</b>
+      <i><i style={{width:(v.n?100*v.made/v.n:0)+'%'}}/></i>
+    </div>)}</div>
+   </div>}
+  </div>
+  <p>{group.n} {formation.toLowerCase()} {play} in this range. {filters.length>0&&<>{untagged} missing required tags. {match.n} {match.n===1?'matches':'match'} {filters.join(' and ')}. </>}
+   Counts include official attempts with flags and plays without film. {play==='dropbacks'&&'Rush count is known only after the snap. '}Highlighted distances are the yards needed on A and B.</p>
+  {film.length>0&&<label className="downFilms">Keep A and replace B
+   <select value="" onChange={e=>{const next=film.find(r=>r.event===e.target.value);if(next)compare(pair[0],next)}}>
+    <option value="" disabled>{film.length} other mapped {film.length===1?'play':'plays'}</option>
+    {film.map(r=><option key={r.event} value={r.event}>{r.event} · {club(r.t)} · {r.dist} yd to go · {r.k} · {r.converted?'Converted':'Stopped'}</option>)}
+   </select>
+  </label>}
+ </details>
+}

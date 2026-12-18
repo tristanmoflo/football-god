@@ -36,3 +36,21 @@
 .pairLine{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;border-top:1px solid var(--line);padding:10px 13px;color:#cbd2d7;line-height:1.6}
 .pairLine strong{color:white}
 .pairLine button{color:var(--lime)}
+.downReport summary small{color:#c3d0db;margin-left:12px;font:11px/1.6 var(--mono);white-space:normal}
+.downReport .downBody{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(224px,100%),1fr));gap:16px;padding:12px 14px 5px;border-top:1px solid var(--line);align-items:start}
+.downReport .downMain strong{font:italic 800 34px/1 var(--display);color:var(--lime)}
+.downMain>div{color:#c3d0db;margin:4px 0}
+.downMain label,.downFilms{display:flex;align-items:center;gap:7px;cursor:pointer;min-height:32px}
+.downMain input{accent-color:var(--lime);width:16px;height:16px}
+.downReport h3{margin:0 0 8px;font:italic 700 17px var(--display);text-transform:uppercase}
+.downStats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(68px,100%),1fr));gap:10px}
+.downStats .chosen{color:var(--lime)}
+.downStats span{font-size:11px}
+.downStats b{font:500 15px var(--mono);display:block;margin:4px 0}
+.downStats i{display:block;height:4px;border-radius:2px;background:#374045}
+.downStats i i{background:var(--ice,#91d5f7)}
+.downStats .chosen i i{background:var(--lime)}
+.downFilms{padding:1px 13px 10px;flex-wrap:wrap}
+.downFilms select{max-width:100%;min-width:0}
+@media(max-width:540px){.downReport summary small{display:block;margin:5px 0 0 14px;font-size:10px}}
+.downSelection{display:block;color:#aab8c3;font:10px/1.6 var(--mono)}

@@ -153,6 +153,10 @@ export default function Drive({row,go,blocked,retry,report,match,startGame,saved
     // Let Space trigger the next action instead of choosing the same call again.
     snapButton.current?.focus({preventScroll:true})
   }
+  function focusSnapAfterPointer(e){
+    // Reset may remount the snap button. Keep keyboard activation on its original control.
+    if(e.detail>0)requestAnimationFrame(()=>snapButton.current?.focus({preventScroll:true}))
+  }
   function special(kind,options={}){
     if(!match||!ready||s.defend)return
     const tryPlay=match.m.tryPlay
@@ -163,7 +167,10 @@ export default function Drive({row,go,blocked,retry,report,match,startGame,saved
   function reset(i=start){
     choose(i);history([])
     const cfg=starts[i],seed=cfg.seed??s.seed+1
-    if(i===0&&retry){setFixed(retryShell);load(cfg);return}
+    if(i===0&&retry){
+      if(retry.readBlocks)guide(true)
+      setFixed(retryShell);load(cfg);return
+    }
     load({...cfg,seed,defend:s.defend,defender:s.startDefender,scheme:s.defend?s.scheme:fixed??seed%shells.length,
       concept:s.defend?cpuCall(seed,cfg.down,cfg.distance):s.concept})
   }
@@ -377,6 +384,10 @@ export default function Drive({row,go,blocked,retry,report,match,startGame,saved
     return ()=>{cancelAnimationFrame(raf);window.removeEventListener('blur',blur);display.current?.dispose();display.current=null}
   },[])
   useEffect(()=>{
+    if(!retry?.readBlocks||!matchMedia('(max-width:950px) and (max-height:430px) and (orientation:landscape)').matches)return
+    revealField()
+  },[retry])
+  useEffect(()=>{
     if(watching)mount.current?.closest('.driveBody')?.querySelector('.driveSide')?.scrollTo(0,0)
   },[watching])
   useEffect(()=>{if(view!=='Helmet')lookSide(0)},[view])
@@ -469,7 +480,7 @@ export default function Drive({row,go,blocked,retry,report,match,startGame,saved
       <select aria-label="Start situation" disabled={live} value={start} onChange={e=>reset(+e.target.value)}>
         {starts.map((cfg,i)=><option key={i} value={i}>{cfg.name}</option>)}
       </select>
-      <button className="basic" title="Reset drive" onClick={()=>reset()}><RotateCcw size={15}/></button>
+      <button className="basic" title="Reset drive" onClick={e=>{reset();focusSnapAfterPointer(e)}}><RotateCcw size={15}/></button>
       <button className="playGame" disabled={live} onClick={startGame}><Play size={14} fill="currentColor"/>{final?'Final score':saved?'Resume game':'Play game'}</button>
       {ready&&!guided&&!s.defend&&!runLab&&location.hash!=='#cutback'&&<a href="#cutback" className="shortLink">Read blocks</a>}
       <a href="#short" className="shortLink" hidden={live}>3rd &amp; short</a>
@@ -535,7 +546,7 @@ export default function Drive({row,go,blocked,retry,report,match,startGame,saved
             {ready?<button ref={snapButton} disabled={!!drill&&!chosen} className="driveSnap" onClick={hike}><Play size={16} fill="currentColor"/>{s.kick?s.defend?'Start kick':s.kick.kind==='Punt'?'Punt ball':'Kick ball':'Snap ball'} <kbd>Space</kbd></button>
               :dead?<button className="driveSnap" onClick={advance}>{drill?(drill.series.rows.length>=seriesSize?'View results':'Next rep'):match?(match.after?.over?'Final score':match.after?.tryPlay?'Play try':match.after?.awayBall!==match.m.awayBall?'Switch sides':'Next play'):finished.over?'New drive':'Next down'}<ArrowRight size={16}/></button>
               :<button className="basic" title="Pause or resume play" onClick={pause}>{g.paused?<Play size={16}/>:<Pause size={16}/>}</button>}
-            {ready&&runLab?<ReadControl enabled={guided} toggle={()=>guide(v=>!v)}/>:!s.kick&&s.defend&&!dead?<DefenseControls s={s} choose={switchTo} onBreak={attack} paused={g.paused||!!s.contact}/>:!s.kick&&!s.defend&&!action.run&&(pass||ready&&!drill)?<div className="driveTargets">{names.slice(1).map((name,i)=>
+            {ready&&runLab?<ReadControl enabled={guided} toggle={e=>{guide(v=>!v);focusSnapAfterPointer(e)}}/>:!s.kick&&s.defend&&!dead?<DefenseControls s={s} choose={switchTo} onBreak={attack} paused={g.paused||!!s.contact}/>:!s.kick&&!s.defend&&!action.run&&(pass||ready&&!drill)?<div className="driveTargets">{names.slice(1).map((name,i)=>
               <button key={name} className={s.adjustment?.routes[i+1]?'newRoute':''} disabled={g.paused} aria-pressed={ready?menu===i+1:undefined} aria-label={ready?'Hot route for '+name:undefined} onClick={()=>ready?openMenu(i+1):target(i+1)}><b>{i+1}</b>{name}</button>)}</div>
             :!s.defend&&!s.kick&&!dead&&s.phase==='carry'?<div className="driveTargets runnerMoves" aria-label="Ball carrier moves">
               {moves.map(([key,name,hotkey])=><button key={key} aria-label={name} onClick={()=>cut(key)} disabled={!!s.skill||g.paused} aria-pressed={s.skill?.kind===key}><b>{hotkey}</b>{name}</button>)}
