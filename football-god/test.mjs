@@ -138,5 +138,6 @@ import './test-board.mjs'
 import './test-rematch.mjs'
 
 import './test-motion.mjs'
+import './test-wrap.mjs'
 import './test-opponent.mjs'
 import './test-box.mjs'

@@ -1,4 +1,4 @@
-import {Vector3,Quaternion} from 'three'
+import {MathUtils,Vector3,Quaternion} from 'three'
 
 // Two rigid segments. Solve the elbow on the circle where the upper
 // arm and forearm can meet. Out-of-reach targets extend the arm without
@@ -9,7 +9,10 @@ export function armSolver(shoulder,forearm,palm,side){
  const inv=new Quaternion(),q=new Quaternion()
  const end=new Vector3(),pole=new Vector3(),elbow=new Vector3(),fore=new Vector3()
  return (pivot,scale,g)=>{
-   const weight=side===1?g.right:g.left
+   // On a side hit the near hand can reach first. Keep the far arm in
+   // its running pose until the tackler turns toward the runner.
+   const across=g.wrap?MathUtils.smoothstep(-side*g.z,0,.27)*(1-MathUtils.smoothstep(g.x,.35,.65)):0
+   const weight=(side===1?g.right:g.left)*(1-across)
    if(!weight)return
    const high=g.overhand,carry=g.tuck
    end.set((g.x-.03+.08*carry-.055*high)/scale.x,
@@ -21,7 +24,9 @@ export function armSolver(shoulder,forearm,palm,side){
    end.normalize()
    // For a throw the elbow drives up and leads the wrist. For a carry
    // it stays down and behind the ball to protect it at contact.
-   pole.set(-.37+.65*high-.56*carry,-1+.96*high,side*(.63+.59*high))
+   // Bend around the carrier's hips, keeping elbows ahead of the pads.
+   if(g.wrap)pole.set(1,-.28,side*.6)
+   else pole.set(-.37+.65*high-.56*carry,-1+.96*high,side*(.63+.59*high))
    pole.addScaledVector(end,-pole.dot(end))
    if(pole.lengthSq()<1e-8)pole.set(1,0,0).projectOnPlane(end)
    pole.normalize()
