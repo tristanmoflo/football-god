@@ -1,30 +1,39 @@
-const early = new Set(['Setup','Motion','Snap'])
+const early = new Set(['Setup','Set','Shift','Motion','Stance','Alignment','Aligned','Motion at snap','Motion inside'])
 const finish = new Set(['Kick','Block','Contact','Down','Pile','Knee down','Score','Pylon','Boundary','Catch','Finish','Tackle','Contest','Recovery','Pursuit','Depth'])
-function groupSamples(frames){
+const timed=r=>r.frames?.length&&r.frame_times?.length===r.frames.length&&
+  r.frame_times.every((t,i,v)=>Number.isFinite(t)&&(!i||t>=v[i-1]))
+function groupSamples(row){
+  const frames=row.frames||[],times=timed(row)?row.frame_times:null
   // A catch followed by a run is an intermediate moment. Only the contiguous
   // start and end of the original play qualify as setup and finish.
-  let start=0,end=frames.length
-  while(start<end&&early.has(frames[start][0]))start++
+  // A set or cross can happen on either side of the snap.
+  const preSnap=i=>times&&times[i]!==0?times[i]<0:early.has(frames[i][0])
+  let snap=0,end=frames.length
+  while(snap<end&&preSnap(snap))snap++
+  let start=snap
+  while(start<end&&frames[start][0]==='Snap')start++
   while(end>start&&finish.has(frames[end-1][0]))end--
-  return frames.map((_,i)=>i<start?'Setup':i<end?'Development':'Finish')
+  return frames.map((_,i)=>i<snap?'Setup':i<start?'Snap':i<end?'Development':'Finish')
 }
 
 // Find shared landmarks in chronological order before filling the intervals.
 // A post-kick return on one side must not shift Kick against Down on the other.
 // Prefer Snap and Motion over a generic Setup if labels occur in opposite orders.
-function landmarks(a,b){
+function landmarks(a,b,groups){
   const n=a.length,m=b.length
   const best=Array.from({length:n+1},()=>Array(m+1).fill(0))
   const weight=label=>label==='Snap'?3:label==='Motion'?2:1
+  const shared=(i,j)=>a[i][0]===b[j][0]&&
+    (groups[0][i]==='Setup')===(groups[1][j]==='Setup')
   for(let i=n-1;i>=0;i--)for(let j=m-1;j>=0;j--){
-    const match=a[i][0]===b[j][0]?weight(a[i][0])+best[i+1][j+1]:0
+    const match=shared(i,j)?weight(a[i][0])+best[i+1][j+1]:0
     best[i][j]=Math.max(match,best[i+1][j],best[i][j+1])
   }
   const pairs=[]
   let i=0,j=0
   while(i<n&&j<m){
     const x=a[i][0],y=b[j][0]
-    if(x===y){pairs.push([i++,j++]);continue}
+    if(shared(i,j)){pairs.push([i++,j++]);continue}
     const left=best[i+1][j],right=best[i][j+1]
     if(left>right||left===right&&x<y)i++
     else j++
@@ -34,13 +43,13 @@ function landmarks(a,b){
 
 export function pairedFrames(a,b){
   const frames=[a.frames||[],b.frames||[]]
-  const groups=frames.map(groupSamples)
+  const groups=[a,b].map(groupSamples)
   const sequence=[]
   const lengths=frames.map(f=>f.length)
-  const anchors=landmarks(...frames)
+  const anchors=landmarks(...frames,groups)
   let from=[0,0]
   for(const stop of [...anchors,lengths]){
-    for(const phase of ['Setup','Development','Finish']){
+    for(const phase of ['Setup','Snap','Development','Finish']){
       const sides=groups.map((g,k)=>g.flatMap((v,i)=>i>=from[k]&&i<stop[k]&&v===phase?[i]:[]))
       const size=Math.max(...sides.map(list=>list.length))
       for(let i=0;i<size;i++)sequence.push({phase,
@@ -64,8 +73,6 @@ export function pairedFrames(a,b){
 // Align on the recorded seconds relative to each snap. A missing sample stays
 // blank, and a second observation at a given time consumes its own slot.
 export function pairedTimes(a,b){
-  const timed=r=>r.frames?.length&&r.frame_times?.length===r.frames.length&&
-    r.frame_times.every((t,i,v)=>Number.isFinite(t)&&(!i||t>=v[i-1]))
   if(!timed(a)||!timed(b))return pairedFrames(a,b)
   const x=a.frame_times,y=b.frame_times,sequence=[]
   let i=0,j=0

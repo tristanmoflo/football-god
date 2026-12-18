@@ -14,6 +14,18 @@ const kick=pairedFrames(play('Setup Snap Kick Return Down'),play('Setup Snap Kic
 assert.deepEqual(indices(kick),[[0,0],[1,1],[2,2],[3,-1],[4,-1]])
 const crossing=pairedFrames(play('Setup Motion Pocket'),play('Motion Setup Pocket'))
 assert.deepEqual(indices(crossing),[[0,-1],[1,0],[-1,1],[2,2]])
+// A clip beginning at the mesh has no counterpart to the set, motion or snap.
+const run=play('Set Motion Snap Toss Edge Contact Boundary',[-2,-1,0,1,3,4,5])
+const late=play('Mesh Press Cluster Dive Down',[1,2,3,4,6])
+assert.deepEqual(indices(pairedFrames(run,late)),[[0,-1],[1,-1],[2,-1],[3,0],[4,1],[-1,2],[-1,3],[5,-1],[6,4]])
+// Keep a missing snap blank even when a shift precedes the shared set.
+const drop=play('Set Snap Drop Pocket Arrival Run Contact')
+const shift=play('Setup Shift Set Exchange Inside Pile Down')
+assert.deepEqual(indices(pairedFrames(drop,shift)),[[-1,0],[-1,1],[0,2],[1,-1],[2,3],[3,4],[4,-1],[5,-1],[-1,5],[6,6]])
+// "Set" can also describe the passer setting his feet after the snap.
+const passer=play('Snap Set Pocket',[0,1,2])
+const formation=play('Set Drop Pocket',[-2,1,2])
+assert.deepEqual(indices(pairedFrames(passer,formation)),[[-1,0],[0,-1],[1,1],[2,2]])
 const duplicate=play('Setup Snap Snap Pocket',[-.5,0,0,1])
 assert.deepEqual(indices(pairedTimes(duplicate,snap)),[[0,-1],[1,0],[2,-1],[3,-1],[-1,1],[-1,2],[-1,3]])
 assert.deepEqual(indices(pairedFrames(duplicate,duplicate)),[[0,0],[1,1],[2,2],[3,3]])
@@ -35,7 +47,12 @@ if(existsSync(archive)){
      }
      for(const {indices:[i,j]} of sequence){
        assert(i>=0||j>=0)
-       if(align===pairedTimes&&i>=0&&j>=0)assert.equal(a.frame_times[i],b.frame_times[j])
+       if(i<0||j<0)continue
+       if(align===pairedTimes)assert.equal(a.frame_times[i],b.frame_times[j])
+       else{
+         assert(a.frame_times[i]*b.frame_times[j]>=0,'Pre-snap sample paired with post-snap action')
+         assert.equal(a.frames[i][0]==='Snap',b.frames[j][0]==='Snap')
+       }
      }
    }
  }
