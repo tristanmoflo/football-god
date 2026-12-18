@@ -89,6 +89,10 @@ export function gameView(el,initial){
   const boards=createBoards(layer)
   const placeCrew=sidelines(layer,colors,contactMat)
   const shadows=actors.map(()=>plane(1.64,1.34,contactMat,.015))
+  const teaching=el.querySelector('[data-short-spot]')
+  const edge=new T.Mesh(new T.RingGeometry(.8,1,48),mat('#ffbb43'))
+  edge.rotation.x=-Math.PI*.5
+  layer.add(edge)
   const highlight=new T.Mesh(new T.RingGeometry(.62,.705,48),mat('#c6ff4b'))
   highlight.rotation.x=-Math.PI*.5
   const los=plane(.105,53.33,mat('#4edbfb',.8),.025),gain=plane(.145,53.33,mat('#ffda3e',.96),.029)
@@ -112,10 +116,10 @@ export function gameView(el,initial){
     renderer.setPixelRatio(Math.min(1.5,devicePixelRatio,Math.sqrt(2350000/(w*h))))
     renderer.setSize(w,h,false);cam.aspect=w/h
     cam.updateProjectionMatrix()
-    if(lastState)draw(...lastState,true)
+    if(lastState)draw(...lastState.args,true,lastState.pending)
   }
-  function draw(s,view,night,trace=false,frames=null,match=null,focus=0,reset=false){
-    lastState=[s,view,night,trace,frames,match,focus]
+  function draw(s,view,night,trace=false,frames=null,match=null,focus=0,reset=false,pending=false){
+    lastState={args:[s,view,night,trace,frames,match,focus],pending}
     const measuring=view==='Spacing'&&!!frames&&!s.kick
     spacing(s,measuring?frames:null,focus)
     const directing=view==='Broadcast'&&frames?.length>0
@@ -133,7 +137,7 @@ export function gameView(el,initial){
       scene.add(paths);showing=s.paths
       reset=true
     }
-    paths.visible=ready&&!s.defend&&!s.kick&&!directing
+    paths.visible=ready&&!pending&&!s.defend&&!s.kick&&!directing
     los.visible=gain.visible=!s.kick&&!directing
     highlight.visible=los.visible&&!measuring
     los.position.x=s.spot;gain.position.x=s.spot+s.distance
@@ -192,7 +196,7 @@ export function gameView(el,initial){
     if(view==='Wide'&&!inPlay){
       // Keep both outside targets in frame. Near our goal or in portrait,
       // gain distance vertically so the camera never crosses the back wall.
-      const need=calls[s.concept].run?Math.max(16,21/cam.aspect):Math.max(21,46/cam.aspect)
+      const need=calls[s.concept].run&&!teaching?Math.max(16,21/cam.aspect):Math.max(21,46/cam.aspect)
       const behind=Math.min(need*.925,31,Math.max(7,x+8.7))
       eye.set(x-behind,Math.sqrt(Math.max(8.5**2,need**2-behind**2))+1.35,z)
     }
@@ -260,6 +264,8 @@ export function gameView(el,initial){
     cam.position.lerp(eye,alpha);aim.lerp(target,alpha)
     cam.up.copy(up)
     cam.lookAt(aim)
+    // Project the edge marker with this frame's view after a phone rotates.
+    cam.updateMatrixWorld()
     lights.key.target.position.set(x,0,z)
     lights.key.position.set(x-21,35,z-16)
     turf.draw(cam,actors,s)
@@ -267,6 +273,15 @@ export function gameView(el,initial){
     boards(post?{...s,time:0,scoreboard:post,spot:post.spot,down:post.down,distance:post.distance,tryPlay:post.tryPlay,pendingTry:post.tryPlay,defend:post.awayBall,kick:null}:
       {...s,scoreboard:match?.m||null})
     placeCrew(s,cam.position)
+    edge.visible=!!teaching&&!frames&&ready
+    if(teaching){
+      const key=s.players[+teaching.dataset.shortSpot]
+      edge.position.set(key.x,.073,key.z)
+      temp.set(key.x,2.38,key.z).project(cam)
+      teaching.hidden=!edge.visible||Math.abs(temp.x)>.88||Math.abs(temp.y)>.85||temp.z>1
+      teaching.style.left=w*(temp.x+1)/2+'px'
+      teaching.style.top=clamp(h*(1-temp.y)/2,80,h-44)+'px'
+    }
     renderer.render(scene,cam)
     lastView=view;lastTime=s.time
     const label=el.querySelector('[data-defender]')
@@ -277,7 +292,7 @@ export function gameView(el,initial){
       label.hidden=measuring||directing||!s.defend||s.phase==='dead'
     }
     const marks=[]
-    const showPins=!measuring&&!directing&&!s.kick&&!s.defend&&!calls[s.concept].run&&['ready','snap','fake','read'].includes(s.phase)
+    const showPins=!(teaching&&ready)&&!measuring&&!directing&&!s.kick&&!s.defend&&!calls[s.concept].run&&['ready','snap','fake','read'].includes(s.phase)
     const radar=showPins&&el.querySelector('.driveRadar')
     const mapLeft=radar?w-radar.clientWidth-37:w,mapTop=radar?h-radar.clientHeight-21:h
     // Protect helmets and torsos in screen space, including foreshortened

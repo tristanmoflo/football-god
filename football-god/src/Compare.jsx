@@ -285,6 +285,7 @@ export default function Compare({row,go,bookmark,resume}){
   </div>
   {!demo&&<FilmMatches key={pair[0].event} source={pair[0]} other={pair[1]} compare={both}/>}
   {!demo&&<PairReport pair={pair}/>}
+  {pair.some(r=>r.down==='3'&&+r.dist===1)&&<a className="shortLink compareDrill" href="#short">Practice third &amp; short <ArrowUpRight size={14}/></a>}
   <div className="duoPair">{pair.map((r,i)=><Panel key={i} stamp={locked&&timed?phases[index].phase:null} row={r} side={i} other={pair[1-i]} idx={indices[i]} camera={camera} locked={locked} reset={reset} night={night} go={id=>inspect(id,indices[i])}
    step={j=>step(i,j)} choose={id=>i?both(pair[0],byID.get(id)):both(byID.get(id),pair[1])}
    channel={{attach:fn=>bus.current.senders[i]=fn,last:()=>bus.current.linked&&bus.current.orbit,

@@ -3,6 +3,7 @@ import {sources} from '../dropbacks'
 import {opponents,gameProfile} from '../opponent'
 import {demo,rows} from '../data'
 import Drive from './Drive.jsx'
+import {ShortSeries} from './Short.jsx'
 import {Final} from './Match.jsx'
 import {loadMatch,newMatch,plan,retryMatchSave,saveMatch,settlePlay} from './match.js'
 export default function GameRoom(props){
@@ -27,6 +28,7 @@ export default function GameRoom(props){
  function leave(){if(after)change(after);resolve(null);props.setGame(false)}
  function start(){props.setGame(true)}
  function restart(){const next={...newMatch(undefined,m.length),opponent:m.opponent??null};commit(next);change(next);resolve(null);hurry(false)}
+ if(props.short)return <ShortSeries>{(drill,key)=><Drive key={key} {...props} drill={drill}/>}</ShortSeries>
  if(!active)return <Drive key="lab" {...props} startGame={start} saved={m.records.length>0} final={m.over}/>
  if(m.over)return <>
    {!storage&&<p role="status">Browser storage unavailable. Keep this tab open to retain your final score.</p>}
