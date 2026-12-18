@@ -3,6 +3,7 @@ import {ArrowUpRight,Play,ChevronRight,ChevronDown,FileText,Download} from 'luci
 import {angles,byID,club,downText,download,gain,participation,result,rows,sourceFor,stops} from './data'
 import {Link,lookup,jump} from './Library'
 import {Plot} from './Viewer'
+import {Estimate} from './Forecast.jsx'
 import {situation} from './analysis'
 const pct=n=>n===null?'—':Math.round(100*n)+'%'
 function Compare({r,go}){
@@ -15,7 +16,7 @@ function Compare({r,go}){
  {c.drivers.map(d=><div className="kv" key={d.label}><span>{d.label}</span><b>{d.hits}/{d.n} · {pct(d.rate)}</b></div>)}
  {[['Matches',c.wins],['Counterexamples',c.losses]].map(([title,ids])=><details key={title}><summary>{title} · {ids.length}</summary>{ids.map(id=>jump(id,go))}</details>)}</>}</div>
 }
-export default function Analysis({row:r,idx,go,openFile,openPlayer,setSelected,selected}){
+export default function Analysis({openForecast,row:r,idx,go,openFile,openPlayer,setSelected,selected}){
  const [tab,choose]=useState('Evidence'),[all,show]=useState(false)
  const frame=r.frames?.[idx],p=participation.get(r.event),angle=angles.get(r.event)
  const obs=r.observations||[],people=obs.length?obs:r.mentions||[],links=sourceFor(r)
@@ -50,7 +51,7 @@ export default function Analysis({row:r,idx,go,openFile,openPlayer,setSelected,s
  <h3>Sideline</h3><p>{angle?.sidelines||'Unknown'} · exact call and signal meaning unknown.</p>
  {extra.map((v,i)=><p key={i}>{v.team} {v.kind} · Q{v.quarter} {v.clock}</p>)}
  <button className="link" onClick={()=>data('Sidelines')}>Sideline notes <ArrowUpRight size={14}/></button><button className="link" onClick={()=>data('Calls')}>Call log <ArrowUpRight size={14}/></button>
- </div>:<Compare r={r} go={go}/>}
+ </div>:<><Estimate row={r} open={openForecast}/><Compare r={r} go={go}/></>}
  </div>
  <div className="sources">{links.replay&&<Link className="watch" href={links.replay}><Play size={14} fill="currentColor"/> NFL+ replay</Link>}
  <div><Link href={links.book}>Gamebook {r.page?'p.'+r.page:''}</Link><Link href={links.clip}>Team clip</Link><button className="link" onClick={()=>data('Events')}>Record <ArrowUpRight size={13}/></button></div></div>

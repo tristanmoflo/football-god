@@ -16,6 +16,7 @@ import Game from './Game'
 import Viewer from './Viewer'
 import Analysis from './Analysis.jsx'
 import Insights from './Insights'
+import Forecast from './Forecast.jsx'
 import {Players,Evidence} from './Library'
 import {replaceStudy,forgetStudy} from './loader'
 function Index({row:r,pick,close}){
@@ -63,7 +64,7 @@ function Finder({go,close,initial}){
 function App(){
  const [r,set]=useState(()=>byID.get(location.hash.slice(1))||byID.get('W01-044')||rows[0])
  const [tab,nav]=useState('Film room'),[dialog,find]=useState(false),[drawer,open]=useState(false)
- const [report,setReport]=useState(false)
+ const [report,setReport]=useState('Decision trends')
  const [folder,setFolder]=useState(false)
  const [focus,file]=useState(null),[person,who]=useState(null)
  const [idx,setIdx]=useState(0),[selected,setSelected]=useState('')
@@ -111,8 +112,8 @@ function App(){
  {tab==='Film room'?<div className={'dashboard'+(drawer?' drawer':'')}>
  <Index row={r} key={r.game_id} pick={go} close={()=>open(false)}/>
  <Viewer {...{row:r,idx,setIdx,selected,setSelected}}/>
- <Analysis key={r.event} {...{row:r,idx,go,openFile,openPlayer,selected,setSelected}}/>
- </div>:<div className="workspace" key={tab}>{tab==='Compare'?<Compare row={r} go={go}/>:tab==='Insights'&&demo?<div className="empty">Practice formations have no recorded results. Open a study to compare decisions and outcomes.</div>:tab==='Insights'?<><div className="reportNav"><button className={report?'':'current'} onClick={()=>setReport(false)}>Decision trends</button><button className={report?'current':''} onClick={()=>setReport(true)}>Game report</button></div>{report?<Game row={r} go={go}/>:<Insights {...{row:r,rows,go,openFile}}/>}</>:tab==='Evidence'?<Evidence {...{go,focus}}/>:<Players row={r} initial={person} go={go}/>}</div>}
+ <Analysis openForecast={()=>{nav('Insights');setReport('Pre-snap')}} key={r.event} {...{row:r,idx,go,openFile,openPlayer,selected,setSelected}}/>
+ </div>:<div className="workspace" key={tab}>{tab==='Compare'?<Compare row={r} go={go}/>:tab==='Insights'&&demo?<div className="empty">Practice formations have no recorded results. Open a study to compare decisions and outcomes.</div>:tab==='Insights'?<><div className="reportNav">{['Decision trends','Pre-snap','Game report'].map(name=><button key={name} className={report===name?'current':''} onClick={()=>setReport(name)}>{name}</button>)}</div>{report==='Pre-snap'?<Forecast row={r} go={go}/>:report==='Game report'?<Game row={r} go={go}/>:<Insights {...{row:r,rows,go,openFile}}/>}</>:tab==='Evidence'?<Evidence {...{go,focus}}/>:<Players row={r} initial={person} go={go}/>}</div>}
  {dialog&&<Finder initial={dialog} close={()=>find(false)} go={go}/>}</>
 }
 createRoot(document.getElementById('root')).render(<App/>)

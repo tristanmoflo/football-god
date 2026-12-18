@@ -1,10 +1,32 @@
 import {readFileSync,existsSync} from 'node:fs'
 import {strFromU8, unzipSync} from 'fflate'
 import assert from 'node:assert/strict'
+import {backtest,summarize} from './src/forecast.js'
 import {preview} from './src/preview.js'
 import {situation,teamInsights} from './src/analysis.js'
 const fixture=JSON.parse(strFromU8(unzipSync(preview())['season.json']))
 assert(fixture.rows.every(r=>r.film==='Illustration'&&r.frames[0][3].length===22))
+const synthetic = Array.from({length:5},(_,i)=>Array.from({length:16},(_,j)=>({
+ event:i+'-'+j,game_id:'game'+i,season:2026,w:String(i+1),t:'SF',opp:'LA',q:2,clock:'3:40',
+ down:'3',dist:'4',spot:'LA 48',sf_before:6,opp_before:10,k:j%2?'Run':'Sack',converted:j%3===0,
+ chart:j%2?'Under center':'Shotgun · Play action'
+}))).flat()
+for(const kind of ['run','convert']){
+ const predictions=backtest(synthetic,2026,'SF',kind)
+ assert.equal(predictions.length,32)
+ assert(predictions[0].p<predictions[1].p || kind==='convert')
+ assert.equal(predictions[0].games,3)
+ assert.equal(predictions[0].n,48)
+ assert.equal(predictions[0].base,kind==='run'?0.5:19/50)
+ const changed=synthetic.map(r=>+r.w<4?r:{...r,k:'Incomplete',converted:false,chart:r.chart.split(' · ')[0]+' · Screen'})
+ const contaminate=synthetic.flatMap(r=>[{...r,season:2025,k:'Run'},{...r,t:'LA',k:'Sack'}])
+ const shifted=backtest([...changed,...contaminate],2026,'SF',kind)
+ for(const key of ['base','situ','p']){
+  assert.deepEqual(shifted.slice(0,16).map(v=>v[key]),predictions.slice(0,16).map(v=>v[key]))
+ }
+ const fallback=backtest(synthetic.map(r=>({...r,chart:''})),2026,'SF',kind)
+ assert(fallback.every(v=>!v.used && v.situ===v.p))
+}
 const html=readFileSync('dist/index.html','utf8')
 assert(!html.includes('Open your film study'))
 assert(!html.includes('chatgpt.com/library'))
@@ -18,6 +40,16 @@ if(existsSync(path)){
  const all=[...root.rows,...root.history['2025'].rows]
  const ids=new Set(all.map(r=>r.event))
  assert.equal(ids.size,all.length)
+ for(const year of [2025,2026])for(const team of ['SF','OPP'])for(const t of ['run','convert']){
+  const tests=backtest(all,year,team,t)
+  assert.equal(new Set(tests.map(v=>v.r.event)).size,tests.length)
+  assert(tests.every(v=>v.r.season===year&&((v.r.t==='SF')===(team==='SF'))&&!v.r.exclude&&!v.r.flag))
+  assert(tests.every(v=>v.games>=3&&[v.situ,v.p,v.base].every(n=>n>0&&n<1)))
+  assert(tests.every(v=>t==='run'||(+v.r.down>=3&&typeof v.r.converted==='boolean')))
+  assert(tests.every(v=>v.r.season!==2026||v.r.w!=='15'||!v.used))
+  const stats=summarize(tests)
+  console.log(year,team,t,tests.length,'Brier',...[stats.base,stats.situ,stats.model].map(v=>v.toFixed(4)))
+ }
  let cards=0,positions=0
  function validate(c){
   assert.equal(c.n,c.samples.length)
