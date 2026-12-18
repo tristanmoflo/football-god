@@ -1,5 +1,5 @@
 import React,{useEffect,useRef,useState} from 'react'
-import {ArrowRight,ArrowUpRight,Camera,Map,Moon,Pause,Play,RotateCcw,Sun,Timer} from 'lucide-react'
+import {ArrowRight,ArrowUpRight,Camera,Map,Moon,Pause,Play,RotateCcw,Sun,Timer,Volume2,VolumeX} from 'lucide-react'
 import {makeSnap,snap,tick,TICK,PRESSURE_YARDS,throwTo,nearest,names,calls,capture,compareThrows} from './engine'
 import {compareCoverages} from './engine'
 import {cpuCall,changeDefender,defenderName,breakOnBall} from './defense'
@@ -7,6 +7,7 @@ import {DefenseControls,DefensiveCall,DefenseReview} from './Defense.jsx'
 import {recordPractice} from './practice'
 import {prepareKick} from './kick'
 import {MatchHeader,MatchReview,MatchOptions,MatchLog,KickPanel} from './Match.jsx'
+import {stadiumAudio} from './audio'
 import {gameView} from './render'
 import {driveInput} from './input'
 import {Radar,ReplayMoments} from './Radar.jsx'
@@ -56,6 +57,7 @@ export default function Drive({row,go,blocked,retry,report,match,startGame,saved
   const [start,choose]=useState(0),[night,lights]=useState(true),[view,setView]=useState('Wide')
   const [trace,setTrace]=useState(true),[speed,tempo]=useState(.75),[log,history]=useState([]),[fallback,flat]=useState(false)
   const [,paint]=useState(0)
+  const sound=useRef(null),[audible,setAudible]=useState(false)
   const [radar,showMap]=useState(true)
   const game=useRef(null),mount=useRef(null),display=useRef(null),controls=useRef({}),keyboard=useRef(new Set())
   const canvas=useRef(null)
@@ -64,6 +66,15 @@ export default function Drive({row,go,blocked,retry,report,match,startGame,saved
   const g=game.current,s=g.s,review=g.replay>=0,shown=review?tape(g)[g.replay]:s
   const ready=s.phase==='ready',dead=!!s.verdict,live=!dead&&!ready&&!review
   const update=()=>paint(n=>n+1)
+  useEffect(()=>{sound.current?.pause(blocked||g.paused||review)},[audible,blocked,g.paused,review])
+  useEffect(()=>()=>{sound.current?.dispose();sound.current=null},[])
+  function toggleSound(){
+    if(sound.current){
+      sound.current.dispose()
+      sound.current=null
+    }else sound.current=stadiumAudio(g.s)
+    setAudible(!!sound.current)
+  }
   pref.current={view,night,speed,blocked,trace,match}
   function draw(){
     const a=g.replay>=0?tape(g)[g.replay]:g.s
@@ -122,6 +133,7 @@ export default function Drive({row,go,blocked,retry,report,match,startGame,saved
   }
   function hike(){
     if(!snap(g.s))return
+    sound.current?.update(g.s)
     if(match&&innerWidth<=950)mount.current?.scrollIntoView({block:'nearest'})
     g.last=performance.now();g.remainder=0;g.record=[capture(g.s)];g.paused=false
     update()
@@ -178,6 +190,7 @@ export default function Drive({row,go,blocked,retry,report,match,startGame,saved
           if(g.queued&&throwTo(g.s,g.queued))g.queued=0
           const input=driveInput(g.s,display.current?pref.current.view:'Map',x,z,controls.current,display.current?.facing)
           tick(g.s,input);g.remainder-=TICK
+          sound.current?.update(g.s)
           if(g.s.throw?.t===g.s.time)g.release=capture(g.s)
           if(g.s.verdict){
             if(g.s.defend&&!g.s.kick)g.choices=compareCoverages(g.s)
@@ -258,6 +271,7 @@ export default function Drive({row,go,blocked,retry,report,match,startGame,saved
         <select aria-label="Game camera" value={view} onChange={e=>setView(e.target.value)}>{review&&<option>Ball cam</option>}{views.map(v=><option key={v}>{v}</option>)}</select>
         <select aria-label="Simulation speed" value={speed} onChange={e=>tempo(+e.target.value)}>{[.15,.35,.5,.75,1,1.25].map(v=><option value={v} key={v}>{v}×</option>)}</select>
         {!fallback&&<button className="basic" title="Field map (M)" aria-label="Field map" aria-pressed={radar} onClick={()=>showMap(v=>!v)}><Map size={16}/></button>}
+        <button className="basic" title={audible?'Mute stadium':'Enable stadium sound'} aria-label="Stadium sound" aria-pressed={audible} onClick={toggleSound}>{audible?<Volume2 size={16}/>:<VolumeX size={16}/>}</button>
         <button className="basic" title="Change game lighting" onClick={()=>lights(!night)}>{night?<Moon size={16}/>:<Sun size={16}/>}</button>
       </div>
     </div>

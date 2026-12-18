@@ -1,3 +1,4 @@
+import {createTurf} from './turf'
 import {football} from './football'
 import * as T from 'three'
 import {buildStadium} from '../stadium'
@@ -67,6 +68,7 @@ export function gameView(el,initial){
     return actor
   })
   let actors=createSquads()
+  const turf=createTurf(scene,field)
   const contact=document.createElement('canvas')
   contact.width=contact.height=96
   const pen=contact.getContext('2d')
@@ -255,6 +257,7 @@ export function gameView(el,initial){
     cam.lookAt(aim)
     lights.key.target.position.set(x,0,z)
     lights.key.position.set(x-21,35,z-16)
+    turf.draw(cam,actors,s)
     renderer.render(scene,cam)
     lastView=view;lastTime=s.time
     const label=el.querySelector('[data-defender]')
@@ -308,6 +311,7 @@ export function gameView(el,initial){
   return {draw,get facing(){return {x:aim.x-cam.position.x,z:aim.z-cam.position.z}},dispose(){
     observer.disconnect()
     if(paths)free(paths)
+    turf.dispose()
     free(field);free(layer)
     actors.forEach(a=>free(a,false))
     lights.key.shadow.dispose()

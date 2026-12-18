@@ -19,6 +19,7 @@ function fixture(edit=()=>{}){
 // Keep the test in memory. An invalid replacement must never issue a put,
 // request a reload or prevent reading the original study on the next visit.
 let saved,puts=0,reloads=0,alerts=0
+const modes=[]
 const browser={
  location:{hash:'',reload(){reloads++}},
  alert(){alerts++},
@@ -27,7 +28,8 @@ const browser={
    put(data){saved=data;puts++;return {}},
    get(){return {result:saved}}
   }
-  const req={result:{close(){},transaction(){
+  const req={result:{close(){},transaction(name,mode){
+   modes.push([name,mode])
    const tx={objectStore:()=>store}
    queueMicrotask(()=>tx.oncomplete())
    return tx
@@ -43,6 +45,7 @@ try{
  const working=fixture()
  await replaceStudy(new Blob([working]))
  assert.deepEqual(await pickArchive(),working)
+ assert.deepEqual(modes,[['data','readonly'],['data','readwrite'],['data','readonly']])
  const broken=[
   new Uint8Array([0,1,2]),
   fixture(s=>delete s.books),
@@ -51,6 +54,8 @@ try{
   fixture(s=>s.rows[0].season=2025),
   fixture(s=>delete s.history[2025].rows[0].names),
   fixture(s=>s.rows.push(s.rows[0])),
+  fixture(s=>s.rows[0].chart=['Shotgun']),
+  fixture(s=>s.history[2025].rows[0].mentions=[['SF','12']]),
   fixture(s=>s.rows[0].frames[0][3]=null)
  ]
  for(const candidate of broken){
@@ -60,6 +65,39 @@ try{
   assert.deepEqual(await pickArchive(),working)
  }
  assert.equal(alerts,broken.length)
+ // Failing to restore a study falls back to practice without deleting it.
+ // Even if an open request eventually succeeds, a rejected replacement
+ // must never write the candidate in the background.
+ let request,closed=0
+ globalThis.indexedDB={open(){
+  return request={result:{close(){closed++},transaction(){throw Error('Missing store')}}}
+ }}
+ const missing=pickArchive()
+ request.onsuccess()
+ assert.equal(await missing,null)
+ assert.equal(closed,1)
+ const pending=replaceStudy({arrayBuffer:()=>working})
+ await Promise.resolve()
+ request.onblocked()
+ await pending
+ assert.equal(alerts,broken.length+1)
+ request.result.transaction=()=>{puts++}
+ request.onsuccess()
+ assert.equal(puts,1)
+ assert.equal(closed,2)
+ const timeout=globalThis.setTimeout
+ try{
+  let expire
+  globalThis.setTimeout=fn=>{expire=fn}
+  const stalled=pickArchive()
+  expire()
+  assert.equal(await stalled,null)
+  request.onsuccess()
+  assert.equal(closed,3)
+ }finally{globalThis.setTimeout=timeout}
+ globalThis.indexedDB=browser.indexedDB
+ assert.equal(reloads,1)
+ assert.deepEqual(await pickArchive(),working)
  saved=broken[1]
  assert.equal(await pickArchive(),null)
  const path=new URL('../SF-Codex/SF-Charting.zip',import.meta.url)

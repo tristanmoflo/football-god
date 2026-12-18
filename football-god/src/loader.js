@@ -2,13 +2,31 @@ import {unzipSync,strFromU8} from 'fflate'
 function local(op,arg){
  return new Promise((resolve,reject)=>{
   const request=indexedDB.open('football-god',1)
+  let db,done=false
+  function finish(settle,value){
+   if(done)return
+   done=true
+   clearTimeout(timer)
+   db?.close()
+   settle(value)
+  }
+  // A locked browser profile must not leave the entire app waiting to start.
+  const timer=setTimeout(()=>finish(reject,Error('Storage timed out')),4000)
   request.onupgradeneeded=()=>request.result.createObjectStore('data')
-  request.onerror=()=>reject(request.error)
+  request.onblocked=()=>finish(reject,Error('Storage blocked'))
+  request.onerror=()=>finish(reject,request.error)
   request.onsuccess=()=>{
-   const db=request.result,tx=db.transaction('data','readwrite'),dbStore=tx.objectStore('data')
-   const q=op==='put'?dbStore.put(arg,'archive'):dbStore[op]('archive')
-   tx.oncomplete=()=>{db.close();resolve(q.result)}
-   tx.onabort=()=>{db.close();reject(tx.error)}
+   db=request.result
+   if(done)return db.close()
+   try{
+    const tx=db.transaction('data',op==='get'?'readonly':'readwrite')
+    const store=tx.objectStore('data')
+    const q=op==='put'?store.put(arg,'archive'):store[op]('archive')
+    // Once a write starts, report its actual commit or abort status.
+    if(op!=='get')clearTimeout(timer)
+    tx.oncomplete=()=>finish(resolve,q.result)
+    tx.onabort=()=>finish(reject,tx.error)
+   }catch(error){finish(reject,error)}
   }
  })
 }
@@ -42,7 +60,8 @@ function checkSeason(s,year,events){
  for(const r of s.rows){
   if(r?.season!==year||!r.event||!r.game_id||events.has(r.event)||
     !strings([r.event,r.game_id,r.k,r.film,r.opp,r.phase,r.clock,r.w,r.spot])||!strings(r.names)||
-    !list(r.frames,frameValid)||!list(r.views,strings)||!list(r.mentions,strings)||!list(r.segments,strings)||
+    (r.chart!=null&&typeof r.chart!=='string')||
+    !list(r.frames,frameValid)||!list(r.views,strings)||!list(r.mentions,m=>strings(m)&&m.length>=4)||!list(r.segments,strings)||
     !list(r.observations,o=>Array.isArray(o)&&Number.isFinite(o[1])&&strings([o[0],o[2],o[3]]))||
     !list(r.frame_times,Number.isFinite))throw Error('Invalid event in '+year)
   events.add(r.event)
