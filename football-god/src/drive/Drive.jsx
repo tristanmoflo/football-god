@@ -114,8 +114,9 @@ export default function Drive({row,go,blocked,retry,report,match,startGame,saved
     if(!ready||!drill||!shortCalls.includes(concept))return
     selectCall(true)
     chooseCall({...drill.config,concept})
-    if(matchMedia('(max-width:950px)').matches)requestAnimationFrame(()=>{
+    requestAnimationFrame(()=>{
       snapButton.current?.focus({preventScroll:true})
+      if(!matchMedia('(max-width:950px)').matches)return
       if(innerHeight<=430&&innerWidth>innerHeight)mount.current?.scrollIntoView({block:'start'})
       else snapButton.current?.parentElement.scrollIntoView({block:'nearest'})
     })
@@ -319,7 +320,7 @@ export default function Drive({row,go,blocked,retry,report,match,startGame,saved
       if(k==='q')switchTo()
       if(k==='e')attack()
       if(k===' '){
-        if(e.target.closest('button')&&e.target.matches(':focus-visible'))return
+        if(e.target.closest('summary')||e.target.closest('button')&&e.target.matches(':focus-visible'))return
         e.preventDefault()
         if(ready)hike();else if(dead&&!review)advance();else pause()
       }
@@ -346,6 +347,7 @@ export default function Drive({row,go,blocked,retry,report,match,startGame,saved
   const moveReplay=g.moves?.includes(alt)
   const now=alt?'What if · '+(alt.name||names[alt.i]):review?'Replay':g.paused&&live?'Paused':
     (shown.phase==='carry'&&shown.skill&&shown.time<shown.skill.from+shown.skill.duration?moveLabel(shown.skill.kind):null)||(s.defend&&defensivePhase[shown.phase])||heading[shown.phase]
+  const drillResult=drill&&dead?(finished.over?finished.title:finished.first?'First down earned':'Short of the line'):''
   const attempts=log.length+(dead?1:0)
   const pressure=shown.phase==='read'?nearest(shown,0).distance:null
   const fromFilm=start===(retry?1:0)&&valid(row)
@@ -390,7 +392,7 @@ export default function Drive({row,go,blocked,retry,report,match,startGame,saved
           {[1,2,3,4,5].map(i=><button key={i} className={'routePin'+(s.adjustment?.routes[i]?' newRoute':'')} data-player={i} aria-pressed={ready?menu===i:undefined} aria-label={(ready?'Set route for ':'Throw to ')+names[i]} hidden={fallback||!!s.kick||s.defend||action.run||(!ready&&!pass)} disabled={!!drill&&ready||(!pass&&!ready)||review||g.paused} onClick={()=>ready?openMenu(i):target(i)}>{i}</button>)}
           {drill&&<div className="shortMarker" data-short-spot={readEdge(s).marker} hidden>#{readEdge(s).number}</div>}
           {s.defend&&!s.kick&&<div className="controlTag" data-defender="true" hidden={fallback}>{defenderName(shown.players[shown.defender])}</div>}
-          <div className="driveStatus" aria-live="polite"><i/>{now}{review&&shown.verdict&&' · '+(alt||s.tryPlay&&!s.kick?outcome(shown.verdict,s.tryPlay):shown.verdict.title)}{pressure!=null&&pressure<PRESSURE_YARDS&&<b>Pressure</b>}</div>
+          <div className="driveStatus" aria-live="polite" aria-atomic="true"><i/>{drillResult&&!review?<>{drillResult}<span className="drillAnnounce"> · {yardage(finished.gain)} · {drill.retry?'Unscored retry':'Rep '+(drill.index+1)+' of '+seriesSize}</span></>:now}{review&&shown.verdict&&' · '+(alt||s.tryPlay&&!s.kick?outcome(shown.verdict,s.tryPlay):shown.verdict.title)}{pressure!=null&&pressure<PRESSURE_YARDS&&<b>Pressure</b>}</div>
           {dead&&!review&&<div className="driveResult">
             <small>{match?.m.tryPlay?'Try':line(s)} · {s.kick?.kind||(s.defend?action.name:s.shell)}</small>
             <h2>{match?.m.tryPlay&&!s.kick?(finished.touch?'Two points':'Try failed'):finished.title}</h2><strong>{s.kick?(s.kick.kind==='Punt'?Math.round(s.kick.net)+' net yards':Math.round(117-s.spot)+' yd attempt'):finished.turnover?(s.defend?'Takeaway':'Possession lost'):yardage(finished.gain)}{!match?.m.tryPlay&&finished.first&&!finished.over?' · First down':''}</strong>
@@ -419,7 +421,7 @@ export default function Drive({row,go,blocked,retry,report,match,startGame,saved
               <button key={name} className={s.adjustment?.routes[i+1]?'newRoute':''} disabled={g.paused} aria-pressed={ready?menu===i+1:undefined} aria-label={ready?'Hot route for '+name:undefined} onClick={()=>ready?openMenu(i+1):target(i+1)}><b>{i+1}</b>{name}</button>)}</div>
             :!s.defend&&!s.kick&&!dead&&s.phase==='carry'?<div className="driveTargets runnerMoves" aria-label="Ball carrier moves">
               {moves.map(([key,name,hotkey])=><button key={key} aria-label={name} onClick={()=>cut(key)} disabled={!!s.skill||g.paused} aria-pressed={s.skill?.kind===key}><b>{hotkey}</b>{name}</button>)}
-             </div>:<span>{drill&&dead?(drill.retry?'Unscored retry':finished.first?'First down earned':'Short of the line'):drill&&ready?(!chosen?'Choose a call':action.run?'Steer after the handoff':'Throw to TE with 3 after the fake'):dead&&match?(match.after?.over?'Game over':match.after?.tryPlay?'Conversion':match.after?.awayBall?'You defend':'You attack'):s.kick?(ready?'Special teams':heading[s.phase]):dead?(finished.over?'Drive complete':line(finished)+' · '+field(finished.spot)):ready?action.name+' · steer after the handoff':heading[s.phase]}</span>}
+             </div>:<span>{drill&&dead?(drill.retry?'Unscored retry':drillResult):drill&&ready?(!chosen?'Choose a call':action.run?'Steer after the handoff':'Throw to TE with 3 after the fake'):dead&&match?(match.after?.over?'Game over':match.after?.tryPlay?'Conversion':match.after?.awayBall?'You defend':'You attack'):s.kick?(ready?'Special teams':heading[s.phase]):dead?(finished.over?'Drive complete':line(finished)+' · '+field(finished.spot)):ready?action.name+' · steer after the handoff':heading[s.phase]}</span>}
           </>}
         </div>
         {review&&<ReplayMoments branch={moveReplay?alt.name:null} frames={tape(g)} index={g.replay} jump={i=>replayAt(i)}/>}

@@ -40,6 +40,7 @@ function run(config,index){
  const live=makeSnap(settings)
  assert.equal(live.ball.x,config.spot)
  assert(Number.isFinite(readEdge(live).width))
+ assert.equal(readEdge(live).number,live.shell==='Cover 3'?24:52)
  assert(snap(live))
  for(let i=0;i<2000&&!live.verdict;i++)tick(live)
  assert(live.verdict)

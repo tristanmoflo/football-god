@@ -28,7 +28,9 @@ export function situationFor(seed,index,field){
 export function readEdge(s){
  const {box,deep}=look(s)
  const tight=s.players[3]
- const edge=s.players.slice(11).filter(d=>d.homeX-s.spot<=5&&d.homeZ<-4&&d.homeZ>=-12)
+ // The two safeties can line up within five yards when the end zone
+ // compresses. The cue follows the underneath defender even there.
+ const edge=s.players.slice(11,20).filter(d=>d.homeX-s.spot<=5&&d.homeZ<-4&&d.homeZ>=-12)
    .sort((a,b)=>a.homeZ-b.homeZ)[0]
  if(!edge)return {box,deep}
  return {box,deep,marker:edge.i,number:edge.number,width:tight.homeZ-edge.homeZ}
