@@ -4,6 +4,8 @@ import {makeSnap,snap,tick,TICK,PRESSURE_YARDS,throwTo,nearest,names,calls,captu
 import {compareCoverages,skillMove} from './engine'
 import {compareMoves,moves,moveLabel} from './branches'
 import {lineup} from './playbook'
+import {audible as callAudible,hot,hotRoutes,checks,adjustmentText} from './audible'
+import {Adjust} from './Adjust.jsx'
 import {shells,cpuCall,changeDefender,defenderName,breakOnBall} from './defense'
 import {DefenseControls,DefensiveCall,DefenseReview} from './Defense.jsx'
 import {recordPractice} from './practice'
@@ -65,6 +67,7 @@ export default function Drive({row,go,blocked,retry,report,match,startGame,saved
   const retryShell=retry&&!retry.defend?starts[0].scheme:null
   const [fixed,setFixed]=useState(retryShell)
   const snapButton=useRef(null)
+  const [menu,openMenu]=useState(null)
   const [radar,showMap]=useState(true)
   const game=useRef(null),mount=useRef(null),display=useRef(null),controls=useRef({}),keyboard=useRef(new Set())
   const canvas=useRef(null)
@@ -89,12 +92,14 @@ export default function Drive({row,go,blocked,retry,report,match,startGame,saved
     if(canvas.current)drawMap(canvas.current,a)
   }
   function load(config){
+    openMenu(null)
     if(!g.beforeHit&&(view==='Ball cam'||view==='Broadcast'))setView('Wide')
     if(g.beforeHit){setView(g.beforeHit.view);tempo(g.beforeHit.speed);g.beforeHit=null}
     g.s=startSnap(config,match);g.alt=null;g.choices=null;g.release=null;g.cutPoint=null;g.moves=null;g.replay=-1;g.record=[];g.paused=false;g.remainder=0;g.queued=0
     keyboard.current.clear();controls.current={};draw();update()
   }
   function chooseCall(config){
+    if(!config||g.s.phase!=='ready')return
     load(config)
     // Let Space trigger the next action instead of choosing the same call again.
     snapButton.current?.focus({preventScroll:true})
@@ -153,6 +158,7 @@ export default function Drive({row,go,blocked,retry,report,match,startGame,saved
   }
   function hike(){
     if(!snap(g.s))return
+    openMenu(null)
     sound.current?.update(g.s)
     if(innerWidth<=950&&(match||innerHeight<=430))mount.current?.scrollIntoView({block:innerHeight<=430?'start':'nearest'})
     g.last=performance.now();g.remainder=0;g.record=[capture(g.s)];g.paused=false
@@ -248,6 +254,19 @@ export default function Drive({row,go,blocked,retry,report,match,startGame,saved
         e.preventDefault();keyboard.current.add(k);return
       }
       if(e.repeat)return
+      if(ready&&!s.defend&&!s.kick){
+        if(k==='y'){openMenu(menu===0?null:0);return}
+        if(k==='escape'){openMenu(null);return}
+        if(menu>0){
+          const route=hotRoutes.find(([, ,key])=>key.toLowerCase()===k)
+          if(route||k==='0'){chooseCall(hot(s,menu,route?.[0]??null));return}
+        }
+        if(/^[1-5]$/.test(k)){
+          if(menu===0)chooseCall(callAudible(s,checks(s.concept)[Number(k)-1]))
+          else if(!calls[s.concept].run)openMenu(Number(k))
+          return
+        }
+      }
       const move=moves.find(x=>x[2].toLowerCase()===k)
       if(move)cut(move[0])
       if(k==='q')switchTo()
@@ -314,7 +333,7 @@ export default function Drive({row,go,blocked,retry,report,match,startGame,saved
           <div className="driveHud"><span>{match?.m.tryPlay?'Try':line(s)}</span><b>{field(s.spot)}</b><span>{shown.kick?.kind||(shown.defend?shown.shell:action.name)}</span>
             <em><Timer size={14}/>{shown.time.toFixed(2)}s</em>
           </div>
-          {[1,2,3,4,5].map(i=><button key={i} className="routePin" data-player={i} aria-label={'Throw to '+names[i]} hidden={fallback||!!s.kick||s.defend||action.run||(!ready&&!pass)} disabled={!pass||review||g.paused} onClick={()=>target(i)}>{i}</button>)}
+          {[1,2,3,4,5].map(i=><button key={i} className={'routePin'+(s.adjustment?.routes[i]?' newRoute':'')} data-player={i} aria-pressed={ready?menu===i:undefined} aria-label={(ready?'Set route for ':'Throw to ')+names[i]} hidden={fallback||!!s.kick||s.defend||action.run||(!ready&&!pass)} disabled={(!pass&&!ready)||review||g.paused} onClick={()=>ready?openMenu(i):target(i)}>{i}</button>)}
           {s.defend&&!s.kick&&<div className="controlTag" data-defender="true" hidden={fallback}>{defenderName(shown.players[shown.defender])}</div>}
           <div className="driveStatus" aria-live="polite"><i/>{now}{review&&shown.verdict&&' · '+(alt?outcome(shown.verdict):shown.verdict.title)}{pressure!=null&&pressure<PRESSURE_YARDS&&<b>Pressure</b>}</div>
           {dead&&!review&&<div className="driveResult">
@@ -329,6 +348,7 @@ export default function Drive({row,go,blocked,retry,report,match,startGame,saved
           </div>}
           {live&&g.paused&&<button className="driveResume" onClick={pause}><Play size={18} fill="currentColor"/> Resume</button>}
         </div>
+        {ready&&!s.kick&&!s.defend&&<Adjust s={s} menu={menu} open={openMenu} apply={chooseCall}/>}
         <div className="driveControls">
           {review?<><button aria-label="Play or pause replay" onClick={()=>g.replay===tape(g).length-1?replayAt(0,false):pause()}>{g.paused?<Play size={18}/>:<Pause size={18}/>}</button>
             <input aria-label="Replay time" type="range" min="0" max={tape(g).length-1} value={g.replay} onChange={e=>replayAt(+e.target.value)}/>
@@ -338,7 +358,7 @@ export default function Drive({row,go,blocked,retry,report,match,startGame,saved
               :dead?<button className="driveSnap" onClick={advance}>{match?(match.after?.over?'Final score':match.after?.tryPlay?'Play try':match.after?.awayBall!==match.m.awayBall?'Switch sides':'Next play'):finished.over?'New drive':'Next down'}<ArrowRight size={16}/></button>
               :<button className="basic" title="Pause or resume play" onClick={pause}>{g.paused?<Play size={16}/>:<Pause size={16}/>}</button>}
             {!s.kick&&s.defend&&!dead?<DefenseControls s={s} choose={switchTo} onBreak={attack} paused={g.paused||!!s.contact}/>:!s.kick&&!s.defend&&!action.run&&(pass||ready)?<div className="driveTargets">{names.slice(1).map((name,i)=>
-              <button key={name} disabled={!pass||g.paused} onClick={()=>target(i+1)}><b>{i+1}</b>{name}</button>)}</div>
+              <button key={name} className={s.adjustment?.routes[i+1]?'newRoute':''} disabled={g.paused} aria-pressed={ready?menu===i+1:undefined} aria-label={ready?'Hot route for '+name:undefined} onClick={()=>ready?openMenu(i+1):target(i+1)}><b>{i+1}</b>{name}</button>)}</div>
             :!s.defend&&!s.kick&&!dead&&s.phase==='carry'?<div className="driveTargets runnerMoves" aria-label="Ball carrier moves">
               {moves.map(([key,name,hotkey])=><button key={key} aria-label={name} onClick={()=>cut(key)} disabled={!!s.skill||g.paused} aria-pressed={s.skill?.kind===key}><b>{hotkey}</b>{name}</button>)}
              </div>:<span>{dead&&match?(match.after?.over?'Game over':match.after?.tryPlay?'Conversion':match.after?.awayBall?'You defend':'You attack'):s.kick?(ready?'Special teams':heading[s.phase]):dead?(finished.over?'Drive complete':line(finished)+' · '+field(finished.spot)):ready?action.name+' · steer after the handoff':heading[s.phase]}</span>}
@@ -348,6 +368,7 @@ export default function Drive({row,go,blocked,retry,report,match,startGame,saved
         <p className="driveHelp">{alt?.kind?'Same decision point with automatic steering. End replay to return to the original result.':alt&&s.defend?'The offense reads the new coverage from the snap. End replay to return to your drive.':alt?'Simulated from the original release. End replay to return to your drive.':review?'Scrub through the snap or press P to pause. Change your angle with C.':
           s.kick?'A kick ends at the posts, the returner or the turf. Press P to pause and C to change your angle.':
           s.defend?dead?'Replay any coverage to see how the quarterback responds. The original result stands.':'Steer with WASD, arrows or a drag. Q switches defenders. E attacks the ball. Release to return to assignment.':
+          ready&&!action.run?'Select a receiver to change his route. Y opens audibles. After the snap, use 1–5 or tap to throw.':
           live&&s.phase==='carry'?'One move per carry. J or L cuts to the left or right of the offense. K adds a burst. Steer with WASD, arrows or drag.':
           !finished&&action.run?'Take the handoff, then use J or L to cut, or K to burst. Steer with WASD, arrows or a drag on the field.':
           finished&&g.choices?'Choose a receiver in Decision review to test the same throw. Your drive keeps its original result.':
@@ -372,6 +393,7 @@ export default function Drive({row,go,blocked,retry,report,match,startGame,saved
         <Playbook s={s} ready={ready} load={chooseCall}/></>}</>}
         {finished&&<section className="driveDebrief">
           <div className="driveHead"><h2>Decision review</h2><span>Snap {(match?.m.records.length??log.length)+1}</span></div>
+          {s.adjustment&&<p className="activeChecks">{adjustmentText(s.adjustment,names)}</p>}
           {match&&<MatchReview {...{match,s}}/>}
           {!s.kick&&<div className="kv"><span>Defense</span><strong>{s.shell}</strong></div>}
           {s.contact&&<div className="kv"><span>After contact</span><strong>{yardage(finished.spot-s.contact.x)}</strong></div>}
@@ -421,8 +443,8 @@ function Playbook({s,ready,load}){
      {['All','Pass','Run'].map(v=><button key={v} disabled={!ready} aria-pressed={v===group} onClick={()=>show(v)}>{v}</button>)}
    </div>
    <div className="callCue"><strong>{call.set||'Doubles'} · {call.name}</strong><p>{call.note}</p></div>
-   <div className="playCalls">{calls.map((c,i)=>accepts(c)&&<button key={i} disabled={!ready} aria-label={c.name} aria-description={(c.set||'Doubles')+' · '+c.note} aria-pressed={i===s.concept} onClick={()=>load({...s,concept:i})}>
-     <Diagram index={i}/><b>{c.name}</b><small>{c.set||'Doubles'} · {c.run?'Run':c.fake?'Fake':'Pass'}</small></button>)}</div>
+   <div className="playCalls">{[0,1,2,3,4,5,6,10,7,8,9].map(i=>{const c=calls[i];return accepts(c)&&<button key={i} disabled={!ready} aria-label={c.name} aria-description={(c.set||'Doubles')+' · '+c.note} aria-pressed={i===s.concept} onClick={()=>load({...s,concept:i,adjustment:null})}>
+     <Diagram index={i}/><b>{c.name}</b><small>{c.set||'Doubles'} · {c.run?'Run':c.fake?'Fake':'Pass'}</small></button>})}</div>
  </div>
 }
 
@@ -446,6 +468,12 @@ function drawMap(c,s){
   const x=v=>(v+10)*9.5,z=v=>310+v*10
   for(let i=0;i<=100;i+=5){ctx.fillStyle='#708c7a';ctx.fillRect(x(i),43,1,534)}
   for(const [d,color] of [[s.spot,'#63d5fc'],[s.spot+s.distance,'#ffd651']]){ctx.fillStyle=color;ctx.fillRect(x(d),43,3,534)}
+  if(s.phase==='ready'&&!s.kick&&!s.defend)s.paths.forEach((path,i)=>{
+    if(calls[s.concept].run&&i!==4)return
+    ctx.strokeStyle=s.adjustment?.routes[i+1]?'#ffb73d':'#e5ff83'
+    ctx.lineWidth=s.adjustment?.routes[i+1]?3:2
+    ctx.beginPath();for(const point of path)ctx.lineTo(x(point.x),z(point.z));ctx.stroke()
+  })
   for(const p of s.players){ctx.fillStyle=(p.i<11)!==!!(s.game&&s.defend)?'#e93355':'white';ctx.beginPath();ctx.arc(x(p.x),z(p.z),6,0,6.29);ctx.fill()}
   if(s.defend){
     const p=s.players[s.defender]

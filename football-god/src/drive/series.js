@@ -1,3 +1,4 @@
+import {normalize} from './audible.js'
 import {calls} from './engine.js'
 import {shells,isDefender} from './defense.js'
 
@@ -37,5 +38,6 @@ export function trialFrom(m,index){
  const concept=calls.findIndex(c=>c.name===r.call),scheme=shells.indexOf(r.scheme)
  if(concept<0||scheme<0||![1,2,3,4].includes(r.down)||!(r.spot>0&&r.spot<100&&r.distance>0&&r.distance<=100))return null
  const defender=Number.isInteger(r.defender)&&isDefender(r.defender)?r.defender:19
- return {game:true,down:r.down,distance:r.distance,spot:r.spot,seed:r.seed,scheme,concept,defend:r.awayBall,defender}
+ const adjustment=!r.awayBall&&normalize(concept,r.adjustment)
+ return {...(adjustment&&{adjustment}),game:true,down:r.down,distance:r.distance,spot:r.spot,seed:r.seed,scheme,concept,defend:r.awayBall,defender}
 }

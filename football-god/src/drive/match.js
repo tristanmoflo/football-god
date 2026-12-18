@@ -141,6 +141,7 @@ export function settlePlay(m,s,quick=false){
     pressure:s.releaseInfo?.pressure,release:s.releaseInfo?.time,creditedAway:v.safety||pickSix?!defend:defend,
     scored,home:next.home,away:next.away,seconds:Math.min(sec,m.seconds),
     huddle:Math.min(huddle,Math.max(0,m.seconds-sec))}
+  if(!kick&&!defend&&s.adjustment)record.adjustment=s.adjustment
   next.records=m.records.concat(record)
   return endClock(next)
 }

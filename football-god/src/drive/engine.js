@@ -12,11 +12,12 @@ export const TICK=1/120
 export const PRESSURE_YARDS=2.5
 export const EDGE=80/3
 export const names=['QB','X','Slot','TE','Z','Back']
+import {normalize,routePoints} from './audible.js'
 import {calls,lineup} from './playbook.js'
 export {calls}
 const jersey=[12,81,17,89,16,28,72,61,55,66,74,93,91,97,90,29,24,52,21,54,30,31]
 const speed=[6.7,9.3,9,8.1,9.4,8.5,5,5,5,5,5,6.8,5.9,6.4,6.9,9,8.8,7.8,9.1,7.7,8.7,8.8]
-export function makeSnap({spot=25,down=1,distance=10,concept=0,seed=1,defend=false,game=false,scheme=seed%4,defender=19}={}){
+export function makeSnap({spot=25,down=1,distance=10,concept=0,seed=1,defend=false,game=false,scheme=seed%4,defender=19,adjustment=null}={}){
   const call=calls[concept]
   if(!isDefender(defender))defender=19
   const shell=shells[scheme]
@@ -48,7 +49,9 @@ export function makeSnap({spot=25,down=1,distance=10,concept=0,seed=1,defend=fal
     const x=spot+(i<11?d:Math.min(d,107-spot))
     return {i,x,z,homeX:x,homeZ:z,vx:0,vz:0,heading:i>=11?Math.PI:0,stride:i*.94,number:jersey[i],top:speed[i],routeIndex:0}
   })
-  const paths=call.routes.map((route,i)=>{
+  const mod=defend?null:normalize(concept,adjustment)
+  const paths=call.routes.map((_,i)=>{
+    const route=routePoints(call,i+1,mod?.routes[i+1],spot)
     const start=players[i+1]
     let length=0
     const points=[{x:start.x,z:start.z,s:0}]
@@ -61,7 +64,7 @@ export function makeSnap({spot=25,down=1,distance=10,concept=0,seed=1,defend=fal
     }
     return points
   })
-  return {spot,down,distance:Math.min(distance,100-spot),concept,seed,shell,players,paths,
+  return {spot,down,distance:Math.min(distance,100-spot),concept,seed,shell,players,paths,adjustment:mod,
     defend,game,scheme,defender,startDefender:defender,burst:0,cooldown:0,chaser:-1,
     time:0,phase:'ready',ball:{x:spot,y:.14,z:0},carrier:0,throw:null,target:0,verdict:null,
     catchTime:null,drop:0,releaseInfo:null,active:0,step:0,skill:null}

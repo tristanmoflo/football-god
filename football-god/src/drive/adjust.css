@@ -1,0 +1,20 @@
+.preSnap{position:relative}
+.preRow,.preRow button,.prePanel button,.prePanel>div{display:flex;align-items:center;gap:7px}
+.preRow button,.prePanel button{background:#1d252b;border:1px solid #394550;color:#edf2f7;min-height:34px;padding:4px 11px;border-radius:4px;font:italic 700 16px var(--display);text-transform:uppercase;justify-content:center}
+.preSnap kbd{font:500 11px var(--mono);color:var(--lime)}
+.preRead{margin-left:auto;font:500 12px var(--mono);color:#c3d3de}
+.prePanel{position:absolute;z-index:5;bottom:calc(100% + 6px);left:0;right:0;background:#0e1519f7;border:1px solid #54616d;border-radius:6px;box-shadow:0 6px 14px #0005;padding:6px 10px 11px}
+.prePanel>div:first-child{justify-content:space-between;margin-bottom:5px;font:italic 700 19px var(--display);text-transform:uppercase}
+.prePanel>div:first-child button{flex:none;min-height:30px;padding:4px 8px}
+.prePanel .preRoutes svg{flex:none;color:#bce1fd}
+.prePanel .preRoutes{display:grid;grid-template-columns:repeat(8,1fr)}
+.prePanel button{flex:1;padding:5px;min-width:0;min-height:38px}
+.preSnap button:hover,.preSnap button[aria-expanded=true],.prePanel button[aria-pressed=true]{color:var(--lime);border-color:#b9fa4b;background:#242e1a}
+.preRow .resetPre{color:#ffcb6b}
+.activeChecks{color:#ffd37c;margin:5px 0 0;font:500 12px var(--mono)}
+.driveTargets .newRoute,.routePin.newRoute{color:#ffc450;border-color:#ffc450}
+.driveTargets [aria-pressed=true],.routePin[aria-pressed=true]{color:var(--lime);background:#24381a;border-color:var(--lime)}
+@media(min-width:1181px) and (max-width:1460px){.prePanel .preRoutes button{gap:4px;font-size:15px}.prePanel .preRoutes kbd{display:none}}
+@media(max-width:1180px){.prePanel .preRoutes{grid-template-columns:repeat(4,1fr)}}
+@media(max-width:630px){.preRow{gap:4px}.preRow button{padding:4px 8px;font-size:15px}.preRead{font-size:11px}.preRow kbd,.prePanel kbd{display:none}.prePanel .preCalls{display:grid;grid-template-columns:1fr 1fr}.prePanel button{font-size:15px}}
+@media(max-width:389px){.preRow button:not(.resetPre) svg{display:none}.preRow button{padding:4px 6px}.preRead{font-size:10px}.prePanel button{font-size:14px;padding:3px;gap:3px}.prePanel .preRoutes svg{width:14px}}

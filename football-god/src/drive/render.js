@@ -24,17 +24,18 @@ function routeArt(s){
   const group=new T.Group()
   const routes=calls[s.concept].run?[s.paths[4]]:s.paths
   for(const path of routes){
+    const hot=!!s.adjustment?.routes[s.paths.indexOf(path)+1]
     for(let i=1;i<path.length;i++){
       const a=path[i-1],b=path[i]
       const dx=b.x-a.x,dz=b.z-a.z
       const length=Math.hypot(dx,dz)
       const yaw=Math.atan2(-dz,dx)
-      const m=plane(length+.05,.125,mat('#e5ff83',.87),.049)
+      const m=plane(length+.05,hot?.23:.125,mat(hot?'#ffb73d':'#e5ff83',hot?1:.87),hot?.052:.049)
       m.rotation.order='YXZ';m.rotation.y=yaw
       m.position.x=(a.x+b.x)/2;m.position.z=(a.z+b.z)/2
       group.add(m)
       if(i===path.length-1){
-        const point=new T.Mesh(new T.ConeGeometry(.37,1.08,4),mat('#d1ff57'))
+        const point=new T.Mesh(new T.ConeGeometry(hot?.55:.37,1.08,4),mat(hot?'#ffc654':'#d1ff57'))
         point.rotation.order='YXZ';point.rotation.z=-Math.PI/2;point.rotation.y=yaw
         point.position.set(b.x,.055,b.z);point.scale.z=.12
         group.add(point)

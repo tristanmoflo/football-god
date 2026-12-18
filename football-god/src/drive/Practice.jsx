@@ -2,6 +2,7 @@ import React,{useState} from 'react'
 import {Gamepad2,RotateCcw} from 'lucide-react'
 import {practiceLog,clearLog,statsFor,moveStats,shells} from './practice'
 import {useReportHistory} from '../reportHistory'
+import {adjustmentText} from './audible.js'
 import {moveLabel} from './branches'
 import {calls,names,PRESSURE_YARDS} from './engine'
 import './practice.css'
@@ -96,7 +97,7 @@ export default function Practice({start,row,resume={}}){
     {!shown.length&&<p>No practice snaps match these filters.</p>}
     {shown.slice(-count).reverse().map((r,i)=><div className="practiceRow" key={i}>
      <div><b>{label(r)}</b><small>{r.spot<50?'Own ':'Opp '}{decimal(Math.min(r.spot,100-r.spot))}</small></div>
-     <div>{calls[r.concept].name}<small>{shells[shell(r)]}</small></div>
+     <div>{calls[r.concept].name}<small>{shells[shell(r)]}</small>{r.adjustment&&<small>{adjustmentText(r.adjustment,names)}</small>}</div>
      <div>{r.target?names[r.target]+' · '+r.release.toFixed(2)+'s':calls[r.concept].run?'Handoff':'QB'}<small>{r.target?decimal(r.space)+' yd open':decimal(r.elapsed)+'s to whistle'}</small>
       {r.move&&<small className="practiceMove">{moveLabel(r.move.kind)} at {r.move.from.toFixed(2)}s</small>}
      </div>

@@ -26,13 +26,17 @@ Practice either side in [Drive Lab](https://football-god.vercel.app/#drive) or t
 | --- | --- |
 | Space | Snap, start a kick, pause a live play or advance after the whistle |
 | WASD, arrows or drag | Steer the active player |
-| 1–5 or tap a target | Throw to X, Slot, TE, Z or Back |
+| Y, then a number | Audible to another call in the same formation |
+| 1–5 or tap a receiver before the snap | Select a hot route. G, T, O, I, U, R and F choose Go, Slant, Out, In, Curl, Corner and Flat. Use 0 for the original route. |
+| 1–5 or tap a target after the snap | Throw to X, Slot, TE, Z or Back |
 | J / K / L or tap a move | Cut to the offense’s left, burst forward or cut right. One move per carry. |
 | Q / E | Switch defenders / attack the ball |
 | P / C / M | Pause or resume / change camera / toggle the field map |
 | Stadium sound | Enable optional crowd and play sounds. Sound starts off and pauses during replay. |
 
-Ten plays use Doubles, Trips, Bunch and Pistol alignments. In Drive Lab, **Practice against** holds a defensive call fixed or rotates through six coverages. The practice report shows each call against its actual coverage. After a defensive snap, replay other coverages to see how the quarterback responds.
+Eleven plays use Doubles, Trips, Bunch and Pistol alignments. The pre-snap count shows defenders in the box and at least ten yards deep. Those positions can suggest pressure or coverage but cannot establish a call. Orange lines mark your route changes. A new play call replaces those changes. The reset arrow restores the original huddle call. Practice retries keep the routes you ran.
+
+ In Drive Lab, **Practice against** holds a defensive call fixed or rotates through six coverages. The practice report shows each call against its actual coverage. After a defensive snap, replay other coverages to see how the quarterback responds.
 
 After the whistle, **Broadcast** cuts between views of the recorded snap. Scrub or change angles to inspect the ball and first contact. When you used a move, **Decision review** also shows four simulated endings. They start at your input and use automatic steering thereafter. The practice report counts only your live snaps. Average yards after a move include any subsequent steering and contact, so they do not measure the effect of the move alone.
 

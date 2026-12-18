@@ -1,4 +1,5 @@
 import {calls,names} from './engine.js'
+import {normalize} from './audible.js'
 import {moves} from './branches.js'
 const key='football-god.practice.v1'
 import {shells,isDefender,playerCredit} from './defense.js'
@@ -17,7 +18,7 @@ function valid(r){
 export function practiceLog(){
   if(!volatile)try{
     const rows=JSON.parse(localStorage.getItem(key)||'[]')
-    if(Array.isArray(rows))memory=rows.filter(valid).slice(-200)
+    if(Array.isArray(rows))memory=rows.filter(valid).slice(-200).map(r=>r.adjustment?{...r,adjustment:r.defend?null:normalize(r.concept,r.adjustment)}:r)
   }catch{volatile=true}
   return {rows:memory,volatile}
 }
@@ -37,6 +38,7 @@ export function recordPractice(s,cutPoint){
     first:v.first,td:v.touch,loss:v.turnover||v.downs||v.safety,interception:v.turnover,
     target:f?.target||0,release:f?.time??null,space:f?.space??null,pressure:f?.pressure??null,
     caught:s.catchTime!==null&&!!f}
+  if(s.adjustment)row.adjustment=s.adjustment
   if(s.skill&&!s.defend){
     const {kind,from}=s.skill
     // Measure field position from the actual input, including contact and

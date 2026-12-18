@@ -33,7 +33,10 @@ export const calls=[
     routes:[[[6,-14],[9,-13]],[[5,9],[10,10]],[[4,6],[9,8]],[[7,16],[10,14]],[[-5,-.4],[-3,3],[1,7],[14,9]]]},
   {name:'Counter',set:'Pistol',run:true,lane:-1,
     note:'Take a short step right, then follow the pulling right guard through the left side.',
-    routes:[[[6,-14],[9,-13]],[[4,-7],[9,-8]],[[4,6],[9,8]],[[6,15],[10,15]],[[-4.7,.8],[-3,-1],[1,-4],[14,-5]]]}
+    routes:[[[6,-14],[9,-13]],[[4,-7],[9,-8]],[[4,6],[9,8]],[[6,15],[10,15]],[[-4.7,.8],[-3,-1],[1,-4],[14,-5]]]},
+  {name:'Spot',set:'Bunch',time:1.26,read:[4,3,2,4,3],
+    note:'Read the flat to the right. Hit Z settling inside, throw to the tight end outside or take the corner over both.',
+    routes:[[[7,-15],[12,-9],[16,5]],[[7,8],[13,16],[19,22]],[[.8,7],[1.6,13],[3,22]],[[3.5,4],[5,1.3],[4.5,1.7]],[[-2,-6],[2,-10],[5,-10]]]}
 ]
 const runs=[],passes=[]
 calls.forEach((c,i)=>(c.run?runs:passes).push(i))

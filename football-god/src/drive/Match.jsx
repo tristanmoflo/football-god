@@ -2,6 +2,8 @@ import React from 'react'
 import {ArrowLeft,ArrowRight,ChevronsRight} from 'lucide-react'
 import {TEAM,boxScore,fgLength,minutes,plan} from './match.js'
 import {possessions,trialFrom} from './series.js'
+import {adjustmentText,normalize} from './audible.js'
+import {names,calls} from './engine.js'
 import {sideline} from './strategy.js'
 import './match.css'
 
@@ -45,6 +47,7 @@ function Ledger({m,series,practice}){
       <small>Q{r.q} · {minutes(r.time)} · {team(r.awayBall)} · {r.tryPlay?'Try':r.down+' & '+Math.ceil(r.distance-1e-6)+' · '+yardline(r.spot)}</small>
       <b>{r.call} · {r.title}{!r.kick&&!r.tryPlay&&typeof r.play==='string'&&r.play!==r.title&&' · '+r.play}</b><strong>{r.scored?'+'+r.scored+' '+team(r.creditedAway):r.kick?r.call==='Punt'?Math.round(r.net)+' net':'':r.turnover?'INT':sign(r.gain)+' yd'}</strong>
       {!r.kick&&<small>{r.scheme}{r.target?' · '+r.target+' at '+r.release.toFixed(2)+'s':''}{r.pressure!=null?' · QB space '+r.pressure.toFixed(1)+' yd':''}</small>}
+      {r.adjustment&&<small>{adjustmentText(normalize(calls.findIndex(c=>c.name===r.call),r.adjustment),names)}</small>}
       {practice&&trialFrom(m,index)&&<button className="link" aria-label={'Practice snap '+(index+1)} onClick={()=>practice(index)}>Practice snap {index+1} <ArrowRight size={13}/></button>}
     </div>})}
   </div>
