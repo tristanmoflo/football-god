@@ -1,6 +1,6 @@
 import React,{useState,useEffect,useMemo,useRef,useLayoutEffect} from 'react'
 import {createRoot} from 'react-dom/client'
-import {Search,Clapperboard,ChartNoAxesColumnIncreasing,Users,Files,ChevronDown,ChevronRight,ChevronLeft,X,SlidersHorizontal,Telescope,FolderOpen} from 'lucide-react'
+import {Search,Clapperboard,ChartNoAxesColumnIncreasing,Users,Files,ChevronDown,ChevronRight,ChevronLeft,X,SlidersHorizontal,Columns2,FolderOpen} from 'lucide-react'
 import '@fontsource/barlow-condensed/latin-800-italic.css'
 import '@fontsource/barlow-condensed/latin-700-italic.css'
 import '@fontsource/barlow-condensed/latin-700.css'
@@ -11,6 +11,7 @@ import '@fontsource/inter/latin-600.css'
 import '@fontsource/inter/latin-700.css'
 import './style.css'
 import {rows,byID,club,seasons,seasonWeek,games,gain,num,downText,result,label,matches,hosted,demo,mapped} from './data'
+import Compare from './Compare'
 import Game from './Game'
 import Viewer from './Viewer'
 import Analysis from './Analysis.jsx'
@@ -93,25 +94,25 @@ function App(){
  <header>
  <button className="brand" onClick={()=>go(demo?rows[0].event:'W01-044')} aria-label="Football God home">
  <svg viewBox="0 0 58 36" fill="currentColor" width="45"><path d="M0 34 14 2h28l-3.4 7H20l-2.5 6H30l-3.2 7H14.5L9 34zM33 12h24l-3 7H38l-4 9h8l1.5-3H39l2-4.5h12L46.5 35H21.8z"/></svg><b>Football God</b></button>
- <nav>{[['Film room',Clapperboard],['Insights',ChartNoAxesColumnIncreasing],['Players',Users],['Evidence',Files]].map(([k,Icon])=><button key={k} className={tab===k?'active':''} onClick={()=>{nav(k);open(false);if(k==='Players')who(null);if(k==='Evidence')file(null)}}><Icon size={19}/>{k}</button>)}</nav>
+ <nav>{[['Film room',Clapperboard],...(mapped.length>=2?[['Compare',Columns2]]:[]),['Insights',ChartNoAxesColumnIncreasing],['Players',Users],['Evidence',Files]].map(([k,Icon])=><button key={k} className={tab===k?'active':''} onClick={()=>{nav(k);open(false);if(k==='Players')who(null);if(k==='Evidence')file(null)}}><Icon size={19}/>{k}</button>)}</nav>
  <button className="global" title="Search both seasons" onClick={()=>find(true)}><Search size={16}/><span>Search plays, players…</span><kbd>⌘ K</kbd></button>
  {hosted&&<button className="switchStudy" onClick={()=>setFolder(!folder)} title="Manage local study"><FolderOpen size={18}/></button>}
  {folder&&<section className="studyMenu"><div className="bar"><h3>Device library</h3><button onClick={()=>setFolder(false)}><X size={16}/></button></div><p>{demo?'Practice mode':rows.length.toLocaleString('en-US')+' events · '+mapped.length+' plays in 3D'}</p><p className="sub">Your study stays on this device and opens automatically here.</p>
  <label className="basic">{demo?'Connect study':'Update study'}<input type="file" accept=".zip" hidden onChange={e=>replaceStudy(e.target.files[0])}/></label>{!demo&&<button className="link" onClick={forgetStudy}>Forget on this device</button>}</section>}
  </header>
- <section className="scorebar">
+ {tab!=='Compare'&&<section className="scorebar">
  <div className="gameSelect">{demo?<span className="demoFlag">Practice mode</span>:<><select value={r.season} title="Season" onChange={e=>go(seasons[e.target.value].rows[0].event)}>{Object.keys(seasons).reverse().map(y=><option key={y}>{y}</option>)}</select>
  <select title="Game" value={r.game_id} onChange={e=>go(games.get(e.target.value)[0].event)}>{[...games].filter(([id])=>id.startsWith(r.season)).map(([id,[p]])=><option value={id} key={id}>{seasonWeek(p)} · {club(p.opp)}</option>)}</select></>}</div>
  <div className="score"><span className="sf">SF</span><b>{r.sf_before}</b><em>vs</em><span>{opp}</span><b>{r.opp_before}</b></div>
  <div className="clock">Q{r.q} <b>{r.clock}</b></div>
  <div className="down">{downText(r)}</div><div className="spot">{r.spot||'—'}</div>
  <div className="skip"><button className="basic sceneList" title="Browse 3D plays" onClick={()=>find('3D')}>3D · {mapped.length}</button><button className="phone basic" onClick={()=>open(!drawer)}>Plays</button><button className="basic" disabled={!i} title="Previous play" onClick={()=>move(-1)}><ChevronLeft size={16}/><span>Prev</span></button><button className="basic" disabled={i===game.length-1} title="Next play" onClick={()=>move(1)}><span>Next</span><ChevronRight size={16}/></button></div>
- </section>
+ </section>}
  {tab==='Film room'?<div className={'dashboard'+(drawer?' drawer':'')}>
  <Index row={r} key={r.game_id} pick={go} close={()=>open(false)}/>
  <Viewer {...{row:r,idx,setIdx,selected,setSelected}}/>
  <Analysis key={r.event} {...{row:r,idx,go,openFile,openPlayer,selected,setSelected}}/>
- </div>:<div className="workspace">{tab==='Insights'&&demo?<div className="empty">Practice formations have no recorded results. Open a study to compare decisions and outcomes.</div>:tab==='Insights'?<><div className="reportNav"><button className={report?'':'current'} onClick={()=>setReport(false)}>Decision trends</button><button className={report?'current':''} onClick={()=>setReport(true)}>Game report</button></div>{report?<Game row={r} go={go}/>:<Insights {...{row:r,rows,go,openFile}}/>}</>:tab==='Evidence'?<Evidence {...{go,focus}}/>:<Players row={r} initial={person} go={go}/>}</div>}
+ </div>:<div className="workspace" key={tab}>{tab==='Compare'?<Compare row={r} go={go}/>:tab==='Insights'&&demo?<div className="empty">Practice formations have no recorded results. Open a study to compare decisions and outcomes.</div>:tab==='Insights'?<><div className="reportNav"><button className={report?'':'current'} onClick={()=>setReport(false)}>Decision trends</button><button className={report?'current':''} onClick={()=>setReport(true)}>Game report</button></div>{report?<Game row={r} go={go}/>:<Insights {...{row:r,rows,go,openFile}}/>}</>:tab==='Evidence'?<Evidence {...{go,focus}}/>:<Players row={r} initial={person} go={go}/>}</div>}
  {dialog&&<Finder initial={dialog} close={()=>find(false)} go={go}/>}</>
 }
 createRoot(document.getElementById('root')).render(<App/>)

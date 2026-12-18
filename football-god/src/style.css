@@ -109,3 +109,6 @@ dialog{margin:auto;padding:0;border:1px solid #444c50;width:min(92%,640px);backg
 @media(max-width:1100px){.skip button span{display:none}}
 @media(max-width:650px){.scorebar .sceneList{font-size:10px;padding:0 4px}}
 @media(max-width:360px){.scorebar .sceneList{display:none}}
+@media(min-width:1191px) and (max-width:1390px){header nav{gap:11px}.global{width:202px}.brand{font-size:25px}}
+@media(min-width:801px) and (max-width:950px){header nav svg{display:none}.brand{font-size:21px}.brand svg{width:30px}.brand b{padding-left:9px}.brand{gap:9px}}
+@media(max-width:410px){header nav button{font-size:14px;padding-inline:0}}

@@ -65,3 +65,14 @@ export const sourceFor=r=>{
 export const angles=new Map([...readTable('Angles.csv'),...readTable('2025/Angles.csv')].map(a=>[a.event,a]))
 export const summary=r=>(r.views||[]).length+' sampled segments'
 export const stops=readTable('PDF-Stoppages.csv')
+const rosterByGame=new Map()
+for(const file of ['Gamebook-Rosters.csv','2025/Gamebook-Rosters.csv']){
+ for(const v of readTable(file))rosterByGame.set([v.game_id,club(v.team),v.number].join('/'),v)
+}
+export const positionOf=(r,t,n)=>rosterByGame.get([r.game_id,club(t),n].join('/'))?.position||''
+export const mediaTime=value=>String(value).split(':').reduce((sum,part)=>sum*60+Number(part),0)
+export function viewAt(r,i){
+ const f=r.frames?.[i]
+ if(!f)return r.views?.[i]
+ return r.views?.find(([camera,start,end])=>camera===f[1]&&mediaTime(start)<=mediaTime(f[2])&&mediaTime(end)>=mediaTime(f[2]))
+}

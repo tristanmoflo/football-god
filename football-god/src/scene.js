@@ -2,7 +2,7 @@ import * as T from 'three'
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
 import {createAthlete} from './athlete'
 import {buildStadium} from './stadium'
-import {club, startAt} from './data'
+import {club, startAt, positionOf} from './data'
 const clamp=T.MathUtils.clamp
 const kit={
  SF:{primary:'#f4f2ec',secondary:'#bd0927',helmet:'#cfab68',pants:'#d6ae70'},
@@ -21,7 +21,7 @@ function badge(name,team,x,y){
  node.style.left=x+'px';node.style.top=y+'px'
  return node
 }
-export function setup(el,select){
+export function setup(el,select,sync=null){
  const renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'})
  renderer.shadowMap.enabled=true
  renderer.shadowMap.type=T.PCFShadowMap
@@ -37,6 +37,25 @@ export function setup(el,select){
  controls.minDistance=3;controls.maxDistance=105
  controls.enablePan=false
  const field=buildStadium(scene)
+ const shadowCanvas=document.createElement('canvas')
+ shadowCanvas.width=shadowCanvas.height=96
+ const ctx=shadowCanvas.getContext('2d')
+ const shade=ctx.createRadialGradient(48,48,0,48,48,48)
+ shade.addColorStop(0,'rgba(2,10,8,.64)')
+ shade.addColorStop(.52,'rgba(5,10,8,.29)')
+ shade.addColorStop(1,'rgba(4,8,5,0)')
+ ctx.fillStyle=shade;ctx.fillRect(0,0,96,96)
+ const contactMap=new T.CanvasTexture(shadowCanvas)
+ const shadeMaterial=new T.MeshBasicMaterial({map:contactMap,transparent:true,depthWrite:false})
+ const shoeShadow=new T.PlaneGeometry(1.6,1.16)
+ function clearActors(){
+  stage.traverse(o=>{
+   if(o.geometry===shoeShadow)return
+   o.geometry?.dispose()
+   if(o.material?.isMeshBasicMaterial)o.material.dispose()
+  })
+  stage.clear()
+ }
  const light=new T.DirectionalLight(0xfff2d8,2.3)
  light.castShadow=true;light.shadow.mapSize.set(2048,2048)
  Object.assign(light.shadow.camera,{left:-26,right:26,bottom:-26,top:26,near:2,far:122})
@@ -45,7 +64,22 @@ export function setup(el,select){
  const stage=new T.Group()
  scene.add(stage)
  let tags=[],focus,mode,camPos,selection,ptr,landmarks=[]
+ let applying=false,orbiting=false,baseDistance=1
+ function applyOrbit({direction,zoom}){
+  if(!focus)return
+  applying=true
+  cam.position.copy(direction).multiplyScalar(baseDistance*zoom).add(focus)
+  controls.update()
+  applying=false
+ }
+ if(sync)sync.attach(applyOrbit)
+ controls.addEventListener('start',()=>{orbiting=true})
+ controls.addEventListener('end',()=>{orbiting=false})
  function draw(){
+  if(sync&&orbiting&&!applying){
+   const v=cam.position.clone().sub(focus)
+   sync.send({zoom:v.length()/baseDistance,direction:v.normalize()})
+  }
   renderer.render(scene,cam)
   const occupied=[]
   for(const t of tags){
@@ -82,6 +116,7 @@ export function setup(el,select){
    }))
    zoom=Math.max(1,distance/camPos.length())
   }
+  baseDistance=camPos.length()*zoom
   cam.position.copy(camPos).multiplyScalar(zoom).add(focus)
   controls.target.copy(focus)
   controls.enableRotate=mode!=='Overhead'
@@ -95,7 +130,7 @@ export function setup(el,select){
  function load(row,frame,view,selected,lines){
   for(const tag of tags)tag.element.remove()
   tags=[]
-  free(stage);stage.clear()
+  clearActors()
   mode=view;selection=selected
   const start=startAt(row)
   const points=frame?.[3]||[]
@@ -124,8 +159,11 @@ export function setup(el,select){
   const priorities=[];landmarks=[]
   for(const [team,n,dep,lat] of points){
    const off=club(team)===club(row.t),f=frame[0]
-   const qb=off&&((team==='SF'&&(n===13||n===48||row.phase==='LAB'&&n===12))||(club(team)==='LAR'&&n===9)||(team==='SEA'&&n===14))
-   const stance=['Contest','Pylon','Catch'].includes(f)&&n<60?'catch':f==='Setup'?(n>=60||n===10?'line':qb?'qb':off?'set':'cover'):qb?'qb':n>=60?'line':'run'
+   const role=positionOf(row,team,n)
+   const qb=off&&['QB','P'].includes(role)
+   const trench=['C','G','T','LG','LT','RG','RT','OL','DL','DE','DT','NT','LS','C/G','T/G','G/T','G/C'].includes(role)
+   const target=off&&['WR','TE','RB','FB'].includes(role)&&row.mentions?.some(m=>m[0]===team&&+m[1]===+n&&m[3].split('|').includes('receiver'))
+   const stance=qb?'qb':trench&&Math.abs(dep)<=8?'line':f==='Setup'?(off?'set':'cover'):target&&['Contest','Pylon','Catch'].includes(f)?'catch':'run'
    let uniform=kit[club(team)]
    if(team==='SF'&&['MIA'].includes(row.opp))uniform={...uniform,primary:'#b90d25',secondary:'#fffaf5'}
    if(team==='SF'&&row.opp==='LAC')uniform={...uniform,pants:'#f9f9f9'}
@@ -136,6 +174,11 @@ export function setup(el,select){
    actor.userData.key=team+n
    stage.add(actor)
    landmarks.push(actor.position.clone(),actor.position.clone().add(new T.Vector3(0,2,0)))
+   const contact=new T.Mesh(shoeShadow,shadeMaterial)
+   contact.position.set(actor.position.x,.016,actor.position.z)
+   contact.rotation.x=-Math.PI/2
+   contact.renderOrder=-1
+   stage.add(contact)
    const halo=new T.Mesh(new T.RingGeometry(.46,.51,64),new T.MeshBasicMaterial({color:team+n===selected?'#c1fa4b':team==='SF'?'#ff4c4e':'#75bcff',transparent:true,opacity:.69}))
    halo.rotation.x=-Math.PI/2;halo.position.copy(actor.position);halo.position.y=.022;stage.add(halo)
    const found=row.observations?.find(a=>a[0]===team&&+a[1]===+n)
@@ -180,7 +223,9 @@ export function setup(el,select){
   return stop
  }
  return {load,align,pan,dispose(){
-  observer.disconnect();controls.dispose();free(stage);free(field);light.shadow.dispose()
+  observer.disconnect();controls.dispose();clearActors();free(field);light.shadow.dispose()
+  contactMap.dispose();shadeMaterial.dispose();shoeShadow.dispose()
+  sync?.attach(null)
   renderer.dispose();canvas.remove();for(const tag of tags)tag.element.remove()
  }}
 }
