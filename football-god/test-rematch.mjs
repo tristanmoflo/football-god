@@ -2,7 +2,7 @@ import {readFileSync,existsSync} from 'node:fs'
 import {unzipSync,strFromU8} from 'fflate'
 import assert from 'node:assert/strict'
 import Papa from 'papaparse'
-import {meetings,snaps,grade,evaluate,repeats,rates} from './src/rematch.js'
+import {meetings,snaps,grade,evaluate,repeats,rates,gameBreakdown} from './src/rematch.js'
 function series(w,opp,kinds){
  return kinds.map((k,i)=>({w,season:2026,phase:'REG',opp,t:'SF',game_id:'g'+w,event:w+'-'+i,k,down:1,dist:10,d:1,y:0}))
 }
@@ -53,7 +53,17 @@ if(existsSync(file)){
   assert.equal(remaining.n,sf?281:305)
   assert.equal(remaining.delta.toFixed(5),sf?'-0.00029':'0.00348')
   assert(remaining.delta*pooled.delta<0)
+  if(sf){
+   const ari=gameBreakdown(initial.find(t=>t.later.id==='2025-REG-11'))[0]
+   assert.equal(ari.key,'1/7+')
+   assert.deepEqual(ari.prior,{runs:6,n:24,known:24,ahead:2})
+   assert.deepEqual(ari.now,{runs:13,n:24,known:24,ahead:24})
+  }
   for(const t of tests){
+   const cuts=gameBreakdown(t)
+   assert(Math.abs(cuts.reduce((sum,c)=>sum+c.contribution,0)-t.delta)<1e-12)
+   assert.equal(cuts.flatMap(c=>c.examples).length,t.n)
+   assert(cuts.every(c=>c.prior.n===c.examples[0].seen&&c.prior.runs===c.examples[0].count))
    for(const g of t.history.concat(t.other)){
     assert.equal(t.later.year,g.year)
     assert(source.ordered.indexOf(g)<source.ordered.indexOf(t.later))

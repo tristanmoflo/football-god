@@ -61,3 +61,14 @@
  .remGrade>*{padding:8px}.remSnaps button{grid-template-columns:7px 1.25fr 1fr 10px}
 }
 .rematch .remStop{color:#ffd286}.remSequence button{align-content:start}
+.remFocus{background:#1b232a;border:1px solid #35424a;border-radius:4px;padding:10px;font-size:12px}
+.remFocusHead,.remFocusHead label,.remImpact,.remScore{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.remFocusHead,.remImpact{justify-content:space-between}
+.remFocusHead input{accent-color:var(--lime);margin:0}
+.remImpact{margin:10px 0;width:100%;text-align:left}
+.remImpact b{color:var(--lime)}
+.remScore>div{flex:1;background:#11181c;padding:7px;min-width:94px}
+.remScore b{display:block;font:600 16px var(--mono);padding:4px 0}
+.remScore small{font-size:10px}
+.remFocus p{margin-bottom:0}
+.remForecast>span:first-child{overflow-wrap:anywhere}

@@ -119,3 +119,27 @@ export function grade(xs){
  const base=error('base'),updated=error('updated')
  return {n:xs.length,covered:xs.filter(x=>x.seen>0).length,base,updated,delta:xs.length?updated-base:null}
 }
+
+// Retrospective only. Rank the parts of a held-out game by their signed
+// contribution to the change in mean squared prediction error. Never feed
+// these counts, scores or outcomes back into the estimates.
+export function gameBreakdown(test){
+ const game=test.examples
+ if(!game.length)return []
+ const sf=game[0].r.t==='SF'
+ const history=test.history.flatMap(g=>snaps(g,sf))
+ const stats=items=>{
+   const known=items.filter(({r})=>Number.isFinite(r.sf_before)&&Number.isFinite(r.opp_before))
+   const leading=known.filter(({r})=>sf?r.sf_before>r.opp_before:r.opp_before>r.sf_before)
+   return {runs:items.filter(x=>run(x.r)).length,n:items.length,known:known.length,ahead:leading.length}
+ }
+ const groups=[...new Set(game.map(x=>group(x.r)))]
+ return groups.map(key=>{
+   const [down,range]=key.split('/')
+   const prior=history.filter(x=>group(x.r)===key)
+   const now=game.filter(x=>group(x.r)===key)
+   const contribution=grade(now).delta*now.length/game.length
+   return {key,down,range,contribution,prior:stats(prior),now:stats(now),examples:now,
+     base:now[0].base,updated:now[0].updated}
+ }).sort((a,b)=>Math.abs(b.contribution)-Math.abs(a.contribution))
+}

@@ -1,7 +1,7 @@
 import React,{useMemo,useState} from 'react'
 import {ChevronRight,Download,ArrowRight} from 'lucide-react'
 import {rows,stops,club,readTable,downText,seasonWeek,result,download} from './data'
-import {meetings,snaps,metrics,rates,evaluate,grade,repeats} from './rematch'
+import {meetings,snaps,metrics,rates,evaluate,grade,gameBreakdown,repeats} from './rematch'
 import './Rematch.css'
 
 const when=g=>g.year+' · '+seasonWeek(g.info)
@@ -60,17 +60,27 @@ function Sensitivity({omissions,total}){
    </table>
  </details>
 }
-function Holdout({tests,game,pick,open}){
+const situation=c=>['','1st','2nd','3rd','4th'][c.down]+' & '+c.range
+const context=r=>{
+ const margin=(r.sf_before-r.opp_before)*(r.t==='SF'?1:-1)
+ return (r.q===5?'OT':'Q'+r.q)+' '+r.clock+' · '+(!Number.isFinite(margin)?'—':margin?signed(margin,0):'Tied')
+}
+function Holdout({tests,game,pick,open,cut,choose,rank,sort}){
  const total=grade(tests.flatMap(t=>t.examples))
  const t=tests.find(t=>t.later.id===game)||tests.at(-1)
  if(!t)return null
+ const parts=gameBreakdown(t)
+ const selected=parts.find(c=>c.key===cut)
+ const focus=selected||parts[0]
+ const listed=selected?.examples||t.examples
+ const order=rank?[...listed].sort((a,b)=>Math.abs(b.actual-b.updated)-Math.abs(a.actual-a.updated)):listed
  const better=tests.filter(x=>x.delta<0).length
  const omissions=tests.length<2?[]:tests.map(omitted=>({
    game:omitted.later.id,label:omitted.later.opp+' · '+when(omitted.later),
    ...grade(tests.filter(x=>x!==omitted).flatMap(x=>x.examples))
  }))
  function save(){
-  const output=tests.flatMap(item=>item.examples.map(({r,...v})=>({event:r.event,team:r.t,priorMeetings:item.history.map(g=>g.id),down:r.down,distance:r.dist,...v})))
+  const output=tests.flatMap(item=>item.examples.map(({r,...v})=>({event:r.event,team:r.t,period:r.q,clock:r.clock,sfBefore:r.sf_before,opponentBefore:r.opp_before,priorMeetings:item.history.map(g=>g.id),down:r.down,distance:r.dist,...v})))
   download('rematch-predictions.json',JSON.stringify({target:'1 = designed run, 0 = dropback',brier:total,omittedFromScoring:omissions,examples:output},null,2),'application/json')
  }
  return <div className="remTesting">
@@ -86,7 +96,7 @@ function Holdout({tests,game,pick,open}){
    <Sensitivity omissions={omissions} total={total}/>
    <div className="remBoard">
     <div><div className="remTest labels"><span>Test game</span><span>Snaps</span><span>Base</span><span>With history</span><span>Change</span></div>
-     {tests.map(v=><button className="remTest" key={v.later.id} aria-pressed={t===v} onClick={()=>pick(v.later.id)}>
+     {tests.map(v=><button className="remTest" key={v.later.id} aria-pressed={t===v} onClick={()=>{pick(v.later.id);choose('')}}>
        <span>{v.later.opp}<small>{when(v.later)}</small></span>
        <span>{v.n}</span><span>{v.base.toFixed(4)}</span><span>{v.updated.toFixed(4)}</span>
        <strong className={v.delta<0?'gain':''}>{signed(v.delta,4)}</strong>
@@ -97,9 +107,28 @@ function Holdout({tests,game,pick,open}){
      </details>
     </div>
     <div><h3>{t.later.opp} · {when(t.later)}</h3><p>Prior meetings · {t.history.map(when).join(', ')}</p>
+      <div className="remFocus">
+       <div className="remFocusHead">
+        <select value={selected?.key||''} aria-label="Filter by down and distance" onChange={e=>choose(e.target.value)}>
+         <option value="">All situations · {t.n}</option>
+         {parts.map(c=><option key={c.key} value={c.key}>{situation(c)} · {c.now.n}</option>)}
+        </select>
+        <label><input type="checkbox" checked={rank} onChange={e=>sort(e.target.checked)}/>Biggest misses first</label>
+       </div>
+       {focus.prior.n>0?<><button className="remImpact" onClick={()=>choose(selected?'':focus.key)}>
+         <span>{selected?'Selected':'Largest shift'} · {situation(focus)}</span>
+         <b>{selected?'Clear filter':'See '+focus.now.n+' snaps'}</b>
+       </button>
+       <div className="remScore">
+         {[[focus.prior,'Prior'],[focus.now,'Test game']].map(([src,name])=>
+          <div key={name}><small>{name}</small><b>{src.runs}/{src.n} runs</b><small>{src.known?'Led on '+src.ahead+'/'+src.known:'Score unknown'}</small></div>)}
+       </div>
+       <p>Run estimate {pct(focus.base)} → {pct(focus.updated)}. This group contributed {signed(focus.contribution,4)} to the game’s change in error. Score and clock are excluded from both estimates.</p>
+       </>:<p>No earlier meeting covered {situation(focus)}. The baseline stands.</p>}
+      </div>
       <div className="remForecast labels"><span>Snap</span><span>Base</span><span>Updated</span><span>Result</span></div>
-      <div className="remScroll">{t.examples.map(x=><button key={x.r.event} className="remForecast" onClick={()=>open(x.r.event)}>
-        <span>{x.r.event}<small>{downText(x.r)} · {x.seen?x.count+'/'+x.seen+' prior runs':'No direct match'}</small></span>
+      <div className="remScroll" key={[cut,rank,t.later.id].join()}>{order.map(x=><button key={x.r.event} className="remForecast" onClick={()=>open(x.r.event)}>
+        <span>{x.r.event}<small>{context(x.r)}</small><small>{downText(x.r)} · {x.seen?x.count+'/'+x.seen+' prior runs':'No direct match'}</small></span>
         <span>{pct(x.base)}</span><b>{pct(x.updated)}</b><span>{x.actual?'Run':'Dropback'}</span>
       </button>)}</div>
     </div>
@@ -115,6 +144,7 @@ export default function Rematch({row,go,resume={}}){
  const [earlier,from]=useState(resume.earlier),[later,to]=useState(resume.later)
  const [metric,index]=useState(metrics[resume.metric]?resume.metric:0),[miss,filter]=useState(!!resume.miss)
  const [mode,show]=useState(resume.mode||'Rates'),[held,pick]=useState(resume.held)
+ const [cut,choose]=useState(resume.cut||''),[rank,sort]=useState(!!resume.rank)
  const tests=useMemo(()=>evaluate(ordered,sf),[ordered,sf])
  if(!rivals.size)return <main className="rematch">No repeated opponents available.</main>
  const games=rivals.get(opp)
@@ -123,7 +153,7 @@ export default function Rematch({row,go,resume={}}){
  const a=which(prior,earlier)||prior.at(-1)
  const left=snaps(a,sf),right=snaps(b,sf),A=rates(left),B=rates(right)
  function open(id){
-   go(id,'#rematches',{opp,sf,earlier:a.id,later:b.id,metric,miss,mode,held})
+   go(id,'#rematches',{opp,sf,earlier:a.id,later:b.id,metric,miss,mode,held,cut,rank})
  }
  return <main className="rematch">
   <div className="remTitle"><h1>Rematches</h1>
@@ -133,7 +163,7 @@ export default function Rematch({row,go,resume={}}){
    <div className="remTabs">{['Rates','Sequences','Run test'].map(label=>
     <button key={label} aria-pressed={mode===label} onClick={()=>show(label)}>{label}</button>)}</div>
   </div>
-  {mode==='Run test'?<Holdout {...{tests,open,pick}} game={held||b.id}/>:<>
+  {mode==='Run test'?<Holdout {...{tests,open,pick,cut,choose,rank,sort}} game={held||b.id}/>:<>
    <div className="remMeet">
     <select aria-label="Opponent to compare" value={opp} onChange={e=>{rival(e.target.value);from(null);to(null)}}>
       {[...rivals.keys()].map(k=><option key={k} value={k}>{titles[k]||k}</option>)}
