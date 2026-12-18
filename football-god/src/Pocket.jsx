@@ -75,9 +75,9 @@ function Matchup({list,select,pick,match,exact,setExact}){
  </section>
 }
 
-function Counterparts({x,group,go}){
+function Counterparts({x,group,go,expanded}){
  const peers=group.four||group.extra
- return <details className="pocketPeers">
+ return <details className="pocketPeers" open={expanded}>
   <summary>{group.four?peers.length+' four-man matches · '+fmt(group.base,2)+' yd avg · '+delta(group.delta)+' yd difference':
     peers.length+' matches facing 5+ · '+fmt(100*group.weight,2)+'% of weighted average'}</summary>
   {peers.map(({r,yards,rush})=><div key={r.event}>
@@ -87,16 +87,21 @@ function Counterparts({x,group,go}){
  </details>
 }
 
-export default function Pocket({row,go,openFile}){
+export default function Pocket({row,go,openFile,resume}){
  const all=sources()
- const [season,year]=useState(String(row.season)),[side,unit]=useState('SF')
- const [down,phase]=useState(''),[passer,player]=useState('')
- const [axis,pivot]=useState('rush'),[index,select]=useState(-1),[matched,peer]=useState('')
- const [mode,filter]=useState('all'),[cap,more]=useState(18)
+ const [season,year]=useState(['','2025','2026'].includes(resume?.season)?resume.season:String(row.season))
+ const [side,unit]=useState(resume?.side==='OPP'?'OPP':'SF')
+ const [down,phase]=useState(['1','2','3','4'].includes(resume?.down)?resume.down:'')
+ const [axis,pivot]=useState(Object.keys(query).includes(resume?.axis)?resume.axis:'rush')
+ const [index,select]=useState(Number.isInteger(resume?.index)&&dimensions[axis].labels[resume.index]?resume.index:-1)
+ const [matched,peer]=useState(['extra','four'].includes(resume?.matched)?resume.matched:'')
+ const [mode,filter]=useState(Object.keys(views).includes(resume?.mode)?resume.mode:'all')
+ const [cap,more]=useState(Number.isInteger(resume?.cap)&&resume.cap>=18?Math.min(all.length,resume.cap):18)
  const base=useMemo(()=>all.filter(x=>x.side===side&&(!season||String(x.r.season)===season)),[season,side])
  const players=[...new Set(base.map(x=>x.passer))].sort()
+ const [passer,player]=useState(players.includes(resume?.passer)?resume.passer:'')
  const list=useMemo(()=>base.filter(x=>(!down||+x.r.down===+down)&&(!passer||x.passer===passer)),[base,passer,down])
- const [exact,setExact]=useState(false)
+ const [exact,setExact]=useState(resume?.exact===true)
  const match=useMemo(()=>matchRush(list,exact),[list,exact])
  const change=(fn,v)=>{fn(v);select(-1);peer('');more(18);filter('all')}
  const def=dimensions[axis]
@@ -104,6 +109,9 @@ export default function Pocket({row,go,openFile}){
    index<0?list:list.filter(x=>def.group(x)===index)
  const shown=selected.filter(checks[mode])
  const label=matched?(matched==='extra'?'Matched 5+':'Matched four · unweighted'):def.labels[index]||'All dropbacks'
+ function inspect(id,expanded){
+   go(id,'#rush',{season,side,down,passer,axis,index,matched,mode,cap,exact,expanded})
+ }
  function exportSelection(){
    const samples=shown.map(x=>{
      const {r,...e}=x
@@ -147,14 +155,14 @@ export default function Pocket({row,go,openFile}){
   {!shown.length&&<p>No plays match these filters.</p>}
   {shown.slice(0,cap).map(x=>{
    const r=x.r
-   return <React.Fragment key={r.event}><button className="pocketPlay" onClick={()=>go(r.event)}>
+   return <React.Fragment key={r.event}><button className="pocketPlay" onClick={()=>inspect(r.event)}>
    <span><b>{r.event}</b> {r.frames&&<Focus size={14}/>}<small>{seasonWeek(r)} · {club(r.opp)} · Q{r.q} {r.clock}</small></span>
    <span>{downText(r)}<small>{club(r.t)} at {r.spot}</small></span>
    <span>{x.passer}<small>{x.throwTime>0?fmt(x.throwTime,2)+' s to throw':x.action?'Play action':x.motion?'Motion':'—'}</small></span>
    <span>{x.rush==null?'No rush count':x.rush+' rush · '+(x.blitz??'—')+' blitz'}<small>{x.pressure==null?'No pressure tag':x.pressure?'Pressured':'No pressure'}{x.coverage?' · '+x.coverage:''}</small></span>
    <span>{result(r)}<small>{x.yards==null?'—':x.yards+' yd'}</small></span><ChevronRight size={15}/>
   </button>
-  {matched&&<Counterparts x={x} group={match.references.get(x)} go={go}/>}
+  {matched&&<Counterparts x={x} group={match.references.get(x)} expanded={resume?.expanded===r.event} go={id=>inspect(id,r.event)}/>}
   </React.Fragment>})}
   {shown.length>cap&&<button className="link" onClick={()=>more(cap+30)}>Show {Math.min(30,shown.length-cap)} more</button>}
   <p className="fine">Regular season and postseason where available. Dropbacks include scrambles and sacks. Excludes flagged plays, disputed events and downs without a positive distance. Incompletions and interceptions count as zero yards. FTN Data via nflverse · CC BY-SA 4.0.</p>

@@ -6,6 +6,9 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(v,b))
 export const fgLength=spot=>117-spot
 const resetSeries=(awayBall,spot=30)=>({awayBall,spot,down:1,distance:Math.min(10,100-spot)})
 const key='football-god.match.v1'
+// A rejected write leaves an older game on disk. Keep the latest whistle
+// (including a restart) across navigation within this tab until it saves.
+let unsaved=null
 export const newMatch=(seed=Math.floor(Math.random()*1e8),length=120)=>({
   seed,q:1,length,seconds:length,home:0,away:0,over:false,tryPlay:false,
   ...resetSeries(false),records:[]
@@ -20,6 +23,7 @@ function validRecord(r){
     [r.creditedAway,r.awayBall,r.tryPlay,r.kick].every(v=>typeof v==='boolean')
 }
 export function loadMatch(){
+  if(unsaved)return unsaved
   try{
     const m=JSON.parse(localStorage.getItem(key))
     if(m&&Array.isArray(m.records)&&m.records.length<=1800&&m.records.every(validRecord)&&
@@ -32,7 +36,17 @@ export function loadMatch(){
   return null
 }
 export function saveMatch(m){
-  try{localStorage.setItem(key,JSON.stringify(m));return true}catch{return false}
+  try{
+    localStorage.setItem(key,JSON.stringify(m))
+    unsaved=null
+    return true
+  }catch{
+    unsaved=m
+    return false
+  }
+}
+export function retryMatchSave(){
+  return !unsaved||saveMatch(unsaved)
 }
 function noise(x){
   let y=Math.imul(x^(x>>>16),0x7feb352d)

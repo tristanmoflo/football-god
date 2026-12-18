@@ -3,7 +3,7 @@ import {readFileSync,existsSync} from 'node:fs'
 import {unzipSync,strFromU8} from 'fflate'
 import {makeSnap,snap,tick,throwTo,compareCoverages,EDGE} from './src/drive/engine.js'
 import {prepareKick} from './src/drive/kick.js'
-import {boxScore,newMatch,plan,settlePlay,saveMatch,loadMatch} from './src/drive/match.js'
+import {boxScore,newMatch,plan,settlePlay,saveMatch,loadMatch,retryMatchSave} from './src/drive/match.js'
 import {opponentModel} from './src/forecast.js'
 const game=newMatch(5)
 const mock=(m,v,other={})=>({...makeSnap(plan(m)),verdict:{play:'Run',title:'Run',time:4,gain:2,down:2,distance:8,spot:32,...v},...other})
@@ -150,6 +150,43 @@ try{
  }
  saved='{'
  assert.equal(loadMatch(),null)
+
+ // A blocked write must not revive the last stored game on a Lab round trip.
+ assert(saveMatch(td))
+ const stale=saved
+ let full=true
+ Object.defineProperty(globalThis,'localStorage',{configurable:true,value:{
+   getItem:()=>saved,
+   setItem:(key,v)=>{if(full)throw Error('Quota exceeded');saved=v}
+ }})
+ assert(!saveMatch(two))
+ assert.equal(saved,stale)
+ assert.deepEqual(loadMatch(),two)
+ assert(!retryMatchSave())
+ assert.deepEqual(loadMatch(),two)
+ const restart=newMatch(15,60)
+ assert(!saveMatch(restart))
+ assert.deepEqual(loadMatch(),restart)
+ full=false
+ assert(retryMatchSave())
+ assert.deepEqual(JSON.parse(saved),restart)
+ assert.deepEqual(loadMatch(),restart)
+
+ // If another whistle succeeds, a later retry cannot regress the score.
+ full=true
+ assert(!saveMatch(td))
+ full=false
+ assert(saveMatch(two))
+ assert(retryMatchSave())
+ assert.deepEqual(loadMatch(),JSON.parse(JSON.stringify(two)))
+ const disk=globalThis.localStorage
+ Object.defineProperty(globalThis,'localStorage',{configurable:true,get(){throw Error('Storage disabled')}})
+ assert(!saveMatch(tie))
+ assert.deepEqual(loadMatch(),tie)
+ assert(!retryMatchSave())
+ Object.defineProperty(globalThis,'localStorage',{configurable:true,value:disk})
+ assert(retryMatchSave())
+ assert.deepEqual(JSON.parse(saved),JSON.parse(JSON.stringify(tie)))
 }finally{
  if(prev)Object.defineProperty(globalThis,'localStorage',prev)
  else delete globalThis.localStorage

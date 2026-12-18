@@ -1,6 +1,7 @@
 import React from 'react'
 import {ArrowLeft,ArrowRight,ChevronsRight} from 'lucide-react'
 import {TEAM,boxScore,fgLength,minutes,plan} from './match.js'
+import {sideline} from './strategy.js'
 import './match.css'
 
 const sign=n=>(n>0?'+':'')+n.toFixed(1)
@@ -91,6 +92,7 @@ export function KickPanel({s,choose,disabled}){
 export function MatchOptions({match,s,choose}){
  const {m,quick,hurry,model,config}=match
  const opted=s.kick?.kind
+ const tip=sideline(m,quick)
  return <div className="matchOptions">
    {m.records.length===0&&<label className="periodSelect">Quarter length
     <select aria-label="Quarter length" value={m.length} onChange={e=>match.length(+e.target.value)}>{[60,120,180].map(n=><option key={n} value={n}>{n/60} min</option>)}</select></label>}
@@ -107,7 +109,8 @@ export function MatchOptions({match,s,choose}){
      <div><i style={{width:100*config.runRate+'%'}}/></div>
      <small>{model?'Fit to '+model.n.toLocaleString('en-US')+' opponent snaps in '+model.games+' SF games. Game time scaled to regulation.':'Built-in computer tendencies.'} Late deficits favor passing.</small>
    </div>}
-   {!s.defend&&config.read&&!opted&&<small>Harbor has seen {config.read.attempts} pass calls in your last {config.read.total} plays. Its coverage can adjust.</small>}
+   {tip&&<div className="scouting" role="status"><strong>{tip.heading}</strong><small>{tip.detail}</small></div>}
+   {!tip&&!s.defend&&config.read&&!opted&&<small>Harbor has seen {config.read.attempts} pass calls in your last {config.read.total} plays. Its coverage can adjust.</small>}
  </div>
 }
 export function MatchReview({match,s}){

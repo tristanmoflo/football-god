@@ -138,13 +138,19 @@ export function readPair(hash){
  const stop=timed?items.find(({indices:[i,j]})=>(i<0?second.frame_times[j]:first.frame_times[i])===Number(value)):items[Number(value)]
  return {first,second,sync:timed?'time':'phase',cursor:(stop||items[0]).indices,hash}
 }
-export default function Compare({row,go,bookmark}){
+const cameras=['3D view','End zone','Overhead','Low']
+export default function Compare({row,go,bookmark,resume}){
  const original=bookmark?.first||(enabled.has(row.event)?row:mapped[0])
  const match=presets.find(([,a,b])=>original.event===a||original.event===b)
  const other=bookmark?.second||(match?byID.get(match[1]===original.event?match[2]:match[1]):mapped.find(r=>r!==original))
  const [pair,setPair]=useState([original,other])
- const [cursor,seek]=useState(()=>bookmark?.cursor||pairedFrames(original,other)[0].indices),[locked,lock]=useState(true)
- const [camera,view]=useState('3D view'),[reset,refit]=useState(0),[run,play]=useState(false)
+ const independent=Array.isArray(resume?.independent)&&resume.independent.length===2&&pair.every((p,i)=>{
+  const idx=resume.independent[i]
+  return p.frames?Number.isInteger(idx)&&idx>=0&&idx<p.frames.length:idx===-1
+ })
+ const [cursor,seek]=useState(()=>independent?resume.independent:bookmark?.cursor||pairedFrames(original,other)[0].indices)
+ const [locked,lock]=useState(!independent)
+ const [camera,view]=useState(cameras.includes(resume?.camera)?resume.camera:cameras[0]),[reset,refit]=useState(0),[run,play]=useState(false)
  const [night,toggle]=useLight()
  const bus=useRef({senders:[],linked:true})
  bus.current.linked=locked
@@ -156,6 +162,7 @@ export default function Compare({row,go,bookmark}){
  const indices=locked?phases[index].indices:cursor
  const stop=timed?(pair[0].frame_times[indices[0]]??pair[1].frame_times[indices[1]]):index
  const href='#compare/'+pair[0].event+'/'+pair[1].event+'/'+(timed?'time':'phase')+'/'+stop
+ const inspect=id=>go(id,href,{camera,independent:locked?null:cursor})
  function changeSync(mode){
   play(false)
   const side=indices[0]>=0?0:1
@@ -205,7 +212,7 @@ export default function Compare({row,go,bookmark}){
    </select>
    {locked&&<a href={href} className="basic" target="_blank" rel="noreferrer" title="Open this comparison in a new tab" aria-label="Open this comparison in a new tab"><ArrowUpRight size={16}/></a>}
    <button className="basic" title="Swap plays" onClick={()=>both(pair[1],pair[0])}><ArrowLeftRight size={16}/></button>
-   <div className="duoCams">{['3D view','End zone','Overhead','Low'].map(v=><button key={v} className={camera===v?'current':''} onClick={()=>{bus.current.orbit=null;view(v);refit(n=>n+1)}}>{v}</button>)}</div>
+   <div className="duoCams">{cameras.map(v=><button key={v} className={camera===v?'current':''} onClick={()=>{bus.current.orbit=null;view(v);refit(n=>n+1)}}>{v}</button>)}</div>
    <button className="basic" title="Stadium lights" aria-pressed={night} onClick={toggle}>{night?<Moon size={15}/>:<Sun size={15}/>}</button>
    <button className="basic" title="Reset both cameras" onClick={()=>{bus.current.orbit=null;refit(v=>v+1)}}><RotateCcw size={15}/></button>
   </div>
@@ -218,7 +225,7 @@ export default function Compare({row,go,bookmark}){
    <button aria-label="Later phase" disabled={index===phases.length-1} onClick={()=>to(index+1)}><ChevronRight size={19}/></button>
    <div className="duoRail">{phases.map((p,i)=><button key={i} className={i===index?'current':''} onClick={()=>to(i)}>{demo?['Formation','Front','Depth'][i]:phases.length>3?p.phase.replace('Development','Mid'):p.phase}</button>)}</div></>:<span>Choose each moment separately. Drag either camera to orbit.</span>}
   </div>
-  <div className="duoPair">{pair.map((r,i)=><Panel key={i} stamp={locked&&timed?phases[index].phase:null} row={r} side={i} other={pair[1-i]} idx={indices[i]} camera={camera} locked={locked} reset={reset} night={night} go={go}
+  <div className="duoPair">{pair.map((r,i)=><Panel key={i} stamp={locked&&timed?phases[index].phase:null} row={r} side={i} other={pair[1-i]} idx={indices[i]} camera={camera} locked={locked} reset={reset} night={night} go={inspect}
    step={j=>step(i,j)} choose={id=>i?both(pair[0],byID.get(id)):both(byID.get(id),pair[1])}
    channel={{attach:fn=>bus.current.senders[i]=fn,last:()=>bus.current.linked&&bus.current.orbit,
     send:v=>{if(bus.current.linked){bus.current.orbit=v;bus.current.senders[1-i]?.(v)}}}}/>)}</div>

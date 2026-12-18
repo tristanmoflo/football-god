@@ -134,7 +134,7 @@ export default function Drive({row,go,blocked,retry,report,match,startGame,saved
   function hike(){
     if(!snap(g.s))return
     sound.current?.update(g.s)
-    if(match&&innerWidth<=950)mount.current?.scrollIntoView({block:'nearest'})
+    if(innerWidth<=950&&(match||innerHeight<=430))mount.current?.scrollIntoView({block:innerHeight<=430?'start':'nearest'})
     g.last=performance.now();g.remainder=0;g.record=[capture(g.s)];g.paused=false
     update()
   }
@@ -277,8 +277,8 @@ export default function Drive({row,go,blocked,retry,report,match,startGame,saved
     </div>
     <div className="driveBody">
       <div className="driveMain">
-        <div ref={mount} className="driveField" onPointerDown={e=>{
-          if(e.target.closest('button')||!live)return
+        <div ref={mount} className="driveField" style={{touchAction:live&&!g.paused?'none':'pan-y'}} onPointerDown={e=>{
+          if(e.target.closest('button')||!live||g.paused)return
           e.currentTarget.setPointerCapture(e.pointerId);lastKey.current={x:e.clientX,y:e.clientY}
         }} onPointerMove={steer} onLostPointerCapture={()=>{controls.current={}}}>
           {radar&&!fallback&&(!dead||review)&&<Radar state={shown} frames={tape(g)} end={review?g.replay:g.record.length-1}/>}

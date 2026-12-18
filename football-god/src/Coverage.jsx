@@ -1,4 +1,4 @@
-import React,{useState,useRef} from 'react'
+import React,{useState,useRef,useLayoutEffect} from 'react'
 import {ChevronRight,ArrowUpRight,Focus,FileSearch} from 'lucide-react'
 import {rows,games,lineup,club,seasonWeek,label,broadcastGaps,alignmentReviews,sourceFor,downText} from './data'
 import {countCoverage} from './coverage'
@@ -21,10 +21,13 @@ const filters={
 }
 const metricList=[['Games',summaries.length],['Indexed events',totals.events],['Partly reviewed',totals.partial],
   ['Mapped plays',totals.mapped],['Sampled moments',totals.moments],['Positions',totals.positions],['Player notes',totals.notes]]
-export default function Coverage({row,go,openFile}){
- const details=useRef(null)
- const [chosen,pick]=useState(row.game_id)
- const [filter,show]=useState('All events')
+export default function Coverage({row,go,openFile,resume}){
+ const details=useRef(null),results=useRef(null)
+ const [chosen,pick]=useState(games.has(resume?.chosen)?resume.chosen:row.game_id)
+ const [filter,show]=useState(Object.hasOwn(filters,resume?.filter)?resume.filter:'All events')
+ useLayoutEffect(()=>{
+  if(Number.isFinite(resume?.offset))results.current.scrollTop=resume.offset
+ },[resume])
  const game=summaries.find(g=>g.id===chosen)||summaries[0]
  const {list,r}=game
  const inspect=filter==='Conflicting tags'||filter==='Broadcast gaps'
@@ -67,12 +70,12 @@ export default function Coverage({row,go,openFile}){
      <div className="coverageStrip"><b>{subset.length} {subset.length===1?'event':'events'}</b>
       {inspect?<button className="link" onClick={()=>show('All events')}>Back to {club(r.opp)}</button>:
       <Link href={sourceFor(r).book?.split('#')[0]}>Gamebook</Link>}</div>
-     <div className="coverageList" key={tableKey}>
+     <div className="coverageList" key={tableKey} ref={results}>
       {!subset.length&&<p>No events match this filter. Choose another game or review status.</p>}
       {subset.map(v=>{
         const gap=broadcastGaps.get(v.event),review=alignmentReviews.get(v.event)
         return <article key={v.event}>
-         <button onClick={()=>go(v.event)}><div>
+         <button onClick={()=>go(v.event,'#coverage',{chosen,filter,offset:results.current.scrollTop})}><div>
           <small>{v.event} · Q{v.q} {v.clock} · {downText(v)}</small>
           <b>{label(v)}</b></div>
           <span className={'covStatus '+status(v).toLowerCase()}>{v.frames?.length?v.frames.length+' moments':status(v)}</span><ChevronRight size={14}/>
