@@ -75,7 +75,7 @@ export default function Analysis({openForecast,row:r,idx,go,openFile,openPlayer,
  {sidelines.length>0&&tab==='Evidence'&&<div className="card">
    <div className="bar"><h3>Sideline · {sidelines.length} {sidelines.length===1?'view':'views'}</h3>
    <button className="link" onClick={()=>choose('Calls')}>Review <ChevronRight size={14}/></button></div>
-   <p>{[...new Set(sidelines.map(w=>w.stage))].join(' · ')} · {sidelines.map(w=>w.team+' '+(w.media_in===w.media_out?w.media_in:w.media_in+'–'+w.media_out)).join(' · ')}</p>
+   <p>{sidelines.map(w=>w.stage+' · '+w.team+' '+(w.media_in===w.media_out?w.media_in:w.media_in+'–'+w.media_out)).join(' / ')}</p>
  </div>}
  {gap&&tab==='Evidence'&&<div className="card">
    <h3>{r.frames?.length?'Mapped from a second source':'Broadcast gap'}</h3><p>{gap.reason}</p>

@@ -133,6 +133,21 @@ const presets=[
  ['Arizona · Conner and Benson on swing passes','2025-REG-03-009','2025-REG-03-013','shared'],
  ['Arizona and Seattle · Murray and Purdy escape right','2025-REG-03-011','2025-REG-01-022','shared'],
  ['Arizona and Los Angeles · 57 missed vs 56 made','2025-REG-03-014','W01-123','shared'],
+ ['Arizona · McCaffrey on second down, right tackle vs middle','2025-REG-03-016','2025-REG-03-063','shared'],
+ ['Arizona · Sweat closes on Jones, throw vs sack','2025-REG-03-017','2025-REG-03-033','shared'],
+ ['Arizona · Conner on third and one, right guard vs left','2025-REG-03-021','2025-REG-03-060','shared'],
+ ['Arizona · Higgins and McBride beat Cover 1','2025-REG-03-023','2025-REG-03-037','shared'],
+ ['Arizona · Same 22, Murray scrambles vs throws on the move','2025-REG-03-026','2025-REG-03-029','shared'],
+ ['Arizona · Same 22, Harrison at the sticks vs Benson underneath','2025-REG-03-040','2025-REG-03-045','shared'],
+ ['Arizona · Murray escapes right vs left','2025-REG-03-011','2025-REG-03-042','shared'],
+ ['Arizona · Ryland and Pineiro trade field goals','2025-REG-03-046','2025-REG-03-056','shared'],
+ ['Arizona · Pearsall digs against Cover 1 and Cover 3','2025-REG-03-049','2025-REG-03-066','shared'],
+ ['Arizona · Two 1.8-second throws against Cover 6','2025-REG-03-051','2025-REG-03-052','shared'],
+ ['Arizona · Wilson stops McCaffrey on the toss and angle route','2025-REG-03-053','2025-REG-03-055','shared'],
+ ['Arizona · Quick outs at three air yards, one first down','2025-REG-03-059','2025-REG-03-068','shared'],
+ ['Arizona · McCaffrey gains five twice on third down, angle vs hitch','2025-REG-03-055','2025-REG-03-074','shared'],
+ ['Arizona · Pineiro ties from 38 and takes the lead from 51','2025-REG-03-056','2025-REG-03-076','shared'],
+ ['Arizona · McCaffrey on two 2.4-second throws, 2 vs 13 yards after catch','2025-REG-03-074','2025-REG-03-081','shared'],
  ['Miami · three rushers vs seven, catch vs grounding','W02-111','W02-114','shared']
 ].filter(([,a,b])=>[a,b].every(id=>enabled.has(id)))
 // Some cuts start at different points in the play. Open these pairs on
