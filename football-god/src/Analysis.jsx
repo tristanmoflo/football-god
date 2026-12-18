@@ -72,7 +72,7 @@ export default function Analysis({openForecast,row:r,idx,go,openFile,openPlayer,
    <button className="link" onClick={()=>data('Charting-'+r.season)}>FTN entry <ArrowUpRight size={14}/></button>
  </div>}
  {sidelines.length>0&&tab==='Evidence'&&<div className="card">
-   <div className="bar"><h3>Sideline · {sidelines.length} views</h3>
+   <div className="bar"><h3>Sideline · {sidelines.length} {sidelines.length===1?'view':'views'}</h3>
    <button className="link" onClick={()=>choose('Calls')}>Review <ChevronRight size={14}/></button></div>
    <p>{sidelines.map(w=>w.stage).filter((v,i,a)=>a.indexOf(v)===i).join(' · ')} · {sidelines[0].team} · {sidelines.map(w=>w.media_in+'–'+w.media_out).join(' · ')}</p>
  </div>}

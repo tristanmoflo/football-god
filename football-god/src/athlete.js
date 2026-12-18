@@ -16,7 +16,14 @@ const pow=(x,p)=>sign(x)*Math.pow(abs(x),p);
 // A continuous closed section gives a garment or muscle its actual taper. Each
 // section is in the local frame of its bone rather than the camera's plane.
 class Surface {
-  constructor(){this.xyz=[];this.rgb=[];this.idx=[]}
+  constructor(){this.xyz=[];this.rgb=[];this.idx=[];this.fabric=[]}
+  // Mark the next contiguous span of geometry as textile. The rest of the
+  // mesh (including skin, tackle twill and hardware) keeps its smooth finish.
+  textile(build){
+    const start=this.xyz.length/3;
+    build();
+    this.fabric.push([start,this.xyz.length/3]);
+  }
   vertex(p,col){
     const id=this.xyz.length/3;
     this.xyz.push(p.x,p.y,p.z);
@@ -58,13 +65,17 @@ class Surface {
   }
   cord(points,r,c,n=6){
     let B;
+    const last=points.length-1,closed=points[0].distanceToSquared(points[last])<1e-12;
     const rows=points.map((p,i)=>{
-      const U=points[Math.min(i+1,points.length-1)].clone().sub(points[Math.max(i-1,0)]).normalize();
+      const prev=closed&&i===0?last-1:Math.max(i-1,0);
+      const next=closed&&i===last?1:Math.min(i+1,last);
+      const U=points[next].clone().sub(points[prev]).normalize();
       if(!B)B=(abs(U.z)<.88?Z:X).clone();
       const A=U.clone().cross(B).normalize();
       B=A.clone().cross(U).normalize();
       return [p,A,B];
     });
+    if(closed)rows[last]=rows[0];
     this.grid(points.length-1,n,true,(i,j)=>{
       const [p,A,B]=rows[i],a=j*TAU/n;
       return [at(p,A,r*cos(a),B,r*sin(a)),c];
@@ -74,6 +85,11 @@ class Surface {
     const g=new T.BufferGeometry();
     g.setAttribute('position',new T.Float32BufferAttribute(this.xyz,3));
     g.setAttribute('color',new T.Float32BufferAttribute(this.rgb,3));
+    if(this.fabric.length){
+      const knit=new Uint8Array(this.xyz.length/3);
+      for(const [a,b] of this.fabric)knit.fill(1,a,b);
+      g.setAttribute('knit',new T.BufferAttribute(knit,1));
+    }
     g.setIndex(this.idx);
     g.translate(-origin.x,-origin.y,-origin.z);
     g.computeVertexNormals();
@@ -113,8 +129,8 @@ function marking(mesh,num,apply,w,h,foreground,border){
     for(const strip of glyphs[+chars[k]])for(let n=1;n<strip.length;n++){
       const [y0,l0,r0]=strip[n-1],[y1,l1,r1]=strip[n];
       // Short spans follow the curved shoulder pads without a decal texture.
-      const rows=Math.ceil((y1-y0)/1.4),cols=Math.ceil(Math.max(r0-l0,r1-l1)/1.7);
-      for(const pad of [.12,0]){
+      const rows=Math.ceil((y1-y0)/(border?1.4:2.4)),cols=Math.ceil(Math.max(r0-l0,r1-l1)/1.7);
+      for(const pad of border?[.12,0]:[0]){
         mesh.grid(rows,cols,false,(i,j)=>{
           const a=i/rows,b=j/cols;
           const x=l0+(l1-l0)*a+(r0-l0+(r1-l1-r0+l0)*a)*b+pad*(2*b-1);
@@ -142,7 +158,7 @@ const poses={
   hold:[.58,68,[[.425,.49,0],[-.60,.172,.167,1.42,true]],[[.249,-.196,.345,.27,-.55,.205],[.04,-.335,.28,.147,-.672,.113]]],
   kick:[1.046,-14,[[.018,.212,0],[.84,.142,.5,1.03]],[[.083,.021,.587,.189,-.106,.905],[-.152,-.112,.552,-.225,-.352,.803]]],
 };
-function head(shell,soft,center,primary,helmet,accent,skin,yaw){
+function head(shell,soft,center,primary,helmet,accent,skin,yaw,number){
   const f=v(cos(yaw),0,sin(yaw)),s=f.clone().cross(Y),h=(x,y,z)=>at(center,f,x,Y,y,s,z);
   const arc=(a,b,n,fn)=>Array.from({length:n+1},(_,i)=>fn(a+(b-a)*i/n));
   // Back sweep, cheek guards and raised eye opening in the helmet shell.
@@ -168,11 +184,24 @@ function head(shell,soft,center,primary,helmet,accent,skin,yaw){
       return [h(.162*curve*cos(a),.172*curve*sin(a),z),c];
     });
   }
+  const brightHat=helmet.r*.2126+helmet.g*.7152+helmet.b*.0722>.25;
+  const decal=brightHat?ink:pearl;
+  const nickel=color(0x9ca7b2);
   for(let sign of [-1,1]){
+    // Both side transfers face outward. Bend each digit onto the same
+    // ellipsoid as the shell, leaving clearance for the vent and chin snap.
+    const flank=(x,y,lift)=>h(x,y,sign*(.14*sqrt(1-(x/.16)**2-(y/.17)**2)+lift));
+    marking(shell,number,(u,v,pad)=>flank(-.022+sign*u,.035+v,pad),.0095,.012,decal);
+    // Recessed sweep behind the ear, with a bevel catching the stadium light.
+    shell.grid(8,2,false,(i,j)=>{
+      const t=i/8,x=-.126+.006*t+.034*t*t,y=-.058+.146*t;
+      return [flank(x+.004*(j-1),y,.0015+.001*j),shade(helmet,[.43,.67,1.22][j])];
+    },sign===1);
     shell.cord(arc(.63,3.21,14,t=>h(.151*cos(t),.161*sin(t),.047*sign)),.003,shade(helmet,.55),5);
     shell.ell(h(-.029,-.05,.132*sign),.022,.022,.005,shade(helmet,.42),Y,f,10,4);
     shell.ell(h(-.029,-.05,.137*sign),.012,.012,.004,ink,Y,f,10,4);
-    shell.ell(h(.044,-.042,.135*sign),.015,.015,.007,pearl,Y,f,8,4);
+    shell.ell(h(.044,-.042,.135*sign),.015,.015,.007,nickel,Y,f,8,4);
+    shell.ell(h(.044,-.042,.142*sign),.007,.007,.003,ink,Y,f,6,3);
     for(const x of [.038,-.034,-.092]){
       const y=.17*sqrt(1-(x/.16)**2-(.061/.14)**2);
       shell.ell(h(x,y,.061*sign),.02,.006,.009,shade(helmet,.18),Y,f,8,4);
@@ -181,15 +210,28 @@ function head(shell,soft,center,primary,helmet,accent,skin,yaw){
     shell.cord([h(.035,-.035,.132*sign),h(.111,-.124,.092*sign),h(.147,-.137,.05*sign)],.008,pearl);
   }
   soft.ell(h(.028,-.029,0),.117,.139,.105,skin,Y,f);
+  // A contoured stretch gaiter tucks under the shield and into the chin cup.
+  soft.grid(5,12,false,(i,j)=>{
+    const a=(j/12-.5)*2.77;
+    const [y,depth,radius,tint]=[[-.148,.091,.064,.47],[-.12,.124,.091,.64],
+      [-.094,.146,.102,1],[-.08,.146,.106,.74],[-.059,.137,.107,1.1],[-.029,.132,.109,.44]][i];
+    return [h(.018+depth*cos(a),y+.009*cos(a*2),radius*sin(a)),shade(charcoal,tint)];
+  });
   soft.ell(h(.133,-.141,0),.041,.031,.064,pearl,Y,f);
   // Smoked shield protects the eye region. Thin curved metal cage sits clear.
-  shell.grid(6,14,false,(i,j)=>{
-    const a=(j/14-.5)*2.34;
-    return [h(.161*cos(a)+.003,-.055+.015*i,.138*sin(a)),i===4?color(0x40677a):color(0x101923)];
+  const reflection=[0x101923,0x16212b,0x283437,0x0d1523,0x365568,0x93bacb,0x3c617b,0x1c3041].map(color);
+  shell.grid(7,14,false,(i,j)=>{
+    const y=[-.055,-.042,-.028,-.017,-.008,-.004,.003,.035][i];
+    const a=(j/7-1)*(.965-2.37*y);
+    return [h(.161*cos(a)+.003,y+.011*sin(a)**2,.129*sin(a)),shade(reflection[i],cos(a)**2*.69+.31)];
   });
   const mask=shade(ink,1.9);
   for(let [height,depth,rad] of [[-.046,.2,.15],[-.094,.215,.142],[-.148,.187,.12]]){
     shell.cord(arc(-1.27,1.27,14,a=>h(depth*cos(a),height+.025*abs(sin(a)),rad*sin(a))),.0055,mask);
+  }
+  for(const side of [-1,1]){
+    shell.cord([h(.055,-.124,.115*side),h(.064,-.07,.136*side),h(.044,-.042,.14*side),
+      h(.059,-.022,.143*side),h(.103,.04,.109*side)],.006,mask);
   }
   for(let side of [-1,1])for(let angle of [.26,.89]){
     shell.cord([h(.2*cos(angle),-.046+.025*sin(angle),side*.15*sin(angle)),h(.215*cos(angle),-.094+.025*sin(angle),side*.142*sin(angle)),h(.187*cos(angle),-.148+.025*sin(angle),side*.12*sin(angle))],.005,mask);
@@ -222,7 +264,7 @@ function leg(mesh,center,foot,side,pants,primary,accent,bulk,seed,kneeling,parts
   const sections=[[0,.092,.087],[.18,.101,.092],[.36,.12,.112],[.54,.136,.121],[.74,.143,.127],[.88,.149,.125],[1,.124,.109],[1.1,.075,.071]];
   const panels=sections.map(([t,w,d],i)=>[knee.clone().lerp(hip,t),bulk*w,bulk*d,
     shade(pants,[.64,.94,.98,1.05,1,.84,.65,.56][i])]);
-  mesh.loft(panels,fore,wide,pants,16);
+  mesh.textile(()=>mesh.loft(panels,fore,wide,pants,16));
   // Quilted reinforcement across the thigh and the seam above the knee pad.
   for (const [k,j] of [[1,2],[3,4]]) {
     mesh.grid(1,6,false,(ii,jj)=>{
@@ -273,8 +315,8 @@ function arm(mesh,shoulder,elbow,hand,side,primary,secondary,skin,bulk,seed,pose
   const rib=shade(primary,.8);
   const trim=secondary;
   const sleeve=[[d(.188),.087],[d(.158),.11],[d(.13),.123],[d(.088),.13],[d(.04),.136],[1,.137],[d(-.052),.125],[d(-.091),.098],[d(-.113),.064],[d(-.124),.002]];
-  mesh.bone(elbow,shoulder,sleeve.map(([t,r],i)=>[t,r*bulk,r*.96*bulk,
-    shade(primary,[.49,.79,.98,1.04,1,.97,.85,1.08,1.03,.86][i])]),primary,16);
+  mesh.textile(()=>mesh.bone(elbow,shoulder,sleeve.map(([t,r],i)=>[t,r*bulk,r*.96*bulk,
+    shade(primary,[.49,.79,.98,1.04,1,.97,.85,1.08,1.03,.86][i])]),primary,16));
   for(let [start,end,r1,r2,col] of [[.182,.171,.094,.106,rib],[.152,.134,.118,.126,trim],[.124,.107,.129,.133,trim]]){
     mesh.bone(elbow,shoulder,[[d(start),r1*bulk],[d(end),r2*bulk]],col,16);
   }
@@ -310,6 +352,22 @@ function arm(mesh,shoulder,elbow,hand,side,primary,secondary,skin,bulk,seed,pose
 }
 
 const cloth=new T.MeshStandardMaterial({vertexColors:true,roughness:.72,metalness:0,side:T.DoubleSide});
+const textile=cloth.clone();
+// Object-space cross ribs stay fixed to the garment as each joint turns.
+// Fade before a thread becomes subpixel to keep distant replays shimmer-free.
+textile.onBeforeCompile=shader=>{
+  shader.vertexShader='attribute float knit; varying vec3 vThreads;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
+    #include <begin_vertex>
+    vThreads=vec3(dot(position,vec3(144.,46.,-138.)),dot(position,vec3(-51.,187.,53.)),knit);
+  `);
+  shader.fragmentShader='varying vec3 vThreads;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
+    #include <color_fragment>
+    vec2 pitch=fwidth(vThreads.xy);
+    float visibility=vThreads.z*(1.-smoothstep(.20,.65,max(pitch.x,pitch.y)));
+    vec2 yarn=abs(fract(vThreads.xy)-.5)-.25;
+    diffuseColor.rgb*=1.+visibility*dot(yarn,vec2(.19,.28));
+  `);
+};
 const enamel=new T.MeshStandardMaterial({vertexColors:true,roughness:.24,metalness:.16,side:T.DoubleSide});
 // A soft sky and floodlight reflection on enamel, evaluated in world space.
 // This keeps the highlight stable when the interactive camera changes sides.
@@ -364,25 +422,34 @@ export function createAthlete({primary=0xa51932,secondary=0xffffff,helmet=0xcab1
   kit.ell(point(.17*bulk,.101),.014,.024,.042,charcoal,up,forward,8,4);
   kit.ell(point(.182*bulk,.101),.006,.017,.03,shade(pearl,.6),up,forward,8,4);
   const shape=[
-    [.125,.15,.201,0,.52],[.155,.166,.211,0,.94],[.176,.158,.205,0,.78],
-    [.198,.164,.209,0,1.03],[.227,.162,.207,0,.91],[.272,.167,.213,.002,1],[.354,.175,.23,.004,.99],
+    [.125,.15,.201,0,.52],[.152,.167,.215,0,.94],[.164,.165,.211,0,.89],
+    [.176,.157,.203,0,.69],[.189,.161,.207,0,.91],[.198,.167,.212,0,1.04],
+    [.221,.159,.205,0,.77],[.239,.167,.213,0,1.02],[.256,.163,.209,0,.82],
+    [.272,.167,.213,.002,1],[.354,.175,.23,.004,.99],
     [.407,.179,.246,.003,1],[.47,.19,.264,.006,1],[.552,.193,.279,.004,1],
     [.602,.188,.294,-.002,.98],[.661,.161,.286,-.013,1],[.704,.12,.241,-.02,1],
     [.737,.091,.132,-.006,.92],[.749,.079,.025,0,.74]];
-  // Gathered fabric below the numerals and darker stretch panels under the arms.
-  kit.grid(shape.length-1,24,true,(i,j)=>{
-    const [y,w,d,off,tint]=shape[i],ang=j*TAU/24;
-    const fold=i>0&&i<5?.012*sin(3*ang+seed+i*.42):0;
-    const panel=abs(sin(ang))**8;
-    return [point(off+bulk*w*pow(cos(ang),.72),y+fold,bulk*d*pow(sin(ang),.72)),
-      shade(c,tint*(1-(i<11?.29:.12)*panel))];
-  });
+  // Ease the gathers out below the twill. Using the same warped cross
+  // section for both seams and knit keeps their edges flush at the hips.
+  const jersey=(i,ang,lift=0)=>{
+    const [y,w,d,off]=shape[i];
+    const fade=Math.max(0,1-((y-.205)/.079)**2);
+    const fold=fade*(.016*sin(3*ang+seed+i*.26)+.007*cos(5*ang-seed));
+    const pinch=lift+fade*.006*sin(4*ang+i*.91+seed);
+    return point(off+(bulk*w+pinch)*pow(cos(ang),.72),y+fold,(bulk*d+pinch)*pow(sin(ang),.72));
+  };
+  kit.textile(()=>kit.grid(shape.length-1,28,true,(i,j)=>{
+    const ang=j*TAU/28,panel=abs(sin(ang))**8;
+    const [y,,,,tint]=shape[i];
+    return [jersey(i,ang),shade(c,tint*(1-(y<.66?.29:.12)*panel))];
+  }));
+  const armpit=shape.findIndex(([y])=>y>=.552);
   for(let side of [-1,1]){
     // Ribbed side panel follows the body through the shoulder pad.
     for(const edge of [-1,1]){
-      kit.grid(9,2,false,(i,j)=>{
-        const [y,w,d,off]=shape[i],t=.25*edge+.032*(j-1);
-        return [point(off+(w*bulk+.002)*pow(sin(t),.72),y,(d*bulk+.002)*pow(cos(t),.72)*side),shade(c,j===1?.46:.94)];
+      kit.grid(armpit,2,false,(i,j)=>{
+        const t=(.23+.085*sin(i*Math.PI/armpit))*edge+.032*(j-1);
+        return [jersey(i,side*(Math.PI/2-t),j===1?.0035:.0015),shade(c,j===1?.46:.94)];
       },side===-1);
     }
     const patch=(x,h,z)=>{
@@ -404,7 +471,7 @@ export function createAthlete({primary=0xa51932,secondary=0xffffff,helmet=0xcab1
   kit.bone(point(0,.665),at(neck,Y,.096),[[0,.122],[.5,.111],[1,.093]],complexion);
   const collar=[];
   for(let i=0;i<=24;i++){
-    const ang=i*TAU/24;
+    const ang=Math.PI+i*TAU/24;
     collar.push(point(.028+.136*cos(ang),.718-.081*Math.max(0,cos(ang))**3,.135*sin(ang)));
   }
   kit.cord(collar,.017,shade(c,.52));
@@ -416,10 +483,10 @@ export function createAthlete({primary=0xa51932,secondary=0xffffff,helmet=0xcab1
     const elbow=at(shoulder,X,ex,Y,ey,Z,side*(ez-.259)*bulk),hand=at(shoulder,X,hx,Y,hy,Z,side*(hz-.259)*bulk);
     arm(kit,shoulder,elbow,hand,side,c,a,complexion,bulk,seed,pose,limbs);
   }
-  head(shell,kit,at(neck,Y,.133,X,.049+.06*sin(lean)),c,hat,a,complexion,((seed%5)-2)*.034);
+  head(shell,kit,at(neck,Y,.133,X,.049+.06*sin(lean)),c,hat,a,complexion,((seed%5)-2)*.034,number);
   const pivot=new T.Group();pivot.position.copy(hip);group.add(pivot);
   function section(surface,parent,origin,mat,name){
-    const mesh=new T.Mesh(surface.resolve(origin),mat);
+    const mesh=new T.Mesh(surface.resolve(origin),surface.fabric.length?textile:mat);
     mesh.castShadow=mesh.receiveShadow=true;mesh.name=name;parent.add(mesh);
     return mesh;
   }

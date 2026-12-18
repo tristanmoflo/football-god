@@ -54,8 +54,22 @@ const presets=[
  ['Vikings · third and long','W11-046','W11-050'],
  ['One to go · handoff or pitch','W01-058','W11-051'],
  ['McCaffrey · short right','W01-072','2025-REG-01-085'],
- ['Seattle · final drive','2025-REG-01-157','2025-REG-01-160']
+ ['Seattle · final drive','2025-REG-01-157','2025-REG-01-160'],
+ ['Rams · goal-line motion','W01-099','W01-100','shared'],
+ ['Rams · play action to both flats','W01-091','W01-097','shared'],
+ ['Saints · deep left vs Green','2025-REG-02-004','2025-REG-02-017','shared'],
+ ['Granderson · run stop and sack','2025-REG-02-020','2025-REG-02-022','shared'],
+ ['Seattle · short right on 1st & 10','2025-REG-01-098','2025-REG-01-146','shared']
 ].filter(([,a,b])=>[a,b].every(id=>enabled.has(id)))
+// Some cuts start at different points in the play. Open these pairs on
+// the first sample visible on both sides, leaving earlier frames seekable.
+function openingPair(a,b,align=pairedFrames){
+ const stops=align(a,b)
+ const shared=presets.some(([,x,y,start])=>start==='shared'&&(
+   (x===a.event&&y===b.event)||(x===b.event&&y===a.event)))
+ const first=shared&&stops.find(stop=>stop.indices.every(i=>i>=0))
+ return (first||stops[0]).indices
+}
 const info=r=>[r.event,club(r.t)+' · '+result(r),r.y!=null?gain(r)+' yd':null].filter(Boolean).join('    ')
 const pointName=(r,[team,n])=>r.observations?.find(a=>a[0]===team&&a[1]===n)?.[2]||team
 const keyOf=([t,n])=>t+n
@@ -153,7 +167,7 @@ export default function Compare({row,go,bookmark,resume}){
   const idx=resume.independent[i]
   return p.frames?Number.isInteger(idx)&&idx>=0&&idx<p.frames.length:idx===-1
  })
- const [cursor,seek]=useState(()=>independent?resume.independent:bookmark?.cursor||pairedFrames(original,other)[0].indices)
+ const [cursor,seek]=useState(()=>independent?resume.independent:bookmark?.cursor||openingPair(original,other))
  const [locked,lock]=useState(!independent)
  const [camera,view]=useState(cameras.includes(resume?.camera)?resume.camera:cameras[0]),[reset,refit]=useState(0),[run,play]=useState(false)
  const [night,toggle]=useLight()
@@ -179,7 +193,7 @@ export default function Compare({row,go,bookmark,resume}){
  function both(a,b){
   play(false);bus.current.orbit=null
   const align=sync==='time'&&hasClock(a)&&hasClock(b)?pairedTimes:pairedFrames
-  setPair([a,b]);seek(locked?align(a,b)[0].indices:[a,b].map(r=>r.frames?.length?0:-1));refit(v=>v+1)
+  setPair([a,b]);seek(locked?openingPair(a,b,align):[a,b].map(r=>r.frames?.length?0:-1));refit(v=>v+1)
  }
  function toggleLink(){
   play(false);bus.current.orbit=null
