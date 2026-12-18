@@ -144,7 +144,7 @@ function LineLink({pair,openLine}){
   <button className="basic" onClick={()=>openLine({team:a.team,unit:a.unit,other:same?'':b.unit,focus:same?null:[a.r.event,b.r.event]})}>{same?'Study this unit':'Compare units'}</button>
  </div>
 }
-function PairReport({pair,openLine}){
+function PairReport({pair,openLine,openTargets}){
  if(!pair.every(r=>!r.exclude&&r.t&&scrimmage.has(r.k)))return null
  const [a,b]=pair.map(r=>({...tags(r),...targetFor(r)}))
  const fields=Object.keys(a).filter(k=>known(a[k])&&known(b[k])&&
@@ -163,6 +163,7 @@ function PairReport({pair,openLine}){
   </table>}
   {changes.length>0&&<PlayerChanges changes={changes}/>}
   </div>
+  {openTargets&&pair.some(r=>targetFor(r)&&!r.flag)&&<button className="basic" onClick={()=>openTargets({side:pair.every(r=>r.t==='SF')?'SF':pair.every(r=>r.t!=='SF')?'OPP':'',year:pair[0].season===pair[1].season?String(pair[0].season):'',focus:pair.map(r=>r.event)})}>Study these targets</button>}
   {openLine&&<LineLink pair={pair} openLine={openLine}/>}
   <p>{fields.length>0||pair.some(r=>r.season===2025)?'FTN via nflverse. ':''}
    {shared.length&&pair.some(r=>r.season===2026)?'NFL Pro lineups. ':''}

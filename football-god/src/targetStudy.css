@@ -1,0 +1,100 @@
+.tgPage{max-width:1490px;margin:auto;padding:21px clamp(12px,2.3vw,40px) 34px;--ice:#7dd5ff;--fog:#b1bbc1}
+.tgPage :is(small,label,p,.tgCaption,.tgHeading span,.tgLine){color:var(--fog);font:500 11px/1.5 var(--mono)}
+.tgPage p,.tgCaption{margin:11px 0 0}
+.tgPage .tgChains p,.tgPage .tgPanels .tgCaption,.tgPage>p{font:12px/1.55 Inter,sans-serif}
+.tgTitle,.tgHeading,.tgCaption{display:flex;align-items:center;gap:12px;justify-content:space-between}
+.tgTitle h2{font-size:clamp(34px,3.8vw,52px)}
+.tgTitle small{color:var(--lime);letter-spacing:.11em}
+.tgPage .basic{min-height:36px;font-size:12px;padding:6px 12px}
+.tgTools{display:grid;grid-template-columns:1.16fr .88fr 1.8fr repeat(3,1fr) 1.22fr;gap:12px;margin:17px 0}
+.tgTools label{display:grid;min-width:0;gap:5px}
+.tgPage select{font:500 13px Inter,sans-serif;color:white;width:100%;min-height:36px;text-overflow:ellipsis}
+.tgStats{display:grid;grid-template-columns:repeat(6,1fr);background:linear-gradient(112deg,#202a1e,#15191d 26%);border-block:1px solid var(--line);padding:14px 0}
+.tgStats>div{display:flex;flex-direction:column;gap:4px;padding:0 clamp(12px,1.55vw,24px)}
+.tgStats>div+div{border-left:1px solid #394145}
+.tgStats strong{font:italic 800 clamp(30px,2.6vw,41px)/1 var(--display)}
+.tgStats>div:first-child strong{color:var(--lime)}
+.tgPanels{margin:16px 0 23px;display:grid;grid-template-columns:1.3fr 1fr;gap:16px}
+.tgPanels>section{min-width:0;border:1px solid var(--line);border-radius:6px;background:var(--panel);padding:16px 19px}
+.tgHeading h3{font-size:23px}
+.tgHeading i{display:inline-block;background:linear-gradient(90deg,#2c4a3e,#b4e84c);width:38px;height:7px;margin:0 6px}
+.tgGrid{display:grid;grid-template-columns:88px repeat(3,1fr);gap:3px;align-items:center;margin-top:8px}
+.tgGrid small,.tgYard{text-transform:uppercase;letter-spacing:.08em;text-align:center;padding:5px 0}
+.tgGrid small:first-child,.tgYard{text-align:left}
+.tgYard{font:11px var(--mono);letter-spacing:0;color:#e3e7e9}
+.tgGrid button{border-radius:2px;position:relative;display:grid;gap:0;min-height:56px;padding:6px;background:color-mix(in srgb,#bdff48 calc(90% * var(--density)),#162b26);outline-offset:-3px}
+.tgGrid button b{font:italic 800 24px/1 var(--display)}
+.tgGrid button span{font:600 11px Inter,sans-serif;opacity:.9}
+.tgGrid button:enabled{color:#0c150c;text-shadow:0 1px 5px #def6bd35;background:color-mix(in srgb,#bdff48 calc(31% + 63% * var(--density)),#234c45)}
+.tgGrid button:before,.tgGrid button:after{content:'';position:absolute;inset:6px auto 6px 5px;width:4px;background:repeating-linear-gradient(#20372e40 0 1px,transparent 1px 8px)}
+.tgGrid button:after{left:auto;right:5px}
+.tgGrid button:enabled:hover,.tgGrid button:focus-visible,.tgGrid button[aria-pressed=true]{color:#111b20;background:var(--ice);outline:2px solid #ecf8ff}
+.tgGrid:has([aria-pressed=true]) button[aria-pressed=false]:enabled{opacity:.68}
+.tgGrid>:nth-last-child(-n+4){border-top:2px solid #f7f8f6}
+.tgCaption{flex-wrap:wrap;gap:5px}
+.tgChains{display:flex;flex-direction:column;justify-content:space-between}
+.tgLine{display:grid;grid-template-columns:1fr 1.05fr 1.05fr;gap:12px;text-align:left;width:100%;padding:12px 8px}
+div.tgLine{padding-bottom:0}
+button.tgLine{border-top:1px solid #3a4045;border-left:2px solid transparent;min-height:76px}
+button.tgLine:hover,button.tgLine[aria-pressed=true]{background:#222a2e;border-left-color:var(--ice)}
+.tgLine strong{font:600 13px/1.5 Inter,sans-serif;color:white}
+.tgLine b{font:italic 700 26px var(--display);color:#eaf6ff;display:inline-block;margin-right:3px}
+.tgLine span{min-width:0}
+.tgLine em{margin-top:5px;display:block;background:#343e44}
+.tgLine i{display:block;height:5px;background:var(--ice)}
+.tgLine span:last-child i{background:var(--lime)}
+.tgLine span:last-child b{color:var(--lime)}
+.tgEvidence{justify-content:flex-start;flex-wrap:wrap;gap:9px}
+.tgEvidence h3 small{color:var(--lime)}
+.tgEvidence label{margin-left:auto;display:inline-flex;align-items:center;gap:8px;max-width:220px}
+.tgEvidence button:not(:last-child){color:var(--ice)}
+.tgPlays{margin:10px 0 20px}
+.tgPlay{display:grid;grid-template-columns:1.2fr 1.7fr 1.4fr .6fr .6fr 1.35fr .6fr;gap:10px;align-items:center;width:100%;text-align:left;padding:11px 12px;border-top:1px solid var(--line);font-size:13px;font-weight:600}
+div.tgPlay{background:var(--panel);font:11px var(--mono);color:var(--fog)}
+.tgPlay small{display:block;margin-top:4px}
+.tgPlay i{display:none}
+button.tgPlay:hover{background:#1b2227}
+.tgPlay>span:first-child,.tgPlay>span:nth-child(4),.tgPlay>span:nth-child(5){font:12px var(--mono)}
+button.tgPlay>span:last-child{display:flex;align-items:center;gap:6px;color:var(--lime);font:12px var(--mono)}
+@media(max-width:1100px){
+ .tgTools{grid-template-columns:repeat(4,minmax(0,1fr))}
+ .tgTools label:nth-child(3){grid-column:span 2}
+ .tgPanels{grid-template-columns:1.12fr 1fr;gap:10px}
+ .tgPanels>section{padding:14px 12px}
+ .tgLine{gap:7px;padding-inline:5px}
+ .tgGrid{grid-template-columns:77px repeat(3,1fr)}
+}
+@media(max-width:840px){
+ .tgPanels{grid-template-columns:100%}
+ .tgPage .tgStats{grid-template-columns:repeat(3,1fr);row-gap:15px}
+ .tgStats>div:nth-child(4){border:0}
+ .tgEvidence label{margin-left:0}
+ .tgPlay{grid-template-columns:1.2fr 1.3fr 1fr;gap:9px;padding:12px 0}
+ div.tgPlay{display:none}
+ .tgPlay i{display:inline;font:11px var(--mono);color:var(--fog)}
+ .tgPlay>span:last-child{grid-column:3;grid-row:1;justify-self:end}
+ .tgPlay>span:nth-child(3){grid-row:2;grid-column:1}
+ .tgPlay>span:nth-child(6){grid-row:2;grid-column:2}
+ .tgPlay>span:nth-child(4),.tgPlay>span:nth-child(5){grid-column:3;grid-row:2;align-self:start;justify-self:end}
+ .tgPlay>span:nth-child(5){align-self:end}
+}
+@media(max-width:580px){
+ .tgTitle small{font-size:10px;letter-spacing:.02em}
+ .tgTitle h2{font-size:30px}
+ .tgHeading h3{font-size:21px}
+ .tgHeading{flex-wrap:wrap;gap:7px}
+ .tgHeading i{width:24px;margin:0 2px}
+ .tgTools{grid-template-columns:1fr 1fr;gap:8px}
+ .tgStats>div{padding-inline:7px}
+ .tgStats small{font-size:10px}
+ .tgGrid{grid-template-columns:62px repeat(3,minmax(0,1fr))}
+ .tgGrid button:before,.tgGrid button:after{display:none}
+ .tgGrid small,.tgYard,.tgGrid button span{font-size:10px;letter-spacing:0}
+ .tgLine{gap:6px;padding-inline:3px}
+ .tgLine b{display:block;font-size:24px}
+ .tgLine strong{font-size:12px}
+ .tgEvidence h3{flex-basis:100%}
+ .tgPlay{grid-template-columns:1.35fr 1.35fr .77fr;gap:9px 5px}
+ button.tgPlay>span,.tgPlay small{overflow-wrap:anywhere}
+ .tgPlay>span:first-child,.tgPlay small,.tgPlay>span:nth-child(4),.tgPlay>span:nth-child(5){font-size:10px}
+}
