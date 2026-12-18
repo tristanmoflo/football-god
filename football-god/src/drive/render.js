@@ -6,6 +6,7 @@ import {lighting} from '../lighting'
 import {createAthlete} from '../athlete'
 import {calls} from './engine'
 import {movement,visualBall} from './motion.js'
+import {sidelines} from './sideline.js'
 import {broadcast} from './broadcast.js'
 const colors=[
   {primary:'#c51a37',secondary:'#fff5da',helmet:'#bda064',pants:'#e5bf74'},
@@ -83,6 +84,7 @@ export function gameView(el,initial){
   const contactMap=new T.CanvasTexture(contact)
   const contactMat=new T.MeshBasicMaterial({map:contactMap,transparent:true,depthWrite:false})
   const layer=new T.Group()
+  const placeCrew=sidelines(layer,colors,contactMat)
   const shadows=actors.map(()=>plane(1.64,1.34,contactMat,.015))
   const highlight=new T.Mesh(new T.RingGeometry(.62,.705,48),mat('#c6ff4b'))
   highlight.rotation.x=-Math.PI*.5
@@ -253,6 +255,7 @@ export function gameView(el,initial){
     lights.key.target.position.set(x,0,z)
     lights.key.position.set(x-21,35,z-16)
     turf.draw(cam,actors,s)
+    placeCrew(s,cam.position)
     renderer.render(scene,cam)
     lastView=view;lastTime=s.time
     const label=el.querySelector('[data-defender]')

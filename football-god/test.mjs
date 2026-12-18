@@ -131,6 +131,7 @@ import './test-strategy.mjs'
 import './test-pocket.mjs'
 import './test-book.mjs'
 import './test-audibles.mjs'
+import './test-sideline.mjs'
 import './test-rematch.mjs'
 
 import './test-motion.mjs'
