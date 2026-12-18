@@ -5,7 +5,7 @@ import {rows,games,lineup,club,seasonWeek,label,broadcastGaps,alignmentReviews,s
 import {countCoverage} from './coverage'
 import {disputedAlignment} from './alignment'
 import {Link} from './Library'
-import {timedSource,mediaTime} from './sources'
+import {timedSource,mediaTime,validSource} from './sources'
 import './Coverage.css'
 
 const totals=countCoverage(rows,lineup)
@@ -17,7 +17,7 @@ const sidelines=new Map()
 let viewCount=0
 for(const r of rows){
  const windows=sidelineWindows.get(r.event)?.filter(w=>
-   w.observation&&w.media_in&&w.media_out&&mediaTime(w.media_in)>=0&&mediaTime(w.media_out)>=mediaTime(w.media_in)&&/^https:\/\//.test(w.source))
+   w.observation&&w.media_in&&w.media_out&&mediaTime(w.media_in)>=0&&mediaTime(w.media_out)>=mediaTime(w.media_in)&&validSource(w.source))
  if(windows?.length){sidelines.set(r.event,windows);viewCount+=windows.length}
 }
 function SidelineViews({event}){

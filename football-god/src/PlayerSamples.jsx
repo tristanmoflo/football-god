@@ -41,7 +41,7 @@ export default function PlayerSamples({row,active,idx,jump,clear}){
   <div className="sampleMeasure" aria-live="polite">
    <b>{point?signed(point[2])+' yd from scrimmage · '+point[3]+' yd from offense’s left sideline':'No position recorded in this moment'}</b>
    <span>{clock!=null?signed(clock)+' s from snap · ':''}±4 yd / ±1 s</span>
-   {source?.startsWith('https://')&&<a href={source} target="_blank" rel="noreferrer">{angle} {stamp} ↗</a>}
+   {source&&<a href={source} target="_blank" rel="noreferrer">{angle} {stamp} ↗</a>}
   </div>
   <p>{note}</p>
  </section>

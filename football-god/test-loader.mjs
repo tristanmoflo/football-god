@@ -2,7 +2,19 @@ import assert from 'node:assert/strict'
 import {existsSync,readFileSync} from 'node:fs'
 import {zipSync,strToU8} from 'fflate'
 import {replaceStudy,pickArchive} from './src/loader.js'
+import {timedSource,validSource,clipLabel} from './src/sources.js'
 
+for(const bad of [false,null,undefined,123,{},[],Object.prototype.constructor,'https://','https://invalid host/',
+ 'https://name:password@example.org/','https:///example.org','http://example.org','mailto:test@example.org']){
+ assert.equal(validSource(bad),false)
+ assert.equal(timedSource(bad,'00:15'),undefined)
+}
+assert(validSource('https://www.example.org/page%20two#page=1'))
+
+assert.equal(clipLabel('https://www.nfl.com/videos/play'),'NFL clip')
+assert.equal(clipLabel('https://www.youtube.com/watch?v=abc'),'NFL highlights')
+assert.equal(clipLabel('https://example.org/?q=nfl.com/videos/'),'Team clip')
+assert.equal(clipLabel(5),'')
 function season(year){
  const play={season:year,event:'sample-'+year,game_id:year+'-game',k:'Run',
   film:'Partial',opp:'TEST',phase:'REG',clock:'12:00',w:'1',spot:'50',names:[],
@@ -51,6 +63,16 @@ try{
   fixture(s=>delete s.books),
   fixture(s=>delete s.history[2025].replays),
   fixture(s=>s.games=[]),
+  fixture(s=>s.rows[0].note={text:'note'}),
+  fixture(s=>s.history[2025].rows[0].sf_before={score:7}),
+  fixture(s=>s.rows[0].td='false'),
+  fixture(s=>s.rows[0].down=[3]),
+  fixture(s=>s.rows[0].view_sources={Broadcast:9}),
+  fixture(s=>s.rows[0].view_sources={Broadcast:'https://invalid host/'}),
+  fixture(s=>s.history[2025].rows[0].clip=5),
+  fixture(s=>s.rows[0].replay={}),
+  fixture(s=>s.rows[0].coach=['invalid']),
+  fixture(s=>s.books={game:'https://name@example.org/'}),
   fixture(s=>s.rows[0].season=2025),
   fixture(s=>delete s.history[2025].rows[0].names),
   fixture(s=>s.rows.push(s.rows[0])),

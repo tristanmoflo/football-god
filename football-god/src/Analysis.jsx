@@ -3,7 +3,7 @@ import {disputedAlignment} from './alignment.js'
 import {unitName} from './lineups'
 import React,{useState} from 'react'
 import {ArrowUpRight,Play,ChevronRight,ChevronDown,FileText,Download} from 'lucide-react'
-import {timedSource} from './sources'
+import {timedSource,clipLabel} from './sources'
 import {sidelineWindows,alignmentReviews,broadcastGaps,angles,byID,club,downText,download,gain,participation,lineup,result,rows,sourceFor,stops} from './data'
 import {Link,lookup,jump,listedPlayer} from './Library'
 import {Plot} from './Viewer'
@@ -115,6 +115,6 @@ export default function Analysis({openForecast,row:r,idx,go,openFile,openPlayer,
  </div>:<><Estimate row={r} open={openForecast}/><Compare r={r} go={go}/></>}
  </div>
  <div className="sources">{links.replay&&<Link className="watch" href={links.replay}><Play size={14} fill="currentColor"/> NFL+ replay</Link>}
- <div><Link href={links.book}>Gamebook {r.page?'p.'+r.page:''}</Link><Link href={links.clip}>{links.clip?.includes('nfl.com/videos/')?'NFL clip':links.clip?.includes('youtube.com/watch')?'NFL highlights':'Team clip'}</Link><button className="link" onClick={()=>data('Events')}>Record <ArrowUpRight size={13}/></button></div></div>
+ <div><Link href={links.book}>Gamebook {r.page?'p.'+r.page:''}</Link><Link href={links.clip}>{clipLabel(links.clip)}</Link><button className="link" onClick={()=>data('Events')}>Record <ArrowUpRight size={13}/></button></div></div>
  </aside>
 }

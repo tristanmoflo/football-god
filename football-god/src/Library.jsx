@@ -1,3 +1,4 @@
+import {validSource} from './sources.js'
 import {unitName} from './lineups'
 import React,{useState,useMemo} from 'react'
 import {ArrowUpRight,ChevronLeft,ChevronRight,Download,Files,Search,Users,ChevronDown,BookOpen} from 'lucide-react'
@@ -6,11 +7,16 @@ const qty=n=>n.toLocaleString('en-US')
 const searchBar=(s,set,what)=><label className="searchField"><Search size={15}/><input placeholder={what} value={s} onChange={e=>set(e.target.value)}/></label>
 export const jump=(id,go)=><button className="jump" onClick={()=>go(id)} key={id}>{id} <ArrowUpRight size={13}/></button>
 export function Link({href,children,className}){
- if(!/^https:\/\//.test(href||''))return null
+ if(!validSource(href))return null
  return <a target="_blank" rel="noreferrer" className={className} href={href}>{children}<ArrowUpRight size={14}/></a>
 }
 function Rich({text,go}){
- return text.split(/(https:\/\/[^\s;)]+|(?:W\d\d|2025-(?:REG|POST)-\d\d)-\d\d\dA?)/g).map((part,i)=>byID.has(part)?<React.Fragment key={i}>{jump(part,go)}</React.Fragment>:part.startsWith('https://')?<Link key={i} href={part}>{part.split('/')[2]}</Link>:part)
+ return text.split(/(https:\/\/[^\s;)]+|(?:W\d\d|2025-(?:REG|POST)-\d\d)-\d\d\dA?)/g).map((part,i)=>byID.has(part)?<React.Fragment key={i}>{jump(part,go)}</React.Fragment>:validSource(part)?<Link key={i} href={part}>{new URL(part).hostname}</Link>:part)
+}
+function SourceCell({text}){
+ return text.split(' | ').map((part,i)=><React.Fragment key={i}>
+  {i>0&&' · '}{validSource(part)?<Link href={part}>{new URL(part).hostname}</Link>:part}
+ </React.Fragment>)
 }
 function Sheet({file,go,initial}){
  const [q,search]=useState(initial||''),[pg,page]=useState(0)
@@ -29,7 +35,7 @@ function Sheet({file,go,initial}){
  <button className="basic" title="More rows" disabled={(pg+1)*size>=total} onClick={()=>page(pg+1)}><ChevronRight size={15}/></button></>}</div>
  {file==='Formation-Cross-Season.csv'&&<p className="fine" style={{padding:'0 14px 10px'}}>This source table retains raw FTN alignment labels. Insights and pre-snap forecasts omit alignment when the play log and FTN disagree. Check Alignment-conflicts for the individual events.</p>}
  <div className="sheet" key={pg+'-'+q}>{csv?<table><thead><tr>{cols.map(c=><th key={c}>{c.replaceAll('_',' ')}</th>)}</tr></thead>
- <tbody>{filtered.slice(pg*size,pg*size+size).map((r,i)=><tr key={i}>{cols.map(c=><td key={c}>{byID.has(r[c])?jump(r[c],go):r[c]?.startsWith('https://')?<Link href={r[c]}>{r[c].split('/')[2]}</Link>:r[c]||'—'}</td>)}</tr>)}</tbody></table>:file.endsWith('.json')?<pre>{filtered.join('\n').slice(0,25000)}{data.length>25000?'\n\nPreview limited to 25,000 characters. Save the file for complete JSON.':''}</pre>:<article className="doc">{filtered.map((l,i)=>l.startsWith('#')?<h3 key={i}>{l.replace(/^#+ /,'')}</h3>:<p key={i}><Rich text={l} go={go}/></p>)}</article>}
+ <tbody>{filtered.slice(pg*size,pg*size+size).map((r,i)=><tr key={i}>{cols.map(c=><td key={c}>{byID.has(r[c])?jump(r[c],go):/^https:\/\//i.test(r[c])?<SourceCell text={r[c]}/>:r[c]||'—'}</td>)}</tr>)}</tbody></table>:file.endsWith('.json')?<pre>{filtered.join('\n').slice(0,25000)}{data.length>25000?'\n\nPreview limited to 25,000 characters. Save the file for complete JSON.':''}</pre>:<article className="doc">{filtered.map((l,i)=>l.startsWith('#')?<h3 key={i}>{l.replace(/^#+ /,'')}</h3>:<p key={i}><Rich text={l} go={go}/></p>)}</article>}
  {!filtered.length&&<p className="empty">No matches in this file.</p>}</div>
  </section>
 }

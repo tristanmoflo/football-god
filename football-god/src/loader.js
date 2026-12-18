@@ -1,4 +1,5 @@
 import {unzipSync,strFromU8} from 'fflate'
+import {validSource} from './sources.js'
 function local(op,arg){
  return new Promise((resolve,reject)=>{
   const request=indexedDB.open('football-god',1)
@@ -44,8 +45,19 @@ export async function forgetStudy(){
  try{await local('delete');location.reload()}catch{alert('Browser storage is unavailable.')}
 }
 const strings=value=>Array.isArray(value)&&value.every(v=>typeof v==='string')
-const sources=value=>value&&typeof value==='object'&&!Array.isArray(value)&&Object.values(value).every(v=>typeof v==='string')
+const optionalSource=value=>value==null||value===''||validSource(value)
+const sources=value=>value&&typeof value==='object'&&!Array.isArray(value)&&Object.values(value).every(v=>typeof v==='string'&&optionalSource(v))
 const list=(value,test)=>value===undefined||Array.isArray(value)&&value.every(test)
+// Check fields rendered directly as text or numbers before committing a
+// replacement. Preserve unknown metadata for newer versions of the study.
+const labels=['chart','t','sourceLine','pid','scoring_team','kick','dir','exception','scorer','note','review','identity','angle_note','flag','goal']
+const numeric=['q','d','page','sf_before','opp_before','sf_after','opp_after','points','y','sequence']
+function scalars(r){
+ return labels.every(k=>r[k]==null||typeof r[k]==='string')&&
+  numeric.every(k=>r[k]==null||Number.isFinite(r[k]))&&
+  ['down','dist','id'].every(k=>r[k]==null||typeof r[k]==='string'||Number.isFinite(r[k]))&&
+  ['gun','td','nh','converted','sideline_review','exclude'].every(k=>r[k]==null||typeof r[k]==='boolean')
+}
 function frameValid(frame){
  return Array.isArray(frame)&&frame.length===4&&strings(frame.slice(0,3))&&
   Array.isArray(frame[3])&&frame[3].every(p=>Array.isArray(p)&&p.length===4&&
@@ -60,7 +72,8 @@ function checkSeason(s,year,events){
  for(const r of s.rows){
   if(r?.season!==year||!r.event||!r.game_id||events.has(r.event)||
     !strings([r.event,r.game_id,r.k,r.film,r.opp,r.phase,r.clock,r.w,r.spot])||!strings(r.names)||
-    (r.chart!=null&&typeof r.chart!=='string')||
+    !scalars(r)||
+    (r.view_sources!=null&&!sources(r.view_sources))||![r.replay,r.clip,r.coach].every(optionalSource)||
     !list(r.frames,frameValid)||!list(r.views,strings)||!list(r.mentions,m=>strings(m)&&m.length>=4)||!list(r.segments,strings)||
     !list(r.observations,o=>Array.isArray(o)&&Number.isFinite(o[1])&&strings([o[0],o[2],o[3]]))||
     !list(r.frame_times,Number.isFinite))throw Error('Invalid event in '+year)

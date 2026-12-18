@@ -1,6 +1,6 @@
 import React,{useState,useEffect,useRef} from 'react'
 import {Play,Pause,SkipBack,SkipForward,Maximize,Minimize,RotateCcw,Layers,ScanLine,Camera,Eye,Focus,Moon,Sun,Check} from 'lucide-react'
-import {timedSource} from './sources'
+import {timedSource,validSource} from './sources'
 import {setup} from './scene'
 import PlayerSamples from './PlayerSamples'
 import {startAt,club,downText,label,num,gain,participation} from './data'
@@ -105,7 +105,7 @@ export default function Viewer({row:r,idx,setIdx,selected,setSelected}){
  {overlapNote(frame)&&<p className="warn">{overlapNote(frame)}</p>}
  {active&&!practice&&frames.length>0&&<PlayerSamples row={r} active={active} idx={idx} jump={pick} clear={()=>setSelected('')}/>}
  {active&&(practice||!frames.length)&&<button className="selection" onClick={()=>setSelected('')}><Focus size={18}/><span><strong>{active[2]}</strong> · {active[3]}</span> ×</button>}
- {notes.map(([cam,a,b,txt],i)=><div key={i} className="obs"><b>{i+1}</b><p><strong>{r.view_sources?.[cam]?.startsWith('https://')?<a href={timedSource(r.view_sources[cam],a)} target="_blank" rel="noreferrer">{cam} ↗</a>:cam} <small>{a}–{b}</small></strong> {txt}</p></div>)}
+ {notes.map(([cam,a,b,txt],i)=><div key={i} className="obs"><b>{i+1}</b><p><strong>{validSource(r.view_sources?.[cam])?<a href={timedSource(r.view_sources[cam],a)} target="_blank" rel="noreferrer">{cam} ↗</a>:cam} <small>{a}–{b}</small></strong> {txt}</p></div>)}
  {!practice&&!notes.length&&<p>{description}</p>}
  {r.note&&<div className="note"><strong>{r.coach?'Record & reported account':'Event record'}</strong> {r.note}</div>}
  {r.segments?.map(([i,what,team,who,from,to,detail])=><p key={i} className="segment"><b>{i} · {what}</b> {team} {who} &nbsp; {from} {to?'→ '+to:''} {detail}</p>)}
