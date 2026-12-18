@@ -25,7 +25,8 @@ export function armSolver(shoulder,forearm,palm,side){
    // For a throw the elbow drives up and leads the wrist. For a carry
    // it stays down and behind the ball to protect it at contact.
    // Bend around the carrier's hips, keeping elbows ahead of the pads.
-   if(g.wrap)pole.set(1,-.28,side*.6)
+   if(g.post)pole.set(-.25,-1,side*.54)
+   else if(g.wrap)pole.set(1,-.28,side*.6)
    else pole.set(-.37+.65*high-.56*carry,-1+.96*high,side*(.63+.59*high))
    pole.addScaledVector(end,-pole.dot(end))
    if(pole.lengthSq()<1e-8)pole.set(1,0,0).projectOnPlane(end)

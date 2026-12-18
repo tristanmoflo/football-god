@@ -1,5 +1,6 @@
 // Display poses are functions of one immutable simulation frame, so seeking,
 // pausing and replaying at a different speed give the same joint locations.
+import {linePose} from './battle.js'
 import {focus} from './vision.js'
 import {dropTime} from './kick.js'
 const {hypot,cos,sin,abs}=Math
@@ -52,7 +53,7 @@ export function movement(s,p,ball){
  // A sideline or goal-line whistle ends the run without a tackle pose.
  const carrying=s.carrier===i&&(s.phase==='carry'||runner||(s.phase==='dead'&&s.catchTime!=null))
  const passing=!s.kick&&!carrying&&i===0&&s.carrier===0
- const blocking=!wrap&&i>=6&&i<15&&pace<4.2&&t<3.12
+ const blocking=!!s.kick&&!wrap&&i>=6&&i<15&&pace<4.2&&t<3.12
  const state={t,pace,ready,stepper:p,gaze:focus(s,p,ball),stride:p.stride,wrap,passing,carrying,blocking,
    collapse:(wrap||runner)?s.collapse||0:0,lean:s.contact?.side||1,
    strike:s.kick&&i===0?t-s.kick.start:undefined,holder:s.kick&&s.kick.kind!=='Punt'&&i===5}
@@ -89,6 +90,7 @@ export function movement(s,p,ball){
    }
    return state
  }
+ if(!wrap&&!runner&&i>=6)linePose(s,p,state)
  if(carrying&&s.skill&&s.phase==='carry'){
    const u=clip((s.time-s.skill.from)/s.skill.duration)
    const drive=sin(Math.PI*u)

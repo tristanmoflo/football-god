@@ -60,14 +60,21 @@ export function makeRig(group,pivot,root,torso,helmet,legs,arms,hip,section,clot
     const kick=state.strike
     const stretch=kick==null?0:clamp((kick+.09)/.17,0,1)*clamp((.55-kick)/.27,0,1)
     const {push=0,plant:cut=0}=state
-    const hipHeight=state.holder?.56:mix(blocking?.77:.95-.053*set+(.035+.026*bob)*speed,wrap?.58:.519,collapse)-push*.062
+    const post=state.post
+    const brace=post?.weight||0
+    const drift=.95-.053*set+(.035+.026*bob)*speed
+    const hipHeight=post?mix(drift,post.height,brace):state.holder?.56:mix(blocking?.77:drift,wrap?.58:.519,collapse)-push*.062
     const height=state.strikeTarget?mix(hipHeight,.98,smooth(kick,-.29,-.10)*(1-smooth(kick,.21,.56))):hipHeight
     pivot.position.y=pelvis.position.y=height
     pivot.rotation.z=blocking?-.72:passing?-.07:ready?-.35:-.13-speed*.12+.013*sin(t*4)
     pivot.rotation.y=(state.turn||0)-.15*speed*sin(stride)+.42*(state.windup||0)-.4*(state.follow||0)*(1-(state.follow||0))*4
+    if(post){
+      pivot.rotation.z=mix(-.13-speed*.12,-post.lean,brace)
+      pivot.rotation.y+=.15*speed*sin(stride)*brace
+    }
     if(state.snap)pivot.rotation.z=mix(pivot.rotation.z,-1.27,state.snap)
     pivot.rotation.z=mix(pivot.rotation.z,wrap?-1.03:-.88,collapse)
-    pivot.rotation.x=collapse*lean*(wrap?.22:-.33)+.34*cut
+    pivot.rotation.x=(post?.roll||0)+collapse*lean*(wrap?.22:-.33)+.34*cut
     pivot.rotation.z-=.19*push
     pivot.rotation.y-=.26*cut
     if(state.holder)pivot.rotation.z=-.42-.67*state.placing
@@ -94,7 +101,10 @@ export function makeRig(group,pivot,root,torso,helmet,legs,arms,hip,section,clot
       }
       let arm=-side*.86*sin(stride+.3)*speed+.12
       let bend=.21+.38*speed
-      if(blocking){arm=1.5;bend=-.18}
+      if(post){
+        arm=mix(arm,.48,brace)
+        bend=mix(bend,1.04,brace)
+      }else if(blocking){arm=1.5;bend=-.18}
       if(ready){arm=blocking?.62:.1;bend=blocking?.18:-.36}
       if(passing){arm=.49;bend=.7}
       if(state.holder){arm=.88;bend=-.37}
@@ -108,12 +118,13 @@ export function makeRig(group,pivot,root,torso,helmet,legs,arms,hip,section,clot
       bend=mix(bend,wrap?.42:i===1?1.24:.5,collapse)
       shoulder.rotation.set(side*mix(-.12-.12*speed-.89*stretch,.3,reach),0,mix(arm,1.39,reach))
       forearm.rotation.set(0,side*(passing?.7:carrying?.38:.12),mix(bend,-.79,reach))
+      if(post?.hand)solve(pivot,group.scale,post.hand)
       if(state.grip)solve(pivot,group.scale,state.grip)
       // Present open palms through the approach, close on a catch or
       // wrap and reopen the throwing hand during follow-through.
       const gather=state.gather||0
       const spread=wrap?.82*(1-(state.grip?.right||0)):
-        blocking?.75:ready?.19:passing?.16:.13
+        post ? .13+.74*brace : blocking?.75:ready?.19:passing?.16:.13
       forearm.morphTargetInfluences[0]=clamp(Math.max(
         spread,reach*(1-gather),i?state.follow||0:0,state.snap||0
       ),0,1)
