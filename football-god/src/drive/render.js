@@ -6,6 +6,7 @@ import {lighting} from '../lighting'
 import {createAthlete} from '../athlete'
 import {calls} from './engine'
 import {movement,visualBall} from './motion.js'
+import {broadcast} from './broadcast.js'
 const colors=[
   {primary:'#c51a37',secondary:'#fff5da',helmet:'#bda064',pants:'#e5bf74'},
   {primary:'#f7f8ff',secondary:'#102842',helmet:'#192b4b',pants:'#162d53'}
@@ -106,8 +107,10 @@ export function gameView(el,initial){
     cam.updateProjectionMatrix()
     if(lastState)draw(...lastState,true)
   }
-  function draw(s,view,night,trace=false,reset=false){
-    lastState=[s,view,night,trace]
+  function draw(s,view,night,trace=false,frames=null,reset=false){
+    lastState=[s,view,night,trace,frames]
+    const directing=view==='Broadcast'&&frames?.length>0
+    if(directing)trace=false
     const ready=s.phase==='ready'
     if(!!(s.game&&s.defend)!==inverted){
       inverted=!inverted
@@ -121,9 +124,8 @@ export function gameView(el,initial){
       scene.add(paths);showing=s.paths
       reset=true
     }
-    paths.visible=ready&&!s.defend&&!s.kick
-    gain.visible=!s.kick
-    highlight.visible=!s.kick
+    paths.visible=ready&&!s.defend&&!s.kick&&!directing
+    los.visible=gain.visible=highlight.visible=!s.kick&&!directing
     los.position.x=s.spot;gain.position.x=s.spot+s.distance
     visualBall(s,ball.position)
     for(const p of s.players){
@@ -240,7 +242,9 @@ export function gameView(el,initial){
       target.set(Math.max(k.launch+4,s.ball.x+3),Math.max(1.6,s.ball.y+.7),s.ball.z)
     }
     if(eye.x< -9.4){eye.y+=-9.4-eye.x;eye.x=-9.4}
-    const jump=view==='Ball cam'||reset||lastView!==view||ready||s.time<lastTime||Math.abs(lastTime-s.time)>.16
+    const fov=directing?broadcast(frames,s,cam.aspect,eye,target):43
+    if(cam.fov!==fov){cam.fov=fov;cam.updateProjectionMatrix()}
+    const jump=directing||view==='Ball cam'||reset||lastView!==view||ready||s.time<lastTime||Math.abs(lastTime-s.time)>.16
     const alpha=jump?1:1-Math.exp(-(view==='Field level'?18:9)*Math.abs(lastTime-s.time))
     cam.position.lerp(eye,alpha);aim.lerp(target,alpha)
     cam.up.copy(up)
@@ -255,10 +259,10 @@ export function gameView(el,initial){
       temp.set(selected.x,2.38,selected.z).project(cam)
       label.style.left=clamp(w*(temp.x+1)/2,56,w-56)+'px'
       label.style.top=clamp(h*(1-temp.y)/2,69,h-49)+'px'
-      label.hidden=!s.defend||s.phase==='dead'
+      label.hidden=directing||!s.defend||s.phase==='dead'
     }
     const marks=[]
-    const showPins=!s.kick&&!s.defend&&!calls[s.concept].run&&['ready','snap','fake','read'].includes(s.phase)
+    const showPins=!directing&&!s.kick&&!s.defend&&!calls[s.concept].run&&['ready','snap','fake','read'].includes(s.phase)
     const radar=showPins&&el.querySelector('.driveRadar')
     const mapLeft=radar?w-radar.clientWidth-37:w,mapTop=radar?h-radar.clientHeight-21:h
     // Protect helmets and torsos in screen space, including foreshortened

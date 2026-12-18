@@ -84,11 +84,11 @@ export default function Drive({row,go,blocked,retry,report,match,startGame,saved
   pref.current={view,night,speed,blocked,trace,match}
   function draw(){
     const a=g.replay>=0?tape(g)[g.replay]:g.s
-    if(display.current)display.current.draw(a,pref.current.view,pref.current.night,g.replay>=0&&pref.current.trace)
+    if(display.current)display.current.draw(a,pref.current.view,pref.current.night,g.replay>=0&&pref.current.trace,g.replay>=0?tape(g):null)
     if(canvas.current)drawMap(canvas.current,a)
   }
   function load(config){
-    if(!g.beforeHit&&view==='Ball cam')setView('Wide')
+    if(!g.beforeHit&&(view==='Ball cam'||view==='Broadcast'))setView('Wide')
     if(g.beforeHit){setView(g.beforeHit.view);tempo(g.beforeHit.speed);g.beforeHit=null}
     g.s=startSnap(config,match);g.alt=null;g.choices=null;g.release=null;g.replay=-1;g.record=[];g.paused=false;g.remainder=0;g.queued=0
     keyboard.current.clear();controls.current={};draw();update()
@@ -157,11 +157,16 @@ export default function Drive({row,go,blocked,retry,report,match,startGame,saved
     update()
   }
   function replayAt(i,paused=true,alt=i<0?null:g.alt){
-    if(i<0&&!g.beforeHit&&view==='Ball cam')setView('Wide')
+    if(i<0&&!g.beforeHit&&(view==='Ball cam'||view==='Broadcast'))setView('Wide')
     if(i<0&&g.beforeHit){setView(g.beforeHit.view);tempo(g.beforeHit.speed);g.beforeHit=null}
     g.alt=alt
     if(i>=0&&!paused&&innerWidth<=950)mount.current?.scrollIntoView({block:'nearest'})
     g.replay=i;g.paused=paused;g.remainder=0;g.last=performance.now();draw();update()
+  }
+  function reviewBroadcast(){
+    g.beforeHit??={view,speed}
+    setView('Broadcast');tempo(.5)
+    replayAt(0,false,null)
   }
   function reviewFlight(){
     g.beforeHit??={view,speed}
@@ -280,7 +285,7 @@ export default function Drive({row,go,blocked,retry,report,match,startGame,saved
       <span className="driveMode">Simulation · 11 on 11</span></>}
       <div className="driveOptions">
         <Camera size={16}/>
-        <select aria-label="Game camera" value={view} onChange={e=>setView(e.target.value)}>{review&&<option>Ball cam</option>}{views.map(v=><option key={v}>{v}</option>)}</select>
+        <select aria-label="Game camera" value={view} onChange={e=>setView(e.target.value)}>{review&&<><option>Ball cam</option><option>Broadcast</option></>}{views.map(v=><option key={v}>{v}</option>)}</select>
         <select aria-label="Simulation speed" value={speed} onChange={e=>tempo(+e.target.value)}>{[.15,.35,.5,.75,1,1.25].map(v=><option value={v} key={v}>{v}×</option>)}</select>
         {!fallback&&<button className="basic" title="Field map (M)" aria-label="Field map" aria-pressed={radar} onClick={()=>showMap(v=>!v)}><Map size={16}/></button>}
         <button className="basic" title={audible?'Mute stadium':'Enable stadium sound'} aria-label="Stadium sound" aria-pressed={audible} onClick={toggleSound}>{audible?<Volume2 size={16}/>:<VolumeX size={16}/>}</button>
@@ -293,7 +298,7 @@ export default function Drive({row,go,blocked,retry,report,match,startGame,saved
           if(e.target.closest('button')||!live||g.paused)return
           e.currentTarget.setPointerCapture(e.pointerId);lastKey.current={x:e.clientX,y:e.clientY}
         }} onPointerMove={steer} onLostPointerCapture={()=>{controls.current={}}}>
-          {radar&&!fallback&&(!dead||review)&&<Radar state={shown} frames={tape(g)} end={review?g.replay:g.record.length-1}/>}
+          {radar&&!fallback&&view!=='Broadcast'&&(!dead||review)&&<Radar state={shown} frames={tape(g)} end={review?g.replay:g.record.length-1}/>}
           {fallback&&<canvas width="1140" height="620" ref={canvas}/>}
           <div className="driveHud"><span>{match?.m.tryPlay?'Try':line(s)}</span><b>{field(s.spot)}</b><span>{shown.kick?.kind||(shown.defend?shown.shell:action.name)}</span>
             <em><Timer size={14}/>{shown.time.toFixed(2)}s</em>
@@ -306,6 +311,7 @@ export default function Drive({row,go,blocked,retry,report,match,startGame,saved
             <h2>{match?.m.tryPlay&&!s.kick?(finished.touch?'Two points':'Try failed'):finished.title}</h2><strong>{s.kick?(s.kick.kind==='Punt'?Math.round(s.kick.net)+' net yards':Math.round(117-s.spot)+' yd attempt'):finished.turnover?(s.defend?'Takeaway':'Possession lost'):yardage(finished.gain)}{!match?.m.tryPlay&&finished.first&&!finished.over?' · First down':''}</strong>
             <div className="driveReplays">
               <button onClick={()=>replayAt(0,false,null)}><Play size={14} fill="currentColor"/>Replay</button>
+              {!fallback&&<button className="broadcast" onClick={reviewBroadcast}>Broadcast</button>}
               {s.throw&&!fallback&&<button onClick={reviewFlight}><Camera size={15}/>Flight</button>}
               {s.contact&&!fallback&&<button onClick={reviewHit}><Camera size={15}/>Tackle</button>}
             </div>
@@ -315,7 +321,7 @@ export default function Drive({row,go,blocked,retry,report,match,startGame,saved
         <div className="driveControls">
           {review?<><button aria-label="Play or pause replay" onClick={()=>g.replay===tape(g).length-1?replayAt(0,false):pause()}>{g.paused?<Play size={18}/>:<Pause size={18}/>}</button>
             <input aria-label="Replay time" type="range" min="0" max={tape(g).length-1} value={g.replay} onChange={e=>replayAt(+e.target.value)}/>
-            {shown.throw&&!fallback&&<button className="basic trace" aria-pressed={trace} onClick={()=>setTrace(v=>!v)}>Path</button>}
+            {shown.throw&&!fallback&&view!=='Broadcast'&&<button className="basic trace" aria-pressed={trace} onClick={()=>setTrace(v=>!v)}>Path</button>}
             <button className="basic" onClick={()=>replayAt(-1,false)}>End replay</button></>:<>
             {ready?<button ref={snapButton} className="driveSnap" onClick={hike}><Play size={16} fill="currentColor"/>{s.kick?s.defend?'Start kick':s.kick.kind==='Punt'?'Punt ball':'Kick ball':'Snap ball'} <kbd>Space</kbd></button>
               :dead?<button className="driveSnap" onClick={advance}>{match?(match.after?.over?'Final score':match.after?.tryPlay?'Play try':match.after?.awayBall!==match.m.awayBall?'Switch sides':'Next play'):finished.over?'New drive':'Next down'}<ArrowRight size={16}/></button>

@@ -14,7 +14,7 @@ export function armSolver(shoulder,forearm,palm,side){
    const high=g.overhand,carry=g.tuck
    end.set((g.x-.03+.08*carry-.055*high)/scale.x,
      (g.y-.012-.025*high-.035*carry)/scale.y,
-     (g.z+side*(.097-.028*carry-.061*high))/scale.z)
+     (g.z+side*(g.wrap?.24:.097-.028*carry-.061*high))/scale.z)
    end.sub(pivot.position).applyQuaternion(inv.copy(pivot.quaternion).invert()).sub(shoulder.position)
    const d=Math.min(a+b-.0001,Math.max(Math.abs(a-b)+.02,end.length()))
    if(end.lengthSq()<1e-8)end.set(1,0,0)

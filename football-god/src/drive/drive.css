@@ -121,3 +121,8 @@
  .driveField{min-height:165px}
  .driveControls{min-height:54px;padding-block:5px}
 }
+.driveReplays .broadcast{color:var(--lime)}
+@media(max-width:500px){
+ .driveReplays:has(button:nth-child(4)){display:grid;grid-template-columns:repeat(2,1fr);gap:0 10px}
+ .driveReplays button{margin-top:7px;padding-top:5px}
+}

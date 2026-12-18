@@ -18,11 +18,28 @@ export function visualBall(s,out){
    out.y=mix(mix(1.42,1.935,u),1.9,v)+.085*sin(v*Math.PI)
    out.z=qb.z+mix(mix(.12,.45,u),.28,v)
  }
- // Move the catch from the arrival point into the ball-side arm, retaining
- // the actual flight, contact location and official forward progress.
- if(s.throw&&s.catchTime!=null&&s.phase==='carry'){
-   const t=smooth((s.time-s.catchTime)/.145),b=s.throw.b
-   out.x=mix(b.x,x,t);out.y=mix(b.y,y,t);out.z=mix(b.z,z,t)
+ // The pass model targets the receiver's centre. Show a short reach in
+ // front of the pads as he receives a chest-level throw. Keep missed
+ // throws, interceptions and the official contact spot untouched.
+ if(s.throw&&!s.contact&&!s.verdict&&(s.phase==='flight'||s.phase==='carry')){
+   const p=s.players[s.target],{b,t,duration}=s.throw
+   const dt=s.time-(t+duration)
+   const early=Math.min(0,dt),late=Math.max(0,dt)
+   const gather=smooth((early+.115)/.115)*(1-smooth(late/.19))
+   if(gather>0){
+     const u=cos(p.heading),v=sin(p.heading)
+     const dx=b.x-p.x+p.vx*dt,dz=b.z-p.z+p.vz*dt
+     const amount=gather*(1-smooth((hypot(dx,dz)-.32)/.64))
+     const offsetX=.38*u+.17*v,offsetZ=-.38*v+.17*u
+     if(dt<0){
+       out.x+=amount*(offsetX-dx)
+       out.z+=amount*(offsetZ-dz)
+     }else{
+       out.x=mix(x,p.x+offsetX,amount)
+       out.z=mix(z,p.z+offsetZ,amount)
+       out.y=mix(y,b.y,gather)
+     }
+   }
  }
  return out
 }
@@ -37,6 +54,15 @@ export function movement(s,p,ball){
    collapse:(wrap||runner)?s.collapse||0:0,lean:s.contact?.side||1,
    strike:s.kick&&i===0?t-s.kick.start:undefined,holder:s.kick&&s.kick.kind!=='Punt'&&i===5}
  if(s.kick)return state
+ if(wrap){
+   const other=s.players[s.carrier],dx=other.x-p.x,dz=other.z-p.z
+   const blend=smooth((t-s.contact.from)/.17)
+   state.grip={left:blend,right:blend,
+     x:cos(p.heading)*dx-sin(p.heading)*dz-.16,
+     y:.9-.16*state.collapse,z:sin(p.heading)*dx+cos(p.heading)*dz,
+     wrap:true,overhand:0,tuck:0}
+   return state
+ }
  const dx=ball.x-p.x,dz=ball.z-p.z,dist=hypot(dx,dz)
  const right=sin(p.heading)*dx+cos(p.heading)*dz
  const forward=cos(p.heading)*dx-sin(p.heading)*dz
@@ -58,7 +84,7 @@ export function movement(s,p,ball){
  state.snap=snap
  state.follow=follow
  state.receiving=Math.max(arrival,playBall)
- state.turn=state.receiving*Math.max(-1.04,Math.min(1.04,Math.atan2(-right,forward)))
+ state.turn=state.receiving*Math.max(-1.04,Math.min(1.04,Math.atan2(-right,Math.max(.24,forward))))
  if(grip>0){
    const f=1-follow
    state.grip={left,right:grip,

@@ -20,7 +20,7 @@ function check(s,i){
  const grip=wrists[1].localToWorld(palm.clone())
  assert(Number.isFinite(grip.length()))
  const distance=grip.distanceTo(ball)
- if(m.grip?.right===1){
+ if(m.grip?.right===1&&!m.grip.wrap){
   const key=s.phase+i
   scores[key]=Math.max(scores[key]||0,distance)
  }
@@ -45,7 +45,40 @@ for(const {frame,grip} of records.reverse()){
  const error=check(frame,0).distanceTo(grip)
  assert(error<1e-6,'seek pose changed by '+error)
 }
-console.log('Maximum palm separation',scores)
+console.log('Verified invariant hand poses on',records.length,'sampled frames')
 for(const k of ['windup0','read0','carry5','carry3','contact5','contact3']){
  assert(scores[k]>.05&&scores[k]<.135,k+' lost grip')
 }
+
+import {broadcast} from './src/drive/broadcast.js'
+import {prepareKick} from './src/drive/kick.js'
+import {calls} from './src/drive/engine.js'
+import {shells} from './src/drive/defense.js'
+let lenses=0
+function cameraCheck(s){
+ const frames=[capture(s)]
+ snap(s)
+ while(!s.verdict){
+  tick(s)
+  if(s.step%4===0||s.verdict)frames.push(capture(s))
+ }
+ const eye=new Vector3(),target=new Vector3()
+ for(const aspect of [.72,1.8,2.4]){
+  const shot=f=>{
+   const fov=broadcast(frames,f,aspect,eye,target)
+   assert(fov>=20&&fov<45)
+   assert(eye.y>0&&eye.x>=-9&&eye.x<=109&&Math.abs(eye.z)<=31)
+   assert(eye.distanceTo(target)>2.5)
+   return [fov,...eye.toArray(),...target.toArray()]
+  }
+  const snapshots=frames.map(shot)
+  for(let i=frames.length-1;i>=0;i--)assert.deepEqual(shot(frames[i]),snapshots[i])
+  lenses+=frames.length
+ }
+}
+for(const concept of calls.keys())for(const scheme of shells.keys()){
+ const spot=[1,30,99][(concept+scheme)%3]
+ cameraCheck(makeSnap({defend:true,game:true,concept,scheme,spot,seed:concept*13+scheme}))
+}
+for(const k of ['FG','PAT','Punt'])cameraCheck(prepareKick(makeSnap({spot:k==='Punt'?3:65,game:true}),k))
+console.log('Verified camera placement and reverse seeks across',lenses,'replay frames')
