@@ -152,7 +152,8 @@ export function MatchOptions({match,s,choose}){
    {p&&!opted&&!tip&&<details className="scoutDetail">
      <summary>5+ rushers · {Math.round(100*(p.five+p.six)/p.n)}% in study</summary>
      <small>{p.scope}. Opponents sent five on {p.five} plays and six or more on {p.six} of {p.n} SF dropbacks with at least four rushers across {p.games} games.</small>
-     <small>Harbor draws its rush size from these rates. Six or more maps to a six-man blitz. Coverage rotates separately. Recent play calls can change the mix.</small>
+     <small>Harbor has a <b>{Math.round(100*config.rushRate)}% chance</b> of sending five or more now. Six or more maps to a six-man blitz. Coverage rotates separately.</small>
+     {config.read&&<small>Simulation rule · Each extra pass over runs in the last {config.read.total} plays adds two percentage points to the five-man chance. Each extra run takes two away.</small>}
    </details>}
    {tip&&<div className="scouting" role="status"><strong>{tip.heading}</strong><small>{tip.detail}</small></div>}
    {!tip&&!s.defend&&config.read&&!opted&&<small>Harbor has seen {config.read.attempts} pass calls in your last {config.read.total} plays. Its coverage can adjust.</small>}

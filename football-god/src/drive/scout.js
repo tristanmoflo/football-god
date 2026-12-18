@@ -26,8 +26,16 @@ export function rushScout(list){
 
 // A six-or-more draw maps to the six-man blitz. Four-man calls rotate
 // independently of the charted outcome and of the user's pending choice.
-export function defensiveDraw(profile,draw,coverage){
+// In-game adjustment only. Each excess pass nudges the five-man rate up
+// by two percentage points, each excess run down. Keep the six-man share
+// intact. Balanced calls always reproduce the study distribution.
+export function adjustedRush(profile,attempts,total){
+ const base=(profile.five+profile.six)/profile.n
+ const shift=total<3?0:(2*attempts-total)*.02
+ return Math.max(profile.six/profile.n,Math.min(1,base+shift))
+}
+export function defensiveDraw(profile,draw,coverage,rate=adjustedRush(profile,0,0)){
  if(draw<profile.six/profile.n)return 5
- if(draw<(profile.five+profile.six)/profile.n)return 3
+ if(draw<rate)return 3
  return [0,1,2,4][Math.floor(coverage*4)]
 }

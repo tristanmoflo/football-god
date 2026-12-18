@@ -2,7 +2,8 @@ import assert from 'node:assert/strict'
 import {readFileSync,existsSync} from 'node:fs'
 import {unzipSync,strFromU8} from 'fflate'
 import Papa from 'papaparse'
-import {rushScout,defensiveDraw} from './src/drive/scout.js'
+import {newMatch,plan} from './src/drive/match.js'
+import {rushScout,defensiveDraw,adjustedRush} from './src/drive/scout.js'
 import {collectDropbacks,matchRush,pocketStats,gameSensitivity,dimensions} from './src/pocket.js'
 const sample=Array.from({length:40},(_,i)=>({r:{game_id:String(i%4),down:1,season:2025},side:'SF',band:'7–10',zone:'middle',rush:i<30?4:i<38?5:6}))
 const scout=rushScout([...sample,...sample.map(x=>({...x,side:'OPP'})),...sample.map(x=>({...x,rush:null}))])
@@ -79,4 +80,22 @@ if(existsSync(file)){
    console.log('First and 10 at own 30, rush sample',first)
  }
  console.log('Verified pressure tags, matched controls and outcome reconciliation across',group.length,'dropbacks')
+}
+
+const neutral=adjustedRush(opening,4,8)
+assert.equal(neutral,.25)
+assert.equal(adjustedRush(opening,2,2),neutral)
+assert.equal(adjustedRush(opening,3,8),neutral-.04)
+assert.equal(adjustedRush(opening,5,8),neutral+.04)
+assert.equal(adjustedRush({five:0,six:4,n:10},0,8),.4)
+assert.equal(adjustedRush({five:4,six:6,n:10},8,8),1)
+for(const attempts of [0,3,4,5,8]){
+ const records=Array.from({length:8},(_,i)=>({run:i>=attempts,call:i>=attempts?'Inside zone':'Verticals'}))
+ let blitz=0
+ for(let seed=0;seed<5000;seed++){
+   const cfg=plan({...newMatch(seed),records},null,scout)
+   assert.equal(cfg.rushRate,adjustedRush(opening,attempts,8))
+   blitz+=Number([3,5].includes(cfg.scheme))
+ }
+ assert(Math.abs(blitz/5000-adjustedRush(opening,attempts,8))<.025)
 }

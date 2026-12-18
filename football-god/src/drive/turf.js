@@ -169,8 +169,9 @@ function clippings(random){
 // each seek so a replay never borrows the next snap's down or line to gain.
 function sidelineMarkers(){
   const orange=0xff6113,ink=0x141b21,white=0xffefcf
-  const boxes=new T.InstancedMesh(new T.BoxGeometry(),new T.MeshLambertMaterial(),48)
-  const discs=new T.InstancedMesh(new T.CylinderGeometry(.5,.5,1,24).rotateX(Math.PI/2),new T.MeshLambertMaterial(),6)
+  // Match the visibility of the reflective yard signs under the lights.
+  const boxes=new T.InstancedMesh(new T.BoxGeometry(),new T.MeshBasicMaterial(),48)
+  const discs=new T.InstancedMesh(new T.CylinderGeometry(.5,.5,1,24).rotateX(Math.PI/2),new T.MeshBasicMaterial(),6)
   boxes.name='Down boxes and poles'
   discs.name='Line to gain targets'
   const node=new T.Object3D(),tint=new T.Color()
@@ -184,9 +185,9 @@ function sidelineMarkers(){
   // Seven-segment faces, built from the same instanced boxes as the poles.
   const digits=['','bc','abged','abgcd','fgbc']
   const segments={a:[0,.28],b:[.15,.14],c:[.15,-.14],d:[0,-.28],e:[-.15,-.14],f:[-.15,.14],g:[0,0]}
-  function post(x,z){
+  function post(x,z,h=2){
     part(boxes,ink,x,.055,z,.35,.11,.34)
-    part(boxes,orange,x,1,z,.12,1.9,.12)
+    part(boxes,orange,x,h/2,z,.12,h-.1,.12)
     for(let i=0;i<3;i++)part(boxes,ink,x,.46+i*.39,z,.126,.19,.126)
   }
   let lastSpot,lastDown,lastDistance
@@ -210,11 +211,11 @@ function sidelineMarkers(){
       }
       if(goal)continue
       // Stagger the staffs across the apron so they stay distinct on inches.
-      const gain=spot+distance,back=z+side*.66
-      post(gain,back)
-      part(discs,orange,gain,2,back,.84,.84,.16)
-      part(discs,ink,gain,2,back,.57,.57,.175)
-      part(discs,white,gain,2,back,.18,.18,.19)
+      const gain=spot+distance,back=z+side*.66,height=distance<1.3?3:2
+      post(gain,back,height)
+      part(discs,orange,gain,height,back,.84,.84,.16)
+      part(discs,ink,gain,height,back,.57,.57,.175)
+      part(discs,white,gain,height,back,.18,.18,.19)
     }
     for(const mesh of [boxes,discs])if(mesh.count){
       mesh.instanceMatrix.needsUpdate=mesh.instanceColor.needsUpdate=true

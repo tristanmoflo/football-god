@@ -1,5 +1,5 @@
 import {calls,names} from './engine.js'
-import {defensiveDraw} from './scout.js'
+import {adjustedRush,defensiveDraw} from './scout.js'
 import {selectConcept} from './playbook.js'
 import {possessions} from './series.js'
 import {shells} from './defense.js'
@@ -85,12 +85,15 @@ export function plan(m,model,scout){
   const repeated=user.filter(r=>r.call==='Verticals').length
   const draw=noise(seed+117)
   const profile=!defend&&!m.tryPlay&&scout?scout({down,distance,spot}):null
-  const baseShell=profile?defensiveDraw(profile,noise(seed+281),noise(seed+823)):
+  const rushRate=profile?adjustedRush(profile,attempts,user.length):null
+  const baseShell=profile?defensiveDraw(profile,noise(seed+281),noise(seed+823),rushRate):
     Math.floor(noise(seed+823)*(m.records.length?shells.length:4))
-  const scheme=defend?0:repeated>=3&&draw<.62?2:
-    attempts>=4&&draw<.42?3:user.length-attempts>=3&&draw<.6?1:baseShell
+  // Change coverage on a four-man rush without overriding the scout draw.
+  const scheme=defend?0:baseShell===3||baseShell===5?baseShell:
+    repeated>=3&&draw<.62?2:user.length-attempts>attempts&&user.length>=3&&draw<.6?1:
+    !profile&&attempts>user.length-attempts&&attempts>=3&&draw<.27?3:baseShell
   const concept=defend?selectConcept(noise(seed+97)<runRate,noise(seed+19)):0
-  return {down,distance,spot,seed,defend,scheme,concept,defender:19,kick,tryPlay:m.tryPlay,runRate,profile,
+  return {down,distance,spot,seed,defend,scheme,concept,defender:19,kick,tryPlay:m.tryPlay,runRate,profile,rushRate,
     read:user.length>=3?{attempts,total:user.length,deep:repeated}:null}
 }
 
