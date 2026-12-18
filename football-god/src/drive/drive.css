@@ -42,3 +42,13 @@
 .driveResult{padding:14px;min-width:215px}.driveSide h2{font-size:20px}.driveControls>span{flex:1;font-size:11px}}
 @media(max-width:529px){header nav{gap:3px;margin:0 -6px}header nav button{font-size:clamp(12px,3.55vw,16px);padding:0}.driveOptions{width:100%;justify-content:space-between}.driveOptions select{flex:1;max-width:none}.driveHeader h1{font-size:25px}.driveHud em svg{display:none}}
 @media(max-width:360px){.playCalls{grid-template-columns:repeat(2,1fr)}.playCalls svg{height:39px}.driveHud>*{padding-inline:5px}.driveControls button{padding-inline:3px}.driveTargets button{font-size:11px}.driveSnap{min-width:75px}.driveSnap svg{display:none}}
+.driveSide .driveDebrief{margin:0;padding:0;border:0}
+.driveAlternates{display:grid;gap:4px;margin-bottom:8px}
+.driveAlternates button{display:flex;align-items:center;text-align:left;gap:8px;padding:8px;border:1px solid #394550;border-radius:4px;background:#1a2229;color:#baccd9;font-size:12px;min-height:37px}
+.driveAlternates b{color:#f5f6f7;display:flex;align-items:center;gap:6px}
+.driveAlternates b small{font-size:10px;font-weight:400}
+.driveAlternates span{margin-left:auto;font:500 11px var(--mono)}
+.driveAlternates .won{color:var(--lime)}.driveAlternates .lost{color:#ff9482}
+.driveAlternates button:hover,.driveAlternates button[aria-pressed=true]{color:var(--lime);border-color:#b9fa4b;background:#242e1a}
+.driveDebrief .originalReplay{margin:10px 0 0}
+@media(max-width:670px){.driveAlternates button{min-height:44px}}

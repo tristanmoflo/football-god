@@ -55,3 +55,33 @@ for(const pace of [0,3,6,9])for(let n=0;n<16;n++){
   assert(b.min.y>-.025&&b.min.y<.22&&b.max.y>1.5&&b.max.y<2.35)
 }
 console.log('Drive checks passed',Array.from(samples))
+
+import {capture,compareThrows} from './src/drive/engine.js'
+assert.deepEqual(compareThrows(makeSnap()),[])
+const distinct=new Set()
+for(let seed=0;seed<8;seed++){
+  const live=makeSnap({seed,concept:seed%3,spot:seed>5?94:25})
+  snap(live)
+  while(live.time<1.36)tick(live,{z:-.2})
+  assert(throwTo(live,seed%5+1))
+  while(live.phase==='windup')tick(live)
+  const frame=capture(live)
+  const frozen=JSON.stringify(live)
+  const alt=compareThrows(frame)
+  assert.equal(alt.length,5)
+  assert.equal(JSON.stringify(live),frozen)
+  assert.equal(JSON.stringify(frame),frozen)
+  while(!live.verdict)tick(live)
+  assert.deepEqual(alt[live.target-1].verdict,live.verdict)
+  assert.deepEqual(alt[live.target-1].frames.at(-1),live)
+  for(const a of alt){
+    assert.equal(a.frames[0].time,frame.time)
+    assert.deepEqual(a.frames[0].players,frame.players)
+    assert.equal(a.frames[0].releaseInfo.atCatch,undefined)
+    assert.equal(a.frames.at(-1).verdict,a.verdict)
+    distinct.add(a.verdict.title)
+  }
+  assert.equal(JSON.stringify(frame),frozen)
+}
+assert(distinct.size>=3)
+console.log('Same-release comparison checks passed', Array.from(distinct))

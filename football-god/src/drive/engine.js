@@ -294,3 +294,29 @@ export function tick(s,control={}){
     if(carry&&s.time>17)return end(s,'Whistle',runner.x)
   }
 }
+
+// Routes and throw trajectories never change after construction. Copy all mutable
+// state, including catch metrics, so rewinding cannot leak a later result.
+export function capture(s){
+  const r=s.releaseInfo
+  return {...s,players:s.players.map(p=>({...p})),ball:{...s.ball},
+    releaseInfo:r&&{...r,windows:r.windows.map(w=>({...w}))}}
+}
+
+// Preserve the 120 Hz instant of release, even between two recorded frames.
+// Every target gets the same defensive positions and unsteered running policy.
+export function compareThrows(atRelease){
+  if(!atRelease?.throw||atRelease.phase!=='flight'||atRelease.time!==atRelease.throw.t)return []
+  return [1,2,3,4,5].map(i=>{
+    const alt=capture(atRelease)
+    alt.target=i
+    release(alt)
+    pass(alt)
+    const frames=[capture(alt)]
+    while(!alt.verdict){
+      tick(alt)
+      if((alt.step-atRelease.step)%4===0||alt.verdict)frames.push(capture(alt))
+    }
+    return {i,frames,verdict:alt.verdict,space:alt.releaseInfo.space,flight:alt.throw.duration}
+  })
+}
