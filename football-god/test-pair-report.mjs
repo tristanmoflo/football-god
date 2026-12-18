@@ -10,7 +10,7 @@ import {preview} from './src/preview.js'
 const archive=new URL('../SF-Codex/SF-Charting.zip',import.meta.url)
 const study=existsSync(archive)&&!process.env.VERCEL
 const server=await createServer({
- root:import.meta.dirname,configFile:false,server:{middlewareMode:true,hmr:false,watch:null},
+ root:import.meta.dirname,configFile:false,server:{middlewareMode:true,hmr:false,ws:false,watch:null},
  optimizeDeps:{noDiscovery:true},plugins:[{
   name:'pair-report-fixture',enforce:'pre',
   resolveId(id,from){

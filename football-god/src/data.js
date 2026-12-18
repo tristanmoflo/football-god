@@ -9,7 +9,7 @@ const saved=hosted?await pickArchive():Uint8Array.from(atob(zip),c=>c.charCodeAt
 export const demo=!saved
 export const bytes=saved||preview()
 const archive=unzipSync(bytes)
-export const files=Object.keys(archive).sort().concat(Object.keys(extras))
+export const files=Object.keys(archive).sort().concat(Object.keys(extras).filter(f=>!Object.hasOwn(archive,f)))
 export const readFile=name=>archive[name]?strFromU8(archive[name]):extras[name]||''
 export function readTable(name){return Papa.parse(readFile(name),{header:true,skipEmptyLines:true}).data}
 export function download(name,content,type='application/octet-stream'){

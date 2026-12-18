@@ -1,3 +1,4 @@
+import StudyNote from './StudyNote.jsx'
 import {rosterIdentity} from './sharedFilm'
 import {carries} from './Rushing.jsx'
 import {targets} from './TargetStudy.jsx'
@@ -16,15 +17,33 @@ export function Link({href,children,className}){
  if(!validSource(href))return null
  return <a target="_blank" rel="noreferrer" className={className} href={href}>{children}<ArrowUpRight size={14}/></a>
 }
-function Rich({text,go}){
- return text.split(/(https:\/\/[^\s;)]+|(?:W\d\d|2025-(?:REG|POST)-\d\d)-\d\d\dA?)/g).map((part,i)=>byID.has(part)?<React.Fragment key={i}>{jump(part,go)}</React.Fragment>:validSource(part)?<Link key={i} href={part}>{new URL(part).hostname}</Link>:part)
+// Route only exact archive names and study links. The original source
+// stays accessible when a link label also identifies an indexed play.
+const noteTokens=/(\[[^\]\n]+\]\([^\s()]+\)|https:\/\/[^\s;)]+|\b(?:W\d{2}|2025-(?:REG|POST)-\d{2})-\d{3}A?\b)/g
+function Rich({text,go,open}){
+ return text.split(noteTokens).map((part,i)=>{
+  if(byID.has(part))return <React.Fragment key={i}>{jump(part,go)}</React.Fragment>
+  const md=part.match(/^\[([^\]\n]+)\]\(([^\s()]+)\)$/)
+  const href=md?md[2]:part
+  if(md&&files.includes(href))return <button key={i} className="jump" onClick={()=>open(href)}>{md[1]} <BookOpen size={13}/></button>
+  if(!validSource(href))return part
+  const url=new URL(href)
+  const caption=md?md[1]:url.hostname
+  const local=url.origin==='https://football-god.vercel.app'&&url.pathname==='/'&&/^#(?:compare\/|rushing$)/.test(url.hash)
+  const withID=md&&caption.split(noteTokens).some(s=>byID.has(s))
+  const label=withID?'Source':caption
+  return <React.Fragment key={i}>
+   {withID&&<><Rich text={caption} go={go} open={open}/>{' '}</>}
+   {local?<a href={url.hash} target="_blank" rel="noreferrer">{label}<ArrowUpRight size={14}/></a>:<Link href={href}>{label}</Link>}
+  </React.Fragment>
+ })
 }
 function SourceCell({text}){
  return text.split(' | ').map((part,i)=><React.Fragment key={i}>
   {i>0&&' · '}{validSource(part)?<Link href={part}>{new URL(part).hostname}</Link>:part}
  </React.Fragment>)
 }
-function Sheet({file,go,initial,reveal}){
+function Sheet({file,go,initial,reveal,open,rememberQuery}){
  const pane=useRef(null)
  useEffect(()=>{
   if(!reveal||innerWidth>900)return
@@ -32,6 +51,15 @@ function Sheet({file,go,initial,reveal}){
   return ()=>cancelAnimationFrame(frame)
  },[file,reveal])
  const [q,search]=useState(initial||''),[pg,page]=useState(0)
+ function latest(){
+  const heading=Array.from(pane.current.querySelectorAll('.studyNote h4')).at(-1)
+  if(heading){heading.tabIndex=-1;heading.focus({preventScroll:true});heading.scrollIntoView({block:'start'})}
+ }
+ useEffect(()=>{
+  if(file!=='SF-Gameplan.md'||initial)return
+  const frame=requestAnimationFrame(latest)
+  return ()=>cancelAnimationFrame(frame)
+ },[file,initial])
  const csv=file.endsWith('.csv')
  const data=useMemo(()=>csv?readTable(file):readFile(file),[file])
  const filtered=useMemo(()=>!csv?data.split('\n').filter(l=>l.toLowerCase().includes(q.toLowerCase())):!q?data:data.filter(r=>Object.values(r).join(' ').toLowerCase().includes(q.toLowerCase())),[data,q])
@@ -40,29 +68,31 @@ function Sheet({file,go,initial,reveal}){
  const size=45
  return <section className="filePane" ref={pane}>
  <div className="libHead"><h2>{file}</h2><button className="basic" onClick={()=>download(file,readFile(file))}><Download size={15}/> Save file</button></div>
- <div className="fileControls">{searchBar(q,v=>{search(v);page(0)},csv?'Filter rows':'Find a line')}
+ <div className="fileControls">{searchBar(q,v=>{search(v);page(0);rememberQuery(file,v)},csv?'Filter rows':'Find a line')}
+ {!q&&file==='SF-Gameplan.md'&&<button className="basic" onClick={latest}>Latest review</button>}
  {csv&&<><span>{qty(total)} rows</span>
  <button className="basic" title="Earlier rows" disabled={!pg} onClick={()=>page(pg-1)}><ChevronLeft size={15}/></button>
  <span>{pg+1}/{Math.max(1,Math.ceil(total/size))}</span>
  <button className="basic" title="More rows" disabled={(pg+1)*size>=total} onClick={()=>page(pg+1)}><ChevronRight size={15}/></button></>}</div>
  {file==='Formation-Cross-Season.csv'&&<p className="fine" style={{padding:'0 14px 10px'}}>This source table retains raw FTN alignment labels. Insights and pre-snap forecasts omit alignment when the play log and FTN disagree. Check Alignment-conflicts for the individual events.</p>}
  <div className="sheet" key={pg+'-'+q}>{csv?<table><thead><tr>{cols.map(c=><th key={c}>{c.replaceAll('_',' ')}</th>)}</tr></thead>
- <tbody>{filtered.slice(pg*size,pg*size+size).map((r,i)=><tr key={i}>{cols.map(c=><td key={c}>{byID.has(r[c])?jump(r[c],go):/^https:\/\//i.test(r[c])?<SourceCell text={r[c]}/>:r[c]||'—'}</td>)}</tr>)}</tbody></table>:file.endsWith('.json')?<pre>{filtered.join('\n').slice(0,25000)}{data.length>25000?'\n\nPreview limited to 25,000 characters. Save the file for complete JSON.':''}</pre>:<article className="doc">{filtered.map((l,i)=>l.startsWith('#')?<h3 key={i}>{l.replace(/^#+ /,'')}</h3>:<p key={i}><Rich text={l} go={go}/></p>)}</article>}
+ <tbody>{filtered.slice(pg*size,pg*size+size).map((r,i)=><tr key={i}>{cols.map(c=><td key={c}>{byID.has(r[c])?jump(r[c],go):/^https:\/\//i.test(r[c])?<SourceCell text={r[c]}/>:r[c]||'—'}</td>)}</tr>)}</tbody></table>:file.endsWith('.json')?<pre>{filtered.join('\n').slice(0,25000)}{data.length>25000?'\n\nPreview limited to 25,000 characters. Save the file for complete JSON.':''}</pre>:<StudyNote lines={filtered} inline={text=><Rich text={text} go={go} open={open}/>}/>}
  {!filtered.length&&<p className="empty">No matches in this file.</p>}</div>
  </section>
 }
-export function Evidence({focus,go}){
- const [file,choose]=useState(files.includes(focus?.file)?focus.file:'READ-FIRST.md')
+export function Evidence({focus,go,openFile,rememberQuery}){
+ const file=files.includes(focus?.file)?focus.file:'READ-FIRST.md'
  const [s,search]=useState('')
- const list=files.filter(f=>f.toLowerCase().includes(s.toLowerCase()))
+ const pinned=['SF-Gameplan.md','Film-queue.md']
+ const list=[...pinned.filter(f=>files.includes(f)),...files.filter(f=>!pinned.includes(f))].filter(f=>f.toLowerCase().includes(s.toLowerCase()))
  const observed=rows.filter(r=>r.film==='Partial').length
  return <div className="library"><aside className="catalog"><div className="libHead"><h2>Evidence</h2><Files size={18}/></div>
  <p className="sub">{qty(rows.length)} events · {observed} partially viewed<br/>{files.length} files including project notes</p>
  <button className="basic wide" onClick={()=>download('SF-Charting.zip',bytes)}><Download size={14}/> Save chart archive</button>
  {searchBar(s,search,'Find a file')}
- <nav>{list.map(f=><button className={f===file?'current':''} key={f} onClick={()=>choose(f)}>{f}</button>)}</nav>
+ <nav>{list.map(f=><button className={f===file?'current':''} key={f} onClick={()=>openFile(f)}>{f}</button>)}</nav>
  <span className="fine">FTN Data via nflverse · <Link href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</Link></span></aside>
- <Sheet key={file} file={file} go={go} reveal={!!focus?.file||file!=='READ-FIRST.md'} initial={file===focus?.file?focus.query:''}/></div>
+ <Sheet key={file+'|'+(focus?.query||'')} file={file} go={go} rememberQuery={rememberQuery} open={f=>{search('');openFile(f)}} reveal={!!focus?.file||file!=='READ-FIRST.md'} initial={file===focus?.file?focus.query:''}/></div>
 }
 const directory=new Map()
 const rosters=['Gamebook-Rosters.csv','2025/Gamebook-Rosters.csv'].flatMap(f=>readTable(f))
