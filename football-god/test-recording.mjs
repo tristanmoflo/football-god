@@ -99,7 +99,7 @@ try{
  globalThis.localStorage.setItem=()=>{throw Error('Storage unavailable')}
  assert(!keepSnap(g,'Game'))
  assert(recordings().temporary)
- console.log('Reproduced',count,'recorded snaps across',ticks,'ticks,',defense,'defensive reps,',cuts,'cuts and six examples')
+ console.log('Reproduced',count,'recorded snaps across',ticks,'ticks,',defense,'defensive reps,',cuts,'cuts and',lessons.length,'examples')
 }finally{
  if(previous)Object.defineProperty(globalThis,'localStorage',previous)
  else delete globalThis.localStorage

@@ -54,6 +54,8 @@ export function movement(s,p,ball){
  const carrying=s.carrier===i&&(s.phase==='carry'||runner||(s.phase==='dead'&&s.catchTime!=null))
  const passing=!s.kick&&!carrying&&i===0&&s.carrier===0
  const blocking=!!s.kick&&!wrap&&i>=6&&i<15&&pace<4.2&&t<3.12
+ const helping=s.assist?.i===i
+ const join=helping?smooth((t-s.assist.from)/.225):0
  const state={t,pace,ready,stepper:p,gaze:focus(s,p,ball),stride:p.stride,wrap,passing,carrying,blocking,
    collapse:(wrap||runner)?s.collapse||0:0,lean:s.contact?.side||1,
    strike:s.kick&&i===0?t-s.kick.start:undefined,holder:s.kick&&s.kick.kind!=='Punt'&&i===5}
@@ -90,7 +92,17 @@ export function movement(s,p,ball){
    }
    return state
  }
- if(!wrap&&!runner&&i>=6)linePose(s,p,state)
+ if(!wrap&&!runner&&!helping&&i>=6)linePose(s,p,state)
+ if(helping){
+   // The assist comes from the free side, above the lead tackler's grip.
+   const other=s.players[s.carrier],dx=other.x-p.x,dz=other.z-p.z
+   const x=cos(p.heading)*dx-sin(p.heading)*dz,z=sin(p.heading)*dx+cos(p.heading)*dz
+   const weight=join*smooth((x-.12)/.49),low=s.collapse||0
+   state.post={weight,height:.79-low*.18,lean:.34+.42*low,roll:.13*s.assist.side,
+     hand:{left:weight,right:weight,x:x-.15,y:1.26-.41*low,z,halfSpan:.22,wrap:true,overhand:0,tuck:0}}
+   state.gaze={yaw:Math.atan2(-z,x)*.7,pitch:-.14}
+   return state
+ }
  if(carrying&&s.skill&&s.phase==='carry'){
    const u=clip((s.time-s.skill.from)/s.skill.duration)
    const drive=sin(Math.PI*u)

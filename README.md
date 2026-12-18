@@ -20,7 +20,7 @@ Use the folder button **Manage local study → Connect study** to open a compati
 | [Rematches](https://football-god.vercel.app/#rematches) | Compare two meetings, find repeated three-play sequences and test run predictions on later games. |
 | [Box count](https://football-god.vercel.app/#box) | Filter the run rate by box count and compare pre-snap forecasts on the same held-out plays. Inspect the error difference by game and export the underlying snaps. |
 | [Opponent scout](https://football-god.vercel.app/#scout) | Select an opponent, filter by game, score or down, inspect runs, throws and rush counts, then open a source play or launch a game. |
-| [Replay library](https://football-god.vercel.app/#decisions) | Compare a recent snap or open one of six examples, including [picking up the slot blitz](https://football-god.vercel.app/#decisions/protection). Choose Try it to take over from the snap. |
+| [Replay library](https://football-god.vercel.app/#decisions) | Compare a recent snap or open one of seven examples, including [picking up the slot blitz](https://football-god.vercel.app/#decisions/protection). Choose Try it to take over from the snap. |
 | [Practice report](https://football-god.vercel.app/#practice) | Review your own snaps by call, coverage and ball carrier move. Retry any saved snap. |
 | [Pass rush](https://football-god.vercel.app/#rush) | Filter dropbacks, expand matched plays and save the selected log as JSON. |
 
@@ -104,6 +104,12 @@ In Drive Lab, select the box and deep counts before an offensive snap. With your
 ## Test a rematch
 
 The **Run test** grades each later meeting using earlier games from the same season only. It reports a Brier score, the mean squared error of the predicted run probabilities. The baseline uses earlier games against other opponents. The alternative adds the earlier meetings with the same team. The test grades both on identical snaps. The on-screen method explains the smoothing and shows the counts, outcomes and predictions for each test game. Comparisons across seasons remain descriptive. A timeout can separate consecutive scrimmage plays in the sequence view.
+
+## Watch the finish
+
+Run a play in Drive and choose **Tackle** after a stop. The contact camera selects a sightline to the runner and tackler. Switch to Reverse or Overhead without changing time. Lime marks forward progress. A blue stripe stays at first contact when the ball advances. Use the timestamps to jump to the hit, a second defender, the best recorded spot or the whistle.
+
+Open [Beat the second tackler](https://football-god.vercel.app/#decisions/finish) to compare a cut with a burst on third and five. These are simulated athletes and outcomes. A second defender approaching from an open side can transfer momentum before the runner goes down. Earlier recordings retain their original two-player contact model.
 
 ## Read the target map
 

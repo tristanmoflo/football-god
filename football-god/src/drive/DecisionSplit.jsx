@@ -73,7 +73,11 @@ export function DecisionSplit({game,drill,night,match,display,close,head,lesson,
  }),[keys,items,g,lesson])
  const replay=useMemo(()=>dualTape(...tapes),[tapes])
  const {rows,duration,moments,separation}=replay
- const [at,seek]=useState(()=>turningPoint(replay))
+ const keyMoment=useMemo(()=>{
+  const assist=lesson?.id==='finish'&&moments.flat().find(v=>v.name==='Assist')
+  return assist?rowAt(rows,assist.step+Math.round(.17/TICK)):turningPoint(replay)
+ },[lesson,replay,moments,rows])
+ const [at,seek]=useState(keyMoment)
  const index=Math.min(at,rows.length-1)
  const {time,frames}=rows[index]
  const [camera,angle]=useState(lesson?.camera||'Follow'),[rate,speed]=useState(.5)
@@ -113,7 +117,7 @@ export function DecisionSplit({game,drill,night,match,display,close,head,lesson,
  useLayoutEffect(()=>{
   view.current?.show(frames,tapes,camera,night,match,stacked)
  },[frames,tapes,camera,size,stacked,night,match])
- useLayoutEffect(()=>{seek(turningPoint(replay))},[replay])
+ useLayoutEffect(()=>{seek(keyMoment)},[replay,keyMoment])
  const cursor=useRef(index)
  cursor.current=index
  useEffect(()=>{
@@ -160,7 +164,7 @@ export function DecisionSplit({game,drill,night,match,display,close,head,lesson,
     {frames.map((s,i)=><div className={'dsPane ds'+(i?'B':'A')} key={i}>
      {flat&&<Radar state={s} frames={tapes[i].frames} end={tapes[i].frames.indexOf(s)}/>}
      <div><b>{i?'B':'A'}</b><strong>{describeFrame(s)}</strong><small>{exact(s.time)}</small></div>
-     <span>{!flat&&camera==='Tackle cam'&&s.contact?'#'+s.players[s.carrier].number+' vs #'+s.players[s.tackler].number+' · '+gain((s.progress??s.ball.x)-s.contact.x):!flat&&camera==='Pass rush'?rusherGap(s,tapes[i].rush):measure(s)}</span>
+     <span>{!flat&&camera==='Tackle cam'&&s.contact?'#'+s.players[s.carrier].number+' vs #'+s.players[s.tackler].number+(s.assist?' + #'+s.players[s.assist.i].number:'')+' · '+gain((s.progress??s.ball.x)-s.contact.x):!flat&&camera==='Pass rush'?rusherGap(s,tapes[i].rush):measure(s)}</span>
     </div>)}
    </div>
    <div className="dsScrub">
@@ -170,7 +174,7 @@ export function DecisionSplit({game,drill,night,match,display,close,head,lesson,
     <strong>{exact(time)} <small>/ {clock(duration)}</small></strong>
     <input type="range" min="0" max={last} value={index} aria-label="Comparison time" aria-valuetext={exact(time)} onChange={e=>{play(false);seek(+e.target.value)}}/>
     <select aria-label="Comparison speed" value={rate} onChange={e=>speed(+e.target.value)}>{[.15,.35,.5,.75,1,1.25].map(v=><option key={v} value={v}>{v}×</option>)}</select>
-    <button className="dsTurn" onClick={()=>{play(false);seek(turningPoint(replay))}}>Key moment <ArrowRight size={15}/></button>
+    <button className="dsTurn" onClick={()=>{play(false);seek(keyMoment)}}>Key moment <ArrowRight size={15}/></button>
    </div>
    <div className="dsTracks">
     {moments.map((events,i)=><Track key={i} events={events} at={time} duration={duration} jump={jump} side={i?'B':'A'}/>)}

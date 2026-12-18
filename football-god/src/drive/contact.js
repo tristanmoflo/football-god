@@ -1,5 +1,6 @@
 // Fixed-step contact through knee-down. The whistle spot is the furthest
 // forward progress held during the wrap, even on a hit that drives him back.
+import {finishContact} from './pile.js'
 import {stepFeet} from './footwork.js'
 const clamp=(x,a,b)=>Math.max(a,Math.min(x,b))
 const turn=(p,to,dt)=>{
@@ -43,6 +44,7 @@ export function settle(s,dt,edge){
   const dz=runner.z-Math.sin(c.angle)*radius-defender.z
   defender.x=clamp(defender.x+dx*dt*14,-9.6,109.6)
   defender.z=clamp(defender.z+dz*dt*14,-edge-.05,edge+.05)
+  if(!s.classicWrap)finishContact(s,runner,defender,dt,edge,u)
   const f=u*u*(3-2*u)
   s.collapse=f
   const yaw=runner.heading

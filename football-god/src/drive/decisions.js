@@ -91,6 +91,7 @@ export function markers(frames){
  add('Pick',frames.find(s=>s.throw&&s.carrier>=11))
  add('Move',frames.find(s=>s.skill))
  add('Contact',frames.find(s=>s.contact))
+ add('Assist',frames.find(s=>s.assist))
  add('End',frames.at(-1))
  return at.sort((a,b)=>a.step-b.step)
 }

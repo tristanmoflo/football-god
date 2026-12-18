@@ -94,11 +94,12 @@ export function makeRig(group,pivot,root,torso,helmet,legs,arms,hip,section,clot
         const trailing=side===lean
         const pitch=mix(step.pitch,trailing?-1.18:-.035,collapse)
         const dx=state.holder?(i===0?-.69:.41):mix(step.x,trailing?-.71:.38,collapse)
-        const dz=step.z+side*Math.max(0,-side*cut)*.13
+        const plantKnee=trailing&&!wrap?smooth(collapse,.55,1):0
+        const dz=mix(step.z+side*Math.max(0,-side*cut)*.13,side*.126,plantKnee)
         const lift=state.holder?0:step.lift
         const dy=height-.098-lift*(1-collapse)-(trailing?.185:.01)*collapse
         // Brace behind the hips and open the knees as the pads meet.
-        foot(dx-.23*brace,dy,dz,pitch,step.yaw*(1-collapse),.60*brace)
+        foot(dx-.23*brace,dy,dz,pitch,step.yaw*(1-collapse),.60*brace,plantKnee)
       }
       let arm=-side*.86*sin(stride+.3)*speed+.12
       let bend=.21+.38*speed
@@ -141,11 +142,12 @@ function legSolver(upper,shin,boot,side){
  const restThigh=shin.position.clone().normalize(),restCalf=boot.position.clone().normalize()
  const axis=new T.Vector3(),knee=new T.Vector3(),calf=new T.Vector3(),pole=new T.Vector3()
  const inv=new T.Quaternion(),sole=new T.Euler(0,0,0,'YXZ')
- return (x,dy,z,pitch,yaw,flare=0)=>{
+ return (x,dy,z,pitch,yaw,flare=0,kneel=0)=>{
   axis.set(x,-dy,z)
   const length=clamp(axis.length(),.18,a+b-.0001)
   axis.normalize()
-  pole.set(1,0,side*(.18+flare))
+  // Roll the knee toward the grass while keeping the foot behind the hip.
+  pole.set(1-kneel,-kneel,side*(.18+flare))
   pole.addScaledVector(axis,-pole.dot(axis))
   if(pole.lengthSq()<1e-8)pole.set(0,1,0).projectOnPlane(axis)
   pole.normalize()

@@ -21,11 +21,13 @@ export function ImpactReport({frames,jump}){
  return <section className="hitReport">
   <div className="driveHead"><h2>At contact</h2><span>Simulation</span></div>
   <div className="hitDuel"><b>#{h.runnerNumber} <small>Carrier</small></b><span>vs</span><b>#{h.tacklerNumber} <small>Tackler</small></b></div>
+  {last.assist&&<div className="kv"><span>Assist · +{(last.assist.from-h.from).toFixed(2)}s</span><strong>#{last.players[last.assist.i].number}</strong></div>}
   <div className="kv"><span>Closing speed</span><strong>{(h.closing*3600/1760).toFixed(1)} mph</strong></div>
   <div className="kv"><span>Contact to whistle</span><strong>{h.duration.toFixed(2)} s</strong></div>
   <div className="kv"><span>After contact</span><strong>{signed(h.yards)}</strong></div>
   <div className="hitMarks">
    <button onClick={()=>jump(h.start)}>First contact <span>{h.from.toFixed(2)}s <SkipForward size={14}/></span></button>
+   {last.assist&&<button onClick={()=>jump(frames.findIndex(f=>f.assist))}>Second defender <span>{last.assist.from.toFixed(2)}s <SkipForward size={14}/></span></button>}
    {h.best!==h.start&&<button onClick={()=>jump(won&&h.cross>=0?h.cross:h.best)}>{won&&h.cross>=0?'Line reached':'Forward progress'} <span>{frames[won&&h.cross>=0?h.cross:h.best].time.toFixed(2)}s <SkipForward size={14}/></span></button>}
    <button onClick={()=>jump(frames.length-1)}>Whistle <span>{last.time.toFixed(2)}s <SkipForward size={14}/></span></button>
   </div>
