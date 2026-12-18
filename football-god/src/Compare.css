@@ -36,3 +36,11 @@
 .duoRoster span{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:5px 7px}.duoRoster span b{font:500 11px Inter;text-align:right}
 .duoPhases,.duoRail{flex-wrap:wrap}
 .duoPhases button,.duoRail button{white-space:nowrap;min-width:fit-content}
+.duoControls select{border-color:#516050}
+@media(max-width:600px){
+ .duoControls .duoRail{flex-basis:100%}
+ .duoControls [aria-pressed]{min-width:80px}
+ .duoControls{gap:6px}
+ .duoControls select{width:98px}
+ .duoRail button{padding-inline:6px;min-height:31px}
+}

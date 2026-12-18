@@ -122,3 +122,4 @@ assert.equal(countCoverage([tracked],()=>[...players.slice(1),players[1]]).fullL
 assert.equal(countCoverage([tracked],()=>players.slice(1)).fullLineups,0)
 import './test-loader.mjs'
 import './test-input.mjs'
+import './test-pairing.mjs'

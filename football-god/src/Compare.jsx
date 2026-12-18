@@ -6,9 +6,10 @@ import {timedSource} from './sources'
 import {setup} from './scene'
 import {Plot,useLight,overlapNote} from './Viewer'
 import {Link} from './Library'
-import {pairedFrames} from './pairing'
+import {pairedFrames,pairedTimes} from './pairing'
 import './Compare.css'
 
+const hasClock=r=>!!r.frames?.length&&r.frame_times?.length===r.frames.length&&r.frame_times.every((t,i,v)=>Number.isFinite(t)&&(!i||t>=v[i-1]))
 const choices=mapped.concat(rows.filter(r=>!r.frames&&r.season===2026&&lineup(r).length))
 const enabled=new Set(choices.map(r=>r.event))
 
@@ -69,7 +70,7 @@ function Personnel({row,other}){
  </details>
 }
 
-function Canvas({row,frame,camera,selected,select,channel,reset,night}){
+function Canvas({row,frame,camera,selected,select,channel,reset,night,stamp}){
  const mount=useRef(null),scene=useRef(null)
  const [flat,showFlat]=useState(false)
  useEffect(()=>{
@@ -81,11 +82,11 @@ function Canvas({row,frame,camera,selected,select,channel,reset,night}){
  useEffect(()=>{if(frame)scene.current?.load(row,frame,camera,selected,true)},[row,frame,camera,reset,selected])
  return <div className="duoScreen">
   <div className="canvas" style={{visibility:frame?'visible':'hidden'}} ref={mount}/>
-  {!frame?<div className="missingPhase">No sample for this phase</div>:flat?<Plot row={row} frame={frame} large/>:null}
+  {!frame?<div className="missingPhase">{stamp?'No sample at '+stamp:'No sample for this phase'}</div>:flat?<Plot row={row} frame={frame} large/>:null}
  </div>
 }
 
-function Panel({side,row,other,idx,choose,channel,camera,reset,go,step,locked,night}){
+function Panel({side,row,other,idx,choose,channel,camera,reset,go,step,locked,night,stamp}){
  const [key,setKey]=useState('')
  const frame=row.frames?.[idx]
  const point=frame?.[3].find(p=>keyOf(p)===key)
@@ -104,7 +105,7 @@ function Panel({side,row,other,idx,choose,channel,camera,reset,go,step,locked,ni
    <button className="link" onClick={()=>go(row.event)}>Film room <ArrowUpRight size={15}/></button>
   </div>
   <div className="duoInfo"><b>{club(row.t)} → {row.spot}</b><span>{downText(row)}</span><span>Q{row.q} {row.clock}</span><span>SF {row.sf_before} · {club(row.opp)} {row.opp_before}</span></div>
-  {row.frames?<Canvas {...{row,frame,camera,selected:active,select:choosePoint,channel,reset,night}}/>:<div className="duoUnavailable"><Plot row={row}/><span>Recorded field position · No mapped film for this play</span></div>}
+  {row.frames?<Canvas {...{row,frame,camera,selected:active,select:choosePoint,channel,reset,night,stamp}}/>:<div className="duoUnavailable"><Plot row={row}/><span>Recorded field position · No mapped film for this play</span></div>}
   <Personnel row={row} other={other}/>
   <div className="duoPhases">{row.frames?.map(([label],i)=><button key={i} className={idx===i?'current':''} onClick={()=>step(i)}>{label}{row.frame_times&&<small>{row.frame_times[i]>0?'+':''}{row.frame_times[i]}s</small>}</button>)}</div>
   {frame&&<div className="duoNote">
@@ -118,7 +119,7 @@ function Panel({side,row,other,idx,choose,channel,camera,reset,go,step,locked,ni
     <p>{note?.[3]}</p></div>}
    <div className="duoPlayers">{frame[3].map(p=><button title={pointName(row,p)} className={(p[0]==='SF'?'sf':'opp')+(active===keyOf(p)?' current':'')} key={keyOf(p)} onClick={()=>choosePoint(keyOf(p))}>{p[1]} <small>{positionOf(row,p[0],p[1])}</small></button>)}</div>
   </div>}
-  {!frame&&row.frames&&<p className="duoNote">This angle does not have a position estimate at {locked?'the matching phase':'this point'}. Choose a sampled moment above.</p>}
+  {!frame&&row.frames&&<p className="duoNote">This angle does not have a position estimate at {stamp||(locked?'the matching phase':'this point')}. Choose a sampled moment above.</p>}
  </section>
 }
 export default function Compare({row,go}){
@@ -131,16 +132,37 @@ export default function Compare({row,go}){
  const [night,toggle]=useLight()
  const bus=useRef({senders:[],linked:true})
  bus.current.linked=locked
- const phases=pairedFrames(...pair)
+ const [sync,chooseSync]=useState('phase')
+ const canTime=!demo&&pair.every(hasClock)
+ const timed=canTime&&sync==='time'
+ const phases=timed?pairedTimes(...pair):pairedFrames(...pair)
  const index=Math.max(0,phases.findIndex(p=>p.indices.every((v,i)=>v===cursor[i])))
  const indices=locked?phases[index].indices:cursor
+ function changeSync(mode){
+  play(false)
+  const side=indices[0]>=0?0:1
+  const sequence=(mode==='time'?pairedTimes:pairedFrames)(...pair)
+  const match=sequence.find(p=>p.indices[side]===indices[side])
+  seek((match||sequence[0]).indices)
+  chooseSync(mode)
+ }
  function both(a,b){
   play(false);bus.current.orbit=null
-  setPair([a,b]);seek(locked?pairedFrames(a,b)[0].indices:[a,b].map(r=>r.frames?.length?0:-1));refit(v=>v+1)
+  const align=sync==='time'&&hasClock(a)&&hasClock(b)?pairedTimes:pairedFrames
+  setPair([a,b]);seek(locked?align(a,b)[0].indices:[a,b].map(r=>r.frames?.length?0:-1));refit(v=>v+1)
  }
  function toggleLink(){
   play(false);bus.current.orbit=null
-  if(locked)seek(indices.map((v,j)=>v!==-1||!pair[j].frames?v:index===0?0:pair[j].frames.length-1))
+  if(locked)seek(indices.map((v,j)=>{
+   if(v!==-1||!pair[j].frames)return v
+   for(let delta=1;delta<phases.length;delta++){
+    for(const n of [index-delta,index+delta]){
+     const position=phases[n]?.indices[j]
+     if(position>=0)return position
+    }
+   }
+   return 0
+  }))
   else{
    const side=indices[0]>=0?0:1
    to(Math.max(0,phases.findIndex(p=>p.indices[side]===indices[side])))
@@ -170,15 +192,17 @@ export default function Compare({row,go}){
   </div>
   <div className="duoControls">
    <button aria-pressed={locked} onClick={toggleLink}>{locked?<Link2 size={16}/>:<Unlink size={16}/>}{locked?'Linked':'Independent'}</button>
-   {locked?<><button aria-label="Earlier phase" disabled={!index} onClick={()=>to(index-1)}><ChevronLeft size={19}/></button>
+   {locked?<>{canTime&&<select aria-label="Align plays by" value={sync} onChange={e=>changeSync(e.target.value)}>
+    <option value="phase">Play phase</option><option value="time">Snap clock</option>
+   </select>}<button aria-label="Earlier phase" disabled={!index} onClick={()=>to(index-1)}><ChevronLeft size={19}/></button>
    <button aria-label="Play comparisons" className="duoPlay" disabled={phases.length===1} onClick={()=>{if(index===phases.length-1)seek(phases[0].indices);play(!run)}}>{run?<Pause size={14}/>:<Play size={14} fill="currentColor"/>}</button>
    <button aria-label="Later phase" disabled={index===phases.length-1} onClick={()=>to(index+1)}><ChevronRight size={19}/></button>
    <div className="duoRail">{phases.map((p,i)=><button key={i} className={i===index?'current':''} onClick={()=>to(i)}>{demo?['Formation','Front','Depth'][i]:phases.length>3?p.phase.replace('Development','Mid'):p.phase}</button>)}</div></>:<span>Choose each moment separately. Drag either camera to orbit.</span>}
   </div>
-  <div className="duoPair">{pair.map((r,i)=><Panel key={i} row={r} side={i} other={pair[1-i]} idx={indices[i]} camera={camera} locked={locked} reset={reset} night={night} go={go}
+  <div className="duoPair">{pair.map((r,i)=><Panel key={i} stamp={locked&&timed?phases[index].phase:null} row={r} side={i} other={pair[1-i]} idx={indices[i]} camera={camera} locked={locked} reset={reset} night={night} go={go}
    step={j=>step(i,j)} choose={id=>i?both(pair[0],byID.get(id)):both(byID.get(id),pair[1])}
    channel={{attach:fn=>bus.current.senders[i]=fn,last:()=>bus.current.linked&&bus.current.orbit,
     send:v=>{if(bus.current.linked){bus.current.orbit=v;bus.current.senders[1-i]?.(v)}}}}/>)}</div>
-  <p className="fine">{demo?'Practice formations only.':'Positions are estimated within roughly four yards. Times are relative to each snap, with about one second of uncertainty. Linked views pair comparable phases, even when their times differ. Only sampled players appear. Body poses are illustrative.'}</p>
+  <p className="fine">{demo?'Practice formations only.':'Positions are estimated within roughly four yards. Times are relative to each snap, with about one second of uncertainty. Snap clock pairs equal recorded times. Play phase pairs similar moments that can occur at different times. Unmatched samples stay blank. Body poses are illustrative.'}</p>
  </div>
 }
