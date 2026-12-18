@@ -51,6 +51,8 @@ In Drive Lab, **Practice against** holds a defensive call fixed or rotates throu
 
 When you throw after changing a route, **Decision review** can replay your routes and the original routes from the snap. Both use the same final play call, defensive coverage, target and throw timing. Automatic movement takes over in both, so a sack can happen before the throw. Compare original calls, audibles and hot routes in the practice report. A snap with an audible and a hot route counts once, under hot routes.
 
+**Player cam** stops at the catch, handoff, kick or contact when one is available. Follow any of the 22 athletes, drag to orbit, zoom or isolate one player. The movement report follows the selected athlete and measures speed, distance traveled and the gap to the nearest opponent. Select **Peak** or **Closest** to jump there. The readouts describe this simulated replay only, including alternate branches.
+
 **Inspect spacing** pauses the replay on the throw, handoff or start of a carry when available. Choose QB or a receiver to see the nearest defender, their jersey numbers and the distance in yards. Cyan marks offense and gold marks defense. The trails show recent movement. Proximity alone cannot establish an assignment.
 
 **Test throw timing** runs all five targets at five possible release times. Each branch uses your recorded steering until the earlier of the two releases, then neutral movement. On a sack it tests earlier windows. A dash means no legal release. A gold outline marks your original time and target. The highlighted result favors scoring, conversions, keeping possession and then yards. These are replay outcomes on the same simulated snap. They cannot establish the probability of success.

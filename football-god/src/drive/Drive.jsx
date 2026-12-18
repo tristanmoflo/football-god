@@ -5,6 +5,8 @@ import {compareCoverages,skillMove,recordMoment} from './engine'
 import Timing from './Timing.jsx'
 import {ShortHeader,Edge,Choice,ShortReview,ShortFoot} from './Short.jsx'
 import {options as shortCalls,size as seriesSize,readEdge} from './short'
+import {LensControls,PlayerReport} from './PlayerLens.jsx'
+import {newLens,reframe} from './playerLens.js'
 import {SpacingBar} from './Spacing.jsx'
 import {recordDrop} from './timing'
 import {advanceReplay} from './spacing'
@@ -96,16 +98,19 @@ export default function Drive({row,go,blocked,retry,report,match,startGame,saved
     }else sound.current=stadiumAudio(g.s)
     setAudible(!!sound.current)
   }
+  const [playerPath,setPlayerPath]=useState(false)
+  const [lens,framePlayer]=useState(()=>newLens(s,0))
+  const watching=view==='Player cam'&&review&&!fallback
   const measuring=view==='Spacing'&&review&&!fallback&&!s.kick
-  pref.current={view,night,speed,blocked,trace,match,focus,drill,chosen,pan}
+  pref.current={view,night,speed,blocked,trace:watching?playerPath:trace,match,focus,drill,chosen,pan,lens}
   function draw(){
     const a=g.replay>=0?tape(g)[g.replay]:g.s
-    if(display.current)display.current.draw(a,pref.current.view,pref.current.night,g.replay>=0&&pref.current.trace,g.replay>=0?tape(g):null,pref.current.match,pref.current.focus,false,{pending:!!pref.current.drill&&!pref.current.chosen,pan:pref.current.pan})
+    if(display.current)display.current.draw(a,pref.current.view,pref.current.night,g.replay>=0&&pref.current.trace,g.replay>=0?tape(g):null,pref.current.match,pref.current.focus,false,{pending:!!pref.current.drill&&!pref.current.chosen,pan:pref.current.pan,lens:pref.current.lens})
     if(canvas.current)drawMap(canvas.current,a)
   }
   function load(config){
     openMenu(null);lookSide(0)
-    if(!g.beforeHit&&(view==='Ball cam'||view==='Broadcast'||view==='Spacing'))setView('Wide')
+    if(!g.beforeHit&&(view==='Ball cam'||view==='Broadcast'||view==='Spacing'||view==='Player cam'))setView('Wide')
     if(g.beforeHit){setView(g.beforeHit.view);tempo(g.beforeHit.speed);g.beforeHit=null}
     g.s=startSnap(config,match);g.drop=null;g.alt=null;g.choices=null;g.release=null;g.cutPoint=null;g.moves=null;g.routeChoices=null;g.replay=-1;g.record=[];g.paused=false;g.remainder=0;g.queued=0
     keyboard.current.clear();controls.current={};draw();update()
@@ -199,7 +204,7 @@ export default function Drive({row,go,blocked,retry,report,match,startGame,saved
     update()
   }
   function replayAt(i,paused=true,alt=i<0?null:g.alt){
-    if(i<0&&!g.beforeHit&&(view==='Ball cam'||view==='Broadcast'||view==='Spacing'))setView('Wide')
+    if(i<0&&!g.beforeHit&&(view==='Ball cam'||view==='Broadcast'||view==='Spacing'||view==='Player cam'))setView('Wide')
     if(i<0&&g.beforeHit){setView(g.beforeHit.view);tempo(g.beforeHit.speed);g.beforeHit=null}
     g.alt=alt
     if(i>=0&&!paused&&innerWidth<=950)mount.current?.scrollIntoView({block:'nearest'})
@@ -213,6 +218,21 @@ export default function Drive({row,go,blocked,retry,report,match,startGame,saved
     setView('Spacing');tempo(.5)
     replayAt(at,true,null)
     if(innerWidth<=950)mount.current?.scrollIntoView({block:'nearest'})
+  }
+  function inspectPlayer(){
+    g.beforeHit??={view,speed}
+    const at=g.record.findIndex(f=>f.catchTime!=null||f.contact||f.kick&&f.time>=f.kick.start)
+    const index=at<0?Math.max(0,g.record.findIndex(f=>f.throw)):at
+    const frame=g.record[index]
+    const subject=frame.kick?0:frame.defend?frame.defender:frame.carrier>=0?frame.carrier:frame.target
+    framePlayer(newLens(frame,subject))
+    setView('Player cam');tempo(.35)
+    replayAt(index,true,null)
+    if(innerWidth<=950)mount.current?.scrollIntoView({block:'nearest'})
+  }
+  function chooseCamera(value){
+    if(value==='Player cam')framePlayer(newLens(shown,shown.kick?0:shown.defend?shown.defender:shown.carrier>=0?shown.carrier:shown.target))
+    setView(value)
   }
   function reviewBroadcast(){
     g.beforeHit??={view,speed}
@@ -286,8 +306,11 @@ export default function Drive({row,go,blocked,retry,report,match,startGame,saved
     window.addEventListener('blur',blur)
     return ()=>{cancelAnimationFrame(raf);window.removeEventListener('blur',blur);display.current?.dispose();display.current=null}
   },[])
+  useEffect(()=>{
+    if(watching)mount.current?.closest('.driveBody')?.querySelector('.driveSide')?.scrollTo(0,0)
+  },[watching])
   useEffect(()=>{if(view!=='Helmet')lookSide(0)},[view])
-  useEffect(()=>{draw()},[pan,view,night,fallback,trace,radar,focus,chosen,s.defend,match?.m,match?.after])
+  useEffect(()=>{draw()},[pan,playerPath,lens,view,night,fallback,trace,radar,focus,chosen,s.defend,match?.m,match?.after])
   useEffect(()=>{if(blocked&&live&&!g.paused)pause()},[blocked])
   useEffect(()=>{
     const down=e=>{
@@ -336,6 +359,12 @@ export default function Drive({row,go,blocked,retry,report,match,startGame,saved
   function steer(e){
     if(!e.currentTarget.hasPointerCapture(e.pointerId))return
     const {x,y}=lastKey.current
+    if(watching){
+      const dx=x-e.clientX,dy=e.clientY-y
+      lastKey.current={x:e.clientX,y:e.clientY}
+      framePlayer(prev=>reframe(prev,dx*.009,dy*.007))
+      return
+    }
     const side=Math.max(-1,Math.min(1,(e.clientX-x)/60))
     const depth=Math.max(-1,Math.min(1,(y-e.clientY)/60))
     controls.current={x:depth,z:side}
@@ -366,7 +395,7 @@ export default function Drive({row,go,blocked,retry,report,match,startGame,saved
       <a href="#short" className="shortLink" hidden={live}>3rd &amp; short</a></>}
       <div className="driveOptions">
         <Camera size={16}/>
-        <select aria-label="Game camera" value={view} onChange={e=>setView(e.target.value)}>{review&&<><option>Ball cam</option><option>Broadcast</option>{!s.kick&&!fallback&&<option>Spacing</option>}</>}{views.map(v=><option key={v}>{v}</option>)}</select>
+        <select aria-label="Game camera" value={view} onChange={e=>chooseCamera(e.target.value)}>{review&&<><option>Ball cam</option><option>Broadcast</option>{!fallback&&<option>Player cam</option>}{!s.kick&&!fallback&&<option>Spacing</option>}</>}{views.map(v=><option key={v}>{v}</option>)}</select>
         <select aria-label="Simulation speed" value={speed} onChange={e=>tempo(+e.target.value)}>{[.15,.35,.5,.75,1,1.25].map(v=><option value={v} key={v}>{v}×</option>)}</select>
         {!fallback&&<button className="basic" title="Field map (M)" aria-label="Field map" aria-pressed={radar} onClick={()=>showMap(v=>!v)}><Map size={16}/></button>}
         <button className="basic" title={audible?'Mute stadium':'Enable stadium sound'} aria-label="Stadium sound" aria-pressed={audible} onClick={toggleSound}>{audible?<Volume2 size={16}/>:<VolumeX size={16}/>}</button>
@@ -375,11 +404,12 @@ export default function Drive({row,go,blocked,retry,report,match,startGame,saved
     </div>
     <div className="driveBody">
       <div className="driveMain">
-        <div ref={mount} className="driveField" style={{touchAction:live&&!g.paused?'none':'pan-y'}} onPointerDown={e=>{
-          if(e.target.closest('button')||!live||g.paused)return
+        <div ref={mount} className="driveField" style={{touchAction:watching||live&&!g.paused?'none':'pan-y'}} data-orbit={watching} onPointerDown={e=>{
+          if(e.target.closest('button,select,.lensControls')||!watching&&(!live||g.paused))return
           e.currentTarget.setPointerCapture(e.pointerId);lastKey.current={x:e.clientX,y:e.clientY}
         }} onPointerMove={steer} onLostPointerCapture={()=>{controls.current={}}}>
-          {radar&&!fallback&&!measuring&&view!=='Broadcast'&&(!dead||review)&&<Radar state={shown} frames={tape(g)} end={review?g.replay:g.record.length-1}/>}
+          {watching&&<LensControls s={shown} lens={lens} change={framePlayer}/>}
+          {radar&&!fallback&&!measuring&&!watching&&view!=='Broadcast'&&(!dead||review)&&<Radar state={shown} frames={tape(g)} end={review?g.replay:g.record.length-1}/>}
           {view==='Helmet'&&!fallback&&(!dead||review)&&<div className="visorPan" role="group" aria-label="Helmet view">
             <button type="button" aria-label="Look left" aria-pressed={pan===-1} title="Look left  [" onClick={()=>lookSide(v=>v===-1?0:-1)}>‹</button>
             <button type="button" aria-label="Center helmet" aria-pressed={pan===0} onClick={()=>lookSide(0)}>#{shown.players[wearer(shown)].number}</button>
@@ -402,7 +432,10 @@ export default function Drive({row,go,blocked,retry,report,match,startGame,saved
               {s.throw&&!fallback&&<button onClick={reviewFlight}><Camera size={15}/>Flight</button>}
               {s.contact&&!fallback&&<button onClick={reviewHit}><Camera size={15}/>Tackle</button>}
             </div>
-            {!s.kick&&!fallback&&<button className="inspectSpacing" onClick={inspectSpacing}><Map size={14}/>Inspect spacing</button>}
+            {!fallback&&<div className="inspectTools">
+              <button onClick={inspectPlayer}><Camera size={14}/>Player cam</button>
+              {!s.kick&&<button className="inspectSpacing" onClick={inspectSpacing}><Map size={14}/>Inspect spacing</button>}
+            </div>}
           </div>}
           {live&&g.paused&&<button className="driveResume" onClick={pause}><Play size={18} fill="currentColor"/> Resume</button>}
         </div>
@@ -412,7 +445,7 @@ export default function Drive({row,go,blocked,retry,report,match,startGame,saved
         <div className="driveControls">
           {review?<><button aria-label="Play or pause replay" onClick={()=>g.replay===tape(g).length-1?replayAt(0,false):pause()}>{g.paused?<Play size={18}/>:<Pause size={18}/>}</button>
             <input aria-label="Replay time" type="range" min="0" max={tape(g).length-1} value={g.replay} onChange={e=>replayAt(+e.target.value)}/>
-            {shown.throw&&!fallback&&view!=='Broadcast'&&<button className="basic trace" aria-pressed={trace} onClick={()=>setTrace(v=>!v)}>Path</button>}
+            {shown.throw&&!fallback&&view!=='Broadcast'&&<button className="basic trace" aria-pressed={watching?playerPath:trace} onClick={()=>(watching?setPlayerPath:setTrace)(v=>!v)}>Path</button>}
             <button className="basic" onClick={()=>replayAt(-1,false)}>End replay</button></>:<>
             {ready?<button ref={snapButton} disabled={!!drill&&!chosen} className="driveSnap" onClick={hike}><Play size={16} fill="currentColor"/>{s.kick?s.defend?'Start kick':s.kick.kind==='Punt'?'Punt ball':'Kick ball':'Snap ball'} <kbd>Space</kbd></button>
               :dead?<button className="driveSnap" onClick={advance}>{drill?(drill.series.rows.length>=seriesSize?'View results':'Next rep'):match?(match.after?.over?'Final score':match.after?.tryPlay?'Play try':match.after?.awayBall!==match.m.awayBall?'Switch sides':'Next play'):finished.over?'New drive':'Next down'}<ArrowRight size={16}/></button>
@@ -425,7 +458,7 @@ export default function Drive({row,go,blocked,retry,report,match,startGame,saved
           </>}
         </div>
         {review&&<ReplayMoments branch={moveReplay?alt.name:null} frames={tape(g)} index={g.replay} jump={i=>replayAt(i)}/>}
-        <p className="driveHelp">{view==='Helmet'&&!fallback&&!dead?'Tap ‹ or › to look to either side. Tap the number to face forward. Keys [ and ] turn your view. Steering stays relative to the field.':drill&&ready?'1 · Lead right     2 · Fake flat     Space · Snap':drill&&dead&&!review?'Compare both calls in the review. Only your first attempt counts.':alt?.kind==='call'?'Automatic replay. End replay to return to your live result.':measuring?'Select an offensive player to measure the nearest defender in yards. Trails show recent movement. Proximity alone cannot establish an assignment.':alt?.kind==='timing'?'Timing replay from the snap. End replay to return to the original result.':routeReplay?'Same play, target and throw timing from the snap. Both replays use automatic movement.':moveReplay?'Same decision point with automatic steering. End replay to return to the original result.':alt&&s.defend?'The offense reads the new coverage from the snap. End replay to return to your drive.':alt?'Simulated from the original release. End replay to return to your drive.':review?'Scrub through the snap or press P to pause. Change your angle with C.':
+        <p className="driveHelp">{watching?'Drag to orbit. Choose a player or isolate him from the other 21. Jump to top speed or the closest opponent in the movement chart.':view==='Helmet'&&!fallback&&!dead?'Tap ‹ or › to look to either side. Tap the number to face forward. Keys [ and ] turn your view. Steering stays relative to the field.':drill&&ready?'1 · Lead right     2 · Fake flat     Space · Snap':drill&&dead&&!review?'Compare both calls in the review. Only your first attempt counts.':alt?.kind==='call'?'Automatic replay. End replay to return to your live result.':measuring?'Select an offensive player to measure the nearest defender in yards. Trails show recent movement. Proximity alone cannot establish an assignment.':alt?.kind==='timing'?'Timing replay from the snap. End replay to return to the original result.':routeReplay?'Same play, target and throw timing from the snap. Both replays use automatic movement.':moveReplay?'Same decision point with automatic steering. End replay to return to the original result.':alt&&s.defend?'The offense reads the new coverage from the snap. End replay to return to your drive.':alt?'Simulated from the original release. End replay to return to your drive.':review?'Scrub through the snap or press P to pause. Change your angle with C.':
           s.kick?'A kick ends at the posts, the returner or the turf. Press P to pause and C to change your angle.':
           s.defend?dead?'Replay any coverage to see how the quarterback responds. The original result stands.':'Steer with WASD, arrows or a drag. Q switches defenders. E attacks the ball. Release to return to assignment.':
           ready&&!action.run?'Select a receiver to change his route. Y opens audibles. After the snap, use 1–5 or tap to throw.':
@@ -435,6 +468,7 @@ export default function Drive({row,go,blocked,retry,report,match,startGame,saved
           'Snap with Space. Pass with 1–5 or tap a target. Steer with WASD, arrows or a drag on the field. The runner advances automatically. Press P to pause.'}</p>
       </div>
       <aside className="driveSide">
+        {watching&&<PlayerReport frames={tape(g)} index={g.replay} lens={lens} jump={i=>replayAt(i)}/>}
         {drill&&!finished&&<Edge {...{s,drill,chosen}}/>}
         {drill?.row&&finished&&<ShortReview {...{s,drill,alt}} replay={a=>replayAt(0,false,a)}/>}
         {match&&ready&&<MatchOptions {...{match,s,choose:special}}/>}

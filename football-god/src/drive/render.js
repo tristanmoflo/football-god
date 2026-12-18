@@ -1,3 +1,4 @@
+import {playerCamera} from './playerLens.js'
 import {createTurf} from './turf'
 import {football} from './football'
 import * as T from 'three'
@@ -129,6 +130,7 @@ export function gameView(el,initial){
     const mounted=first?wearer(s):-1
     const measuring=view==='Spacing'&&!!frames&&!s.kick
     spacing(s,measuring?frames:null,focus)
+    const isolated=view==='Player cam'&&frames?.length>0&&options.lens
     const directing=view==='Broadcast'&&frames?.length>0
     if(directing)trace=false
     const ready=s.phase==='ready'
@@ -145,12 +147,13 @@ export function gameView(el,initial){
       reset=true
     }
     paths.visible=ready&&!pending&&!s.defend&&!s.kick&&!directing
-    los.visible=gain.visible=!s.kick&&!directing
-    highlight.visible=los.visible&&!measuring
+    los.visible=gain.visible=!s.kick&&!directing&&!isolated
+    highlight.visible=los.visible&&!measuring&&!isolated
     los.position.x=s.spot;gain.position.x=s.spot+s.distance
     visualBall(s,ball.position)
     for(const p of s.players){
       const actor=actors[p.i]
+      actor.visible=shadows[p.i].visible=!isolated?.solo||isolated.player===p.i
       actor.position.set(p.x,0,p.z)
       actor.rotation.y=p.heading
       actor.userData.move(movement(s,p,ball.position))
@@ -266,20 +269,21 @@ export function gameView(el,initial){
     if(measuring)overhead(s,cam.aspect,eye,target)
     if(!measuring&&eye.x< -9.4){eye.y+=-9.4-eye.x;eye.x=-9.4}
     const fov=first?helmetPose(s,actors[mounted].userData.helmet,cam.aspect,eye,target,pan):
-      directing?broadcast(frames,s,cam.aspect,eye,target):43
+      isolated?playerCamera(s,isolated,cam.aspect,eye,target):directing?broadcast(frames,s,cam.aspect,eye,target):43
     const near=first?.044:.12
     if(cam.fov!==fov||cam.near!==near){cam.fov=fov;cam.near=near;cam.updateProjectionMatrix()}
     mask.visible=first
     if(first)fitCage(mask,cam)
-    const jump=first||measuring||directing||view==='Ball cam'||reset||lastView!==view||ready||s.time<lastTime||Math.abs(lastTime-s.time)>.16
+    const jump=first||!!isolated||measuring||directing||view==='Ball cam'||reset||lastView!==view||ready||s.time<lastTime||Math.abs(lastTime-s.time)>.16
     const alpha=jump?1:1-Math.exp(-(view==='Field level'?18:9)*Math.abs(lastTime-s.time))
     cam.position.lerp(eye,alpha);aim.lerp(target,alpha)
     cam.up.copy(up)
     cam.lookAt(aim)
     // Project the edge marker with this frame's view after a phone rotates.
     cam.updateMatrixWorld()
-    lights.key.target.position.set(x,0,z)
-    lights.key.position.set(x-21,35,z-16)
+    const focusX=isolated?target.x:x,focusZ=isolated?target.z:z
+    lights.key.target.position.set(focusX,0,focusZ)
+    lights.key.position.set(focusX-21,35,focusZ-16)
     turf.draw(cam,actors,s)
     const post=!frames&&s.verdict&&match?.after
     boards(post?{...s,time:0,scoreboard:post,spot:post.spot,down:post.down,distance:post.distance,tryPlay:post.tryPlay,pendingTry:post.tryPlay,defend:post.awayBall,kick:null}:
@@ -301,10 +305,10 @@ export function gameView(el,initial){
       temp.set(selected.x,2.38,selected.z).project(cam)
       label.style.left=clamp(w*(temp.x+1)/2,56,w-56)+'px'
       label.style.top=clamp(h*(1-temp.y)/2,69,h-49)+'px'
-      label.hidden=first||measuring||directing||!s.defend||s.phase==='dead'
+      label.hidden=first||!!isolated||measuring||directing||!s.defend||s.phase==='dead'
     }
     const marks=[]
-    const showPins=!(teaching&&ready)&&!measuring&&!directing&&!s.kick&&!s.defend&&!calls[s.concept].run&&['ready','snap','fake','read'].includes(s.phase)
+    const showPins=!(teaching&&ready)&&!isolated&&!measuring&&!directing&&!s.kick&&!s.defend&&!calls[s.concept].run&&['ready','snap','fake','read'].includes(s.phase)
     const radar=showPins&&el.querySelector('.driveRadar')
     const mapLeft=radar?w-radar.clientWidth-37:w,mapTop=radar?h-radar.clientHeight-21:h
     // Protect helmets and torsos in screen space, including foreshortened

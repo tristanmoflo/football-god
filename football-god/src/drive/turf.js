@@ -101,6 +101,7 @@ function soles(){
       feet=actors.map(a=>a.getObjectsByProperty('name','Cleat'))
     }
     for(let i=0;i<actors.length;i++){
+      if(!actors[i].visible)continue
       const fade=1-T.MathUtils.smoothstep(cam.position.distanceToSquared(actors[i].position),225,676)
       if(!fade)continue
       for(let j=0;j<feet[i].length;j++){
