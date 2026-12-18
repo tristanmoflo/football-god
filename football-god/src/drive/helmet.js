@@ -10,6 +10,17 @@ export function wearer(s){
  return s.carrier>=0?s.carrier:0
 }
 
+// Layer zero renders normally. Keep the wearer's shell and collar in the
+// light's shadow pass even when looking over a shoulder through the pads.
+export const helmetShadow=1
+export function setMounted(actor,mounted){
+ const head=actor.userData.helmet
+ if(head.layers.isEnabled(helmetShadow)===mounted)return
+ const set=node=>node.layers.set(mounted?helmetShadow:0)
+ head.traverse(set)
+ actor.getObjectByName('Pads').traverse(set)
+}
+
 // Place the lens at the opening of the actual animated helmet. The reference
 // horizon stays level through foot plants. Pivots, throws and contact can tilt
 // the view, but a jersey turn alone should not spin the player's controls.
@@ -19,7 +30,28 @@ export function helmetPose(s,head,aspect,eye,target,pan=0){
  head.localToWorld(eye)
  const dir=s.defend?PI:0
  let yaw=0,tilt=-.125
- if(s.defend){
+ if(s.kick){
+   // Follow the kick all the way over the defending unit. Aim at the
+   // launch point before foot contact to avoid chasing the long snap.
+   const elapsed=s.time-s.kick.start
+   const ball=elapsed<0?{x:s.kick.launch,y:s.kick.height,z:0}:s.ball
+   const dx=ball.x-eye.x,dz=ball.z-eye.z
+   if(s.defend){
+     // Turn over the inside shoulder when a high punt crosses directly
+     // overhead. Without a lateral offset atan2 can flip by 180 degrees.
+     const side=Math.sign(p.homeZ)||1
+     const turn=1-smoothstep(Math.abs(dx),3,14)
+     const lateral=-dz+side*Math.max(0,3.8+side*dz)*turn
+     yaw=atan2(lateral,-dx)
+     tilt=(ball.y-eye.y)/Math.max(3,hypot(dx,dz))
+   }else{
+     // Ease up from the kicker's stance without whipping down to the
+     // kicking foot. Calculate each view from this frame for replay seeks.
+     const lift=smoothstep(elapsed,-.18,.27)
+     yaw=atan2(dz,Math.max(4,dx))*lift
+     tilt=-.21*(1-lift)+(ball.y-eye.y)/Math.max(3.35,hypot(dx,dz))*lift
+   }
+ }else if(s.defend){
    const focus=s.phase==='flight'?s.ball:s.players[s.carrier]||s.players[0]
    const dx=p.x-focus.x,dz=p.z-focus.z
    yaw=clamp(atan2(dz,Math.max(1.35,dx)),-1.14,1.14)
@@ -41,7 +73,7 @@ export function helmetPose(s,head,aspect,eye,target,pan=0){
    tilt-=.07*(s.collapse||0)
  }
  // Pan left and right in screen space, including on defense.
- const bearing=dir+clamp(yaw+pan*.88,-1.49,1.49)
+ const bearing=dir+(s.kick?yaw+pan*.88:clamp(yaw+pan*.88,-1.49,1.49))
  target.set(eye.x+cos(bearing)*8,eye.y+8*tilt,eye.z+sin(bearing)*8)
  return clamp(2*Math.atan(1.58/aspect)*180/PI,62,99)
 }

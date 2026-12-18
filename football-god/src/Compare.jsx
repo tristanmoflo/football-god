@@ -79,7 +79,18 @@ const presets=[
  ['Saints · same 22 at right tackle','2025-REG-02-112','2025-REG-02-129','shared'],
  ['Saints · either side of the timeout','2025-REG-02-160','2025-REG-02-162','shared'],
  ['Saints · two third-and-ones','2025-REG-02-030','2025-REG-02-033','shared'],
- ['Saints · inside run to play action','2025-REG-02-032','2025-REG-02-033','shared']
+ ['Saints · inside run to play action','2025-REG-02-032','2025-REG-02-033','shared'],
+ ['Miami · shotgun fakes on second-and-ten','W02-003','W02-015','shared'],
+ ['Miami · give or keep on second-and-eight','W02-005','W02-013','shared'],
+ ['Purdy · two third-and-fives','2025-REG-01-041','W02-018','shared'],
+ ['Miami and New Orleans · third-and-13','W02-010','2025-REG-02-054','shared'],
+ ['Seattle · toss and wheel','2025-REG-01-026','2025-REG-01-028','shared'],
+ ['Seattle · two tosses right','2025-REG-01-026','2025-REG-01-043','shared'],
+ ['Seattle · fourth-down flag to first-and-goal','2025-REG-01-035','2025-REG-01-036','shared'],
+ ['Saints · same kick units','2025-REG-02-034','2025-REG-02-050','shared'],
+ ['Saints · Winters on third-and-long','2025-REG-02-039','2025-REG-02-054','shared'],
+ ['Saints · Jones on second down','2025-REG-02-044','2025-REG-02-046','shared'],
+ ['Saints · Pearsall against Yiadom','2025-REG-02-046','2025-REG-02-056','shared']
 ].filter(([,a,b])=>[a,b].every(id=>enabled.has(id)))
 // Some cuts start at different points in the play. Open these pairs on
 // the first sample visible on both sides, leaving earlier frames seekable.

@@ -9,7 +9,7 @@ import {movement,visualBall} from './motion.js'
 import {createBoards} from './board.js'
 import {sidelines} from './sideline.js'
 import {broadcast} from './broadcast.js'
-import {wearer,helmetPose,cage,fitCage} from './helmet.js'
+import {wearer,helmetPose,cage,fitCage,helmetShadow,setMounted} from './helmet.js'
 import {overhead,spacingLayer} from './spacing.js'
 const colors=[
   {primary:'#c51a37',secondary:'#fff5da',helmet:'#bda064',pants:'#e5bf74'},
@@ -69,6 +69,7 @@ export function gameView(el,initial){
   const mask=cage(cam)
   const field=buildStadium(scene),lights=lighting(scene,field)
   lights.key.shadow.mapSize.set(1024,1024)
+  lights.key.shadow.camera.layers.enable(helmetShadow)
   let inverted=!!(initial.game&&initial.defend)
   const createSquads=()=>initial.players.map(p=>{
     const actor=createAthlete({...colors[+((p.i>=11)!==inverted)],number:p.number,seed:7+p.i,pose:'live'})
@@ -153,7 +154,7 @@ export function gameView(el,initial){
       actor.position.set(p.x,0,p.z)
       actor.rotation.y=p.heading
       actor.userData.move(movement(s,p,ball.position))
-      actor.userData.helmet.visible=p.i!==mounted
+      setMounted(actor,p.i===mounted)
       shadows[p.i].position.set(p.x,.015,p.z)
     }
     const tracked=s.players[s.carrier>=0?s.carrier:s.target]
