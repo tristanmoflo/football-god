@@ -6,13 +6,14 @@ const clamp=T.MathUtils.clamp
 
 // The mesh sections are built once. Solve each planted foot from the hip
 // using the actual segment lengths, then blend arm swing into the action.
-export function makeRig(group,pivot,root,torso,helmet,legs,arms,hip,section,cloth,enamel){
+export function makeRig(group,pivot,root,torso,helmet,legs,arms,hip,section,cloth,enamel,neck){
   const pelvis = new T.Group()
   pelvis.position.copy(hip)
   group.add(pelvis)
   section(root,pelvis,hip,cloth,'Waist')
   section(torso,pivot,hip,cloth,'Pads')
-  section(helmet,pivot,hip,enamel,'Helmet')
+  const head=section(helmet,pivot,neck,enamel,'Helmet')
+  head.position.copy(neck).sub(hip)
   function joint(mesh,parent,center,base,name){
     const obj=section(mesh,parent,center,cloth,name)
     obj.position.copy(center).sub(base)
@@ -52,6 +53,12 @@ export function makeRig(group,pivot,root,torso,helmet,legs,arms,hip,section,clot
     pivot.rotation.y-=.26*cut
     if(state.holder)pivot.rotation.z=-.42
     if(stretch)pivot.rotation.z+=stretch*.43
+    // Stabilize the gaze against shoulder rotation and the forward lean
+    // of the torso. The helmet, face, chin strap and grille turn together.
+    const gaze=state.gaze
+    const yaw=clamp((gaze?.yaw||0)-pivot.rotation.y,-1.13,1.13)
+    const pitch=clamp((gaze?.pitch||0)-.86*pivot.rotation.z,-.37,.52)
+    head.rotation.set(-pivot.rotation.x*.62,yaw*(1-collapse),pitch*(1-.7*collapse),'YZX')
     const reach=(receiving||0)*(1-collapse)
     bones.forEach(({upper,shin,boot,hipAngle,kneeAngle,shoulder,forearm,solve},i)=>{
       const side=i*2-1

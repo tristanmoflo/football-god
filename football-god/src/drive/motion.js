@@ -1,5 +1,6 @@
 // Display poses are functions of one immutable simulation frame, so seeking,
 // pausing and replaying at a different speed give the same joint locations.
+import {focus} from './vision.js'
 const {hypot,cos,sin,abs}=Math
 const clip=x=>Math.max(0,Math.min(1,x))
 const smooth=t=>{const x=clip(t);return x*x*(3-2*x)}
@@ -50,7 +51,7 @@ export function movement(s,p,ball){
  const passing=!s.kick&&!runner&&i===0&&s.carrier===0&&s.phase!=='carry'
  const carrying=s.carrier===i&&(s.phase==='carry'||runner)
  const blocking=!wrap&&i>=6&&i<15&&pace<4.2&&t<3.12
- const state={t,pace,ready,stride:p.stride,wrap,passing,carrying,blocking,
+ const state={t,pace,ready,gaze:focus(s,p,ball),stride:p.stride,wrap,passing,carrying,blocking,
    collapse:(wrap||runner)?s.collapse||0:0,lean:s.contact?.side||1,
    strike:s.kick&&i===0?t-s.kick.start:undefined,holder:s.kick&&s.kick.kind!=='Punt'&&i===5}
  if(s.kick)return state

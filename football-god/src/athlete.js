@@ -483,14 +483,14 @@ export function createAthlete({primary=0xa51932,secondary=0xffffff,helmet=0xcab1
     const elbow=at(shoulder,X,ex,Y,ey,Z,side*(ez-.259)*bulk),hand=at(shoulder,X,hx,Y,hy,Z,side*(hz-.259)*bulk);
     arm(kit,shoulder,elbow,hand,side,c,a,complexion,bulk,seed,pose,limbs);
   }
-  head(shell,kit,at(neck,Y,.133,X,.049+.06*sin(lean)),c,hat,a,complexion,((seed%5)-2)*.034,number);
+  head(shell,legs?shell:kit,at(neck,Y,.133,X,.049+.06*sin(lean)),c,hat,a,complexion,((seed%5)-2)*.034,number);
   const pivot=new T.Group();pivot.position.copy(hip);group.add(pivot);
   function section(surface,parent,origin,mat,name){
     const mesh=new T.Mesh(surface.resolve(origin),surface.fabric.length?textile:mat);
     mesh.castShadow=mesh.receiveShadow=true;mesh.name=name;parent.add(mesh);
     return mesh;
   }
-  if(legs)return makeRig(group,pivot,lower,kit,shell,legs,limbs,hip,section,cloth,enamel)
+  if(legs)return makeRig(group,pivot,lower,kit,shell,legs,limbs,hip,section,cloth,enamel,neck)
   section(lower,group,v(),cloth,'Pants and cleats');
   section(kit,pivot,hip,cloth,'Uniform and upper body');
   section(shell,pivot,hip,enamel,'Helmet and cage');
