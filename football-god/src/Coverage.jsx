@@ -81,7 +81,7 @@ export default function Coverage({row,go,openFile,resume}){
           <span className={'covStatus '+status(v).toLowerCase()}>{v.frames?.length?v.frames.length+' moments':status(v)}</span><ChevronRight size={14}/>
          </button>
          {review&&<p>{review.evidence} <Link href={timedSource(review.source,review.timestamp)}>Watch {review.timestamp}</Link></p>}
-         {gap&&<p>{gap.reason} <Link href={gap.source}>Source</Link></p>}
+         {gap&&<p>{gap.reason} <Link href={gap.source}>Source</Link>{v.frames?.length>0&&<> · <b>Mapped from a second source</b></>}</p>}
         </article>
       })}
      </div>

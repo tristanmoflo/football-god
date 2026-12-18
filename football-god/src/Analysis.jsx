@@ -3,7 +3,7 @@ import {unitName} from './lineups'
 import React,{useState} from 'react'
 import {ArrowUpRight,Play,ChevronRight,ChevronDown,FileText,Download} from 'lucide-react'
 import {timedSource} from './sources'
-import {alignmentReviews,broadcastGaps,angles,byID,club,downText,download,gain,participation,lineup,result,rows,sourceFor,stops} from './data'
+import {sidelineWindows,alignmentReviews,broadcastGaps,angles,byID,club,downText,download,gain,participation,lineup,result,rows,sourceFor,stops} from './data'
 import {Link,lookup,jump,listedPlayer} from './Library'
 import {Plot} from './Viewer'
 import {Estimate} from './Forecast.jsx'
@@ -57,9 +57,10 @@ export default function Analysis({openForecast,row:r,idx,go,openFile,openPlayer,
  const extra=stops.filter(s=>s.next_event===r.event)
  const data=(name)=>openFile(prefix+name+'.csv',r.event)
  const gap=broadcastGaps.get(r.event),review=alignmentReviews.get(r.event)
+ const sidelines=sidelineWindows.get(r.event)||[]
  const staff=r.chart?.split(' · ')||[]
  return <aside className="aside analysis">
- <div className="bar"><h2>Play analysis</h2><button title="Export play JSON" onClick={()=>download(r.event+'.json',JSON.stringify({play:r,broadcastGap:gap,alignmentReview:review,alignmentConflict:disputedAlignment(r),sources:links,angles:angle,participation:p,lineup:players,stoppages:extra,credit:'FTN Data via nflverse · CC BY-SA 4.0'},null,2),'application/json')}><Download size={16}/></button></div>
+ <div className="bar"><h2>Play analysis</h2><button title="Export play JSON" onClick={()=>download(r.event+'.json',JSON.stringify({play:r,sidelines,broadcastGap:gap,alignmentReview:review,alignmentConflict:disputedAlignment(r),sources:links,angles:angle,participation:p,lineup:players,stoppages:extra,credit:'FTN Data via nflverse · CC BY-SA 4.0'},null,2),'application/json')}><Download size={16}/></button></div>
  <div className="facts">{[['Result',result(r)],['Down',downText(r)],['Alignment',disputedAlignment(r)?'Conflicting':staff[0]||(r.gun?'Shotgun':'Unknown')],['Field position',r.spot||'—']].map(([k,v],i)=><div key={k}><small>{k}</small><b>{i?v:<mark>{v}</mark>}</b></div>)}</div>
  <div className="tabs">{['Evidence',...(players.length?['Lineup']:[]),'Calls','Trends'].map(v=><button className={tab===v?'active':''} key={v} onClick={()=>choose(v)}>{v}</button>)}</div>
  <div className="sideBody" key={tab+r.event}>
@@ -70,8 +71,13 @@ export default function Analysis({openForecast,row:r,idx,go,openFile,openPlayer,
    <button className="link" onClick={()=>data('Events')}>Play log <ArrowUpRight size={14}/></button>
    <button className="link" onClick={()=>data('Charting-'+r.season)}>FTN entry <ArrowUpRight size={14}/></button>
  </div>}
+ {sidelines.length>0&&tab==='Evidence'&&<div className="card">
+   <div className="bar"><h3>Sideline · {sidelines.length} views</h3>
+   <button className="link" onClick={()=>choose('Calls')}>Review <ChevronRight size={14}/></button></div>
+   <p>{sidelines.map(w=>w.stage).filter((v,i,a)=>a.indexOf(v)===i).join(' · ')} · {sidelines[0].team} · {sidelines.map(w=>w.media_in+'–'+w.media_out).join(' · ')}</p>
+ </div>}
  {gap&&tab==='Evidence'&&<div className="card">
-   <h3>Broadcast gap</h3><p>{gap.reason}</p>
+   <h3>{r.frames?.length?'Mapped from a second source':'Broadcast gap'}</h3><p>{gap.reason}</p>
    <Link href={gap.source}>Check this edit</Link>
  </div>}
  {tab==='Evidence'?<>
@@ -95,6 +101,13 @@ export default function Analysis({openForecast,row:r,idx,go,openFile,openPlayer,
  <button className="link" onClick={()=>data('Charting-'+r.season)}>Charting fields <ArrowUpRight size={14}/></button>
  <h3>Coach account</h3><p>{r.coach?r.note:'No attributed explanation linked.'}</p><Link href={r.coach}>Read account</Link>
  <h3>Sideline</h3><p>{angle?.sidelines||'Unknown'} · exact call and signal meaning unknown.</p>
+ {sidelines.map((v,i)=><section className="sideObservation" key={i}>
+    <div className="bar"><b>{v.stage} · {v.team}</b>
+      <Link href={timedSource(v.source,v.media_in)}>{v.media_in}–{v.media_out}</Link>
+    </div>
+    <p>{v.observation}</p>
+    <small>{v.confidence} {v.limits}</small>
+  </section>)}
  {extra.map((v,i)=><p key={i}>{v.team} {v.kind} · Q{v.quarter} {v.clock}</p>)}
  <button className="link" onClick={()=>data('Sidelines')}>Sideline notes <ArrowUpRight size={14}/></button><button className="link" onClick={()=>data('Calls')}>Call log <ArrowUpRight size={14}/></button>
  </div>:<><Estimate row={r} open={openForecast}/><Compare r={r} go={go}/></>}

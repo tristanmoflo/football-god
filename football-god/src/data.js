@@ -56,12 +56,17 @@ if(files.includes('NFL-Pro-Lineups.csv'))for(const v of readTable('NFL-Pro-Lineu
  pro.get(v.event).push({...v,provider:'NFL Pro'})
 }
 export const lineup=r=>lineupsFor(r.event,participation,pro)
+export const sidelineWindows=new Map()
+for(const x of readTable('Sideline-observations.csv')){
+ if(!sidelineWindows.has(x.event))sidelineWindows.set(x.event,[])
+ sidelineWindows.get(x.event).push(x)
+}
 const search=new Map()
 for(const r of rows){
  if(!games.has(r.game_id))games.set(r.game_id,[])
  games.get(r.game_id).push(r)
  const p=participation.get(r.event)
- search.set(r.event,[r.event,r.season,r.t,club(r.opp),r.clock,r.k,r.dir,r.flag,r.chart,r.note,r.scorer,r.names,r.observations,r.mentions,r.views,r.segments,r.film,result(r),pro.get(r.event)?.map(v=>v.full_name),p?.offense_names,p?.defense_names,p?.defense_coverage_type].join(' ').toLowerCase())
+ search.set(r.event,[r.event,r.season,r.t,club(r.opp),r.clock,r.k,r.dir,r.flag,r.chart,r.note,r.scorer,r.names,sidelineWindows.get(r.event)?.map(w=>[w.team,w.stage,w.observation,w.limits]),r.observations,r.mentions,r.views,r.segments,r.film,result(r),pro.get(r.event)?.map(v=>v.full_name),p?.offense_names,p?.defense_names,p?.defense_coverage_type].join(' ').toLowerCase())
 }
 export const matches=(r,s)=>!s||s.trim().toLowerCase().split(/\s+/).every(w=>search.get(r.event).includes(w))
 import {timedSource,mediaTime} from './sources'

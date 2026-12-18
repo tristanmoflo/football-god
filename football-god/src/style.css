@@ -141,3 +141,6 @@ dialog{margin:auto;padding:0;border:1px solid #444c50;width:min(92%,640px);backg
  .transport:has(.timeline){flex-wrap:wrap;height:auto;justify-content:center;row-gap:0;padding-block:5px}
  .transport .timeline{order:1;flex:0 0 100%;height:44px}
 }
+.sideObservation{padding:10px 12px;border-left:2px solid #8aafd3;background:#1a232b;margin:10px 0}
+.sideObservation .bar{flex-wrap:wrap;font-size:12px}
+.sideObservation small{display:block;color:#aab8c5;font-size:11px;line-height:1.55}
