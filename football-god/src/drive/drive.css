@@ -72,3 +72,10 @@
 }
 @media(max-width:420px){.defensiveCalls button{white-space:normal}}
 .driveReplays{display:flex;gap:10px}.driveReplays button{white-space:nowrap;min-width:80px}
+.driveRadar{position:absolute;z-index:1;right:13px;bottom:13px;width:clamp(146px,18%,236px);background:#091410da;border:1px solid #87968e80;box-shadow:0 4px 20px #0006;pointer-events:none;border-radius:4px}
+.driveOptions [aria-pressed=true]{color:var(--lime);border-color:#9bbf58;background:#233021}
+.replayMoments{display:flex;flex-wrap:wrap;gap:6px}
+.replayMoments button{font:italic 700 16px var(--display);text-transform:uppercase;padding:5px 12px;gap:9px;color:#d9e3ed;border:1px solid #3e474b;border-radius:4px;background:#1a2229}
+.replayMoments button[aria-pressed=true]{border-color:#adcf60;color:var(--lime);background:#232d19}
+.replayMoments small{font:500 11px var(--mono);text-transform:none;color:inherit}
+@media(max-width:670px){.driveRadar{width:clamp(97px,27%,135px);bottom:9px;right:8px}.replayMoments button{font-size:14px;flex:1;gap:2px;flex-direction:column;padding:4px}.driveOptions button{padding-inline:7px}.driveStatus{max-width:65%}}

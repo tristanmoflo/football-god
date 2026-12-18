@@ -1,11 +1,12 @@
 import React,{useEffect,useRef,useState} from 'react'
-import {ArrowRight,ArrowUpRight,Camera,Moon,Pause,Play,RotateCcw,Sun,Timer} from 'lucide-react'
+import {ArrowRight,ArrowUpRight,Camera,Map,Moon,Pause,Play,RotateCcw,Sun,Timer} from 'lucide-react'
 import {makeSnap,snap,tick,TICK,PRESSURE_YARDS,throwTo,nearest,names,calls,capture,compareThrows,steering} from './engine'
 import {compareCoverages} from './engine'
 import {cpuCall,changeDefender,defenderName,breakOnBall,defenseStick} from './defense'
 import {DefenseControls,DefensiveCall,DefenseReview} from './Defense.jsx'
 import {recordPractice} from './practice'
 import {gameView} from './render'
+import {Radar,ReplayMoments} from './Radar.jsx'
 import {demo,startAt,rows,club,downText,result} from '../data'
 import {situation} from '../analysis'
 import {forecasts} from '../forecast'
@@ -44,6 +45,7 @@ export default function Drive({row,go,blocked,retry,report}){
   const [start,choose]=useState(0),[night,lights]=useState(true),[view,setView]=useState('Wide')
   const [trace,setTrace]=useState(true),[speed,tempo]=useState(.75),[log,history]=useState([]),[fallback,flat]=useState(false)
   const [,paint]=useState(0)
+  const [radar,showMap]=useState(true)
   const game=useRef(null),mount=useRef(null),display=useRef(null),controls=useRef({}),keyboard=useRef(new Set())
   const canvas=useRef(null)
   const pref=useRef(null),lastKey=useRef(0)
@@ -183,6 +185,7 @@ export default function Drive({row,go,blocked,retry,report}){
         if(ready)hike();else if(dead&&!review)advance();else pause()
       }
       if(k==='p'||k==='escape')pause()
+      if(k==='m')showMap(v=>!v)
       if(k==='c')setView(v=>views[(views.indexOf(v)+1)%views.length])
       if(/^[1-5]$/.test(k))target(Number(k))
     }
@@ -221,6 +224,7 @@ export default function Drive({row,go,blocked,retry,report}){
         <Camera size={16}/>
         <select aria-label="Game camera" value={view} onChange={e=>setView(e.target.value)}>{views.map(v=><option key={v}>{v}</option>)}</select>
         <select aria-label="Simulation speed" value={speed} onChange={e=>tempo(+e.target.value)}>{[.35,.5,.75,1,1.25].map(v=><option value={v} key={v}>{v}×</option>)}</select>
+        {!fallback&&<button className="basic" title="Field map (M)" aria-label="Field map" aria-pressed={radar} onClick={()=>showMap(v=>!v)}><Map size={16}/></button>}
         <button className="basic" title="Change game lighting" onClick={()=>lights(!night)}>{night?<Moon size={16}/>:<Sun size={16}/>}</button>
       </div>
     </div>
@@ -230,6 +234,7 @@ export default function Drive({row,go,blocked,retry,report}){
           if(e.target.closest('button')||!live)return
           e.currentTarget.setPointerCapture(e.pointerId);lastKey.current={x:e.clientX,y:e.clientY}
         }} onPointerMove={steer} onLostPointerCapture={()=>{controls.current={}}}>
+          {radar&&!fallback&&(!dead||review)&&<Radar state={shown} frames={tape(g)} end={review?g.replay:g.record.length-1}/>}
           {fallback&&<canvas width="1140" height="620" ref={canvas}/>}
           <div className="driveHud"><span>{line(s)}</span><b>{field(s.spot)}</b><span>{shown.defend?shown.shell:action.name}</span>
             <em><Timer size={14}/>{shown.time.toFixed(2)}s</em>
@@ -260,7 +265,8 @@ export default function Drive({row,go,blocked,retry,report}){
             :<span>{dead?(finished.over?'Drive complete':line(finished)+' · '+field(finished.spot)):ready?'Inside handoff · steer through the opening':heading[s.phase]}</span>}
           </>}
         </div>
-        <p className="driveHelp">{alt?'Simulated from the original release. End replay to return to your drive.':review?'Scrub through the snap or press P to pause. Change your angle with C.':
+        {review&&<ReplayMoments frames={tape(g)} index={g.replay} jump={i=>replayAt(i)}/>}
+        <p className="driveHelp">{alt&&s.defend?'The offense reads the new coverage from the snap. End replay to return to your drive.':alt?'Simulated from the original release. End replay to return to your drive.':review?'Scrub through the snap or press P to pause. Change your angle with C.':
           s.defend?dead?'Replay any coverage to see how the quarterback responds. The original result stands.':'Steer with WASD, arrows or a drag. Q switches defenders. E attacks the ball. Release to return to assignment.':
           finished&&g.choices?'Choose a receiver in Decision review to test the same throw. Your drive keeps its original result.':
           'Snap with Space. Pass with 1–5 or tap a target. Steer with WASD, arrows or a drag on the field. The runner advances automatically. Press P to pause.'}</p>
