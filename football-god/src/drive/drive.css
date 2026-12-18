@@ -52,3 +52,4 @@
 .driveAlternates button:hover,.driveAlternates button[aria-pressed=true]{color:var(--lime);border-color:#b9fa4b;background:#242e1a}
 .driveDebrief .originalReplay{margin:10px 0 0}
 @media(max-width:670px){.driveAlternates button{min-height:44px}}
+.driveControls .trace[aria-pressed=true]{color:var(--lime);border-color:#86ae40}

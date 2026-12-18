@@ -1,5 +1,5 @@
 const early = new Set(['Setup','Motion','Snap'])
-const finish = new Set(['Kick','Block','Contact','Down','Knee down','Score','Pylon','Boundary','Catch','Finish','Tackle','Contest','Recovery','Pursuit','Depth'])
+const finish = new Set(['Kick','Block','Contact','Down','Pile','Knee down','Score','Pylon','Boundary','Catch','Finish','Tackle','Contest','Recovery','Pursuit','Depth'])
 function groupSamples(frames=[]){
   // A catch followed by a run is an intermediate moment. Classify the
   // contiguous start and finish so new labels can never reorder a play.

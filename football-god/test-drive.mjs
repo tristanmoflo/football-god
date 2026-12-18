@@ -117,3 +117,16 @@ recordPractice(rush)
 assert.equal(practiceLog().volatile,true)
 assert.equal(practiceLog().rows.length,1)
 console.log('Practice retry, retention and storage fallback checks passed')
+
+import {steering} from './src/drive/engine.js'
+const cut=(touch,batch)=>{
+  const s=makeSnap({concept:3,seed:2})
+  snap(s)
+  while(!s.verdict)for(let i=0;i<batch;i++){
+    const stick=touch?steering(s,0,0,{x:0,z:1}):steering(s,0,1,{})
+    tick(s,stick)
+  }
+  return s.verdict
+}
+assert.deepEqual(cut(true,1),cut(false,8))
+assert.deepEqual(cut(true,12),cut(false,1))

@@ -320,3 +320,12 @@ export function compareThrows(atRelease){
     return {i,frames,verdict:alt.verdict,space:alt.releaseInfo.space,flight:alt.throw.duration}
   })
 }
+
+// Resolve direction on the simulation tick. A held drag must transition from
+// pocket movement to a forward-running cut even without another pointer event.
+export function steering(s,x,z,touch){
+  const carry=s.phase==='carry'
+  if(x||z)return {x:x||(carry?.75:0),z}
+  if(!carry||touch.x===undefined)return touch
+  return {x:Math.max(.75,touch.x),z:touch.z}
+}

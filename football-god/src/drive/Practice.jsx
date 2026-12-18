@@ -60,7 +60,7 @@ export default function Practice({start}){
      <Band title="Under 1 yd" rows={throws.filter(r=>r.space<1)}/>
      <Band title="1 to under 3 yd" rows={throws.filter(r=>r.space>=1&&r.space<3)}/>
      <Band title="3 yd or more" rows={throws.filter(r=>r.space>=3)}/>
-     <p>Completions by nearest rusher</p>
+     <p>Completions by nearest defender to QB</p>
      <Band title="Under 2.5 yd" rows={throws.filter(r=>r.pressure<2.5)}/>
      <Band title="2.5 yd or more" rows={throws.filter(r=>r.pressure>=2.5)}/>
     </section>

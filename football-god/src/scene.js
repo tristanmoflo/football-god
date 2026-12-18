@@ -12,6 +12,8 @@ const kit={
  MIA:{primary:'#f5f5f2',secondary:'#007f85',helmet:'#f7f7fa',pants:'#009496'},
  DEN:{primary:'#f6f7fa',secondary:'#182d47',helmet:'#1d3352',pants:'#152944'},
  WAS:{primary:'#f9f8ef',secondary:'#6d1527',helmet:'#68192e',pants:'#eeb82d'},
+ DAL:{primary:'#f7f7f6',secondary:'#224384',helmet:'#b7c3ce',pants:'#b3c5cd'},
+ ARI:{primary:'#f9f8f6',secondary:'#911830',helmet:'#f5f4ed',pants:'#f3f2ef'},
  ATL:{primary:'#191a20',secondary:'#f7f5f0',helmet:'#b41325',pants:'#fcf9f1'},
  LV:{primary:'#f8f8f8',secondary:'#15191c',helmet:'#bfc3c5',pants:'#aaadb2'},
  LAR:{primary:'#1241ba',secondary:'#ffcd10',helmet:'#1746ae',pants:'#ffca20'}
@@ -168,15 +170,17 @@ export function setup(el,select,sync=null){
    const trench=['C','G','T','LG','LT','RG','RT','OL','DL','DE','DT','NT','LS','C/G','T/G','G/T','G/C'].includes(role)
    const target=off&&['WR','TE','RB','FB'].includes(role)&&row.mentions?.some(m=>m[0]===team&&+m[1]===+n&&m[3].split('|').includes('receiver'))
    const kicking=off&&row.k==='FG'
+   const returning=row.k==='FG'&&row.frames.some(p=>p[0]==='Return')&&['Loose ball','Return','Down'].includes(f)
    const down=qb&&role==='QB'&&(f==='Knee down'||(f==='Contact'&&row.frames.some(p=>p[0]==='Knee down')))
-   const stance=down?'kneel':kicking&&role==='P'?'hold':kicking&&role==='K'&&f==='Kick'?'kick':qb?'qb':trench&&Math.abs(dep)<=8?'line':f==='Setup'?(off?'set':'cover'):target&&['Contest','Pylon','Catch'].includes(f)?'catch':'run'
+   const stance=returning?'run':down?'kneel':kicking&&role==='P'&&['Setup','Snap','Kick'].includes(f)?'hold':kicking&&role==='K'&&f==='Kick'?'kick':qb?'qb':trench&&Math.abs(dep)<=8?'line':f==='Setup'?(off?'set':'cover'):target&&['Contest','Pylon','Catch'].includes(f)?'catch':'run'
    let uniform=kit[club(team)]
-   if(team==='SF'&&['MIA','WAS','DEN','LV'].includes(row.opp))uniform={...uniform,primary:'#b90d25',secondary:'#fffaf5'}
+   if(team==='SF'&&['MIA','WAS','DEN','LV','ARI'].includes(club(row.opp)))uniform={...uniform,primary:'#b90d25',secondary:'#fffaf5'}
+   if(team==='SF'&&row.opp==='DAL')uniform={...uniform,primary:'#b90d25',secondary:'#fffaf5',pants:'#f9f9f9'}
    if(team==='SF'&&row.opp==='LAC')uniform={...uniform,pants:'#f9f9f9'}
    if(row.season===2026&&+row.w===14)uniform=team==='SF'?{...uniform,primary:'#19181b',secondary:'#e11635',pants:'#222126'}:{...uniform,primary:'#fafcfb',secondary:'#194cb8',pants:'#194cb8'}
    const actor=createAthlete({...uniform,number:n,pose:stance,seed:n+1})
    actor.position.set(start+dep,0,lat-80/3)
-   if(!off)actor.rotation.y=Math.PI
+   if(!off||returning)actor.rotation.y=Math.PI
    actor.userData.key=team+n
    stage.add(actor)
    landmarks.push(actor.position.clone(),actor.position.clone().add(new T.Vector3(0,2,0)))

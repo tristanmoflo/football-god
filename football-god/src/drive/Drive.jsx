@@ -1,6 +1,6 @@
 import React,{useEffect,useRef,useState} from 'react'
 import {ArrowRight,ArrowUpRight,Camera,Moon,Pause,Play,RotateCcw,Sun,Timer} from 'lucide-react'
-import {makeSnap,snap,tick,TICK,throwTo,nearest,names,calls,capture,compareThrows} from './engine'
+import {makeSnap,snap,tick,TICK,throwTo,nearest,names,calls,capture,compareThrows,steering} from './engine'
 import {recordPractice} from './practice'
 import {gameView} from './render'
 import {demo,startAt,rows,club,downText,result} from '../data'
@@ -38,7 +38,7 @@ export default function Drive({row,go,blocked,retry,report}){
   const presets=valid(row)?[{name:'From '+row.event,spot:startAt(row),down:+row.down,distance:+row.dist},...choices]:choices
   const starts=retry?[{...retry,name:'Retry snap'},...presets]:presets
   const [start,choose]=useState(0),[night,lights]=useState(true),[view,setView]=useState('Wide')
-  const [speed,tempo]=useState(.75),[log,history]=useState([]),[fallback,flat]=useState(false)
+  const [trace,setTrace]=useState(true),[speed,tempo]=useState(.75),[log,history]=useState([]),[fallback,flat]=useState(false)
   const [,paint]=useState(0)
   const game=useRef(null),mount=useRef(null),display=useRef(null),controls=useRef({}),keyboard=useRef(new Set())
   const canvas=useRef(null)
@@ -47,10 +47,10 @@ export default function Drive({row,go,blocked,retry,report}){
   const g=game.current,s=g.s,review=g.replay>=0,shown=review?tape(g)[g.replay]:s
   const ready=s.phase==='ready',dead=!!s.verdict,live=!dead&&!ready&&!review
   const update=()=>paint(n=>n+1)
-  pref.current={view,night,speed,blocked}
+  pref.current={view,night,speed,blocked,trace}
   function draw(){
     const a=g.replay>=0?tape(g)[g.replay]:g.s
-    if(display.current)display.current.draw(a,pref.current.view,pref.current.night)
+    if(display.current)display.current.draw(a,pref.current.view,pref.current.night,g.replay>=0&&pref.current.trace)
     if(canvas.current)drawMap(canvas.current,a)
   }
   function load(config){
@@ -78,10 +78,12 @@ export default function Drive({row,go,blocked,retry,report}){
   }
   function replayAt(i,paused=true,alt=i<0?null:g.alt){
     g.alt=alt
+    if(alt&&innerWidth<=950)mount.current?.scrollIntoView({block:'nearest'})
     g.replay=i;g.paused=paused;g.remainder=0;g.last=performance.now();draw();update()
   }
   function pause(){
     if(g.s.phase==='ready'||(g.s.verdict&&g.replay<0))return
+    if(g.replay>=0&&g.paused&&g.replay===tape(g).length-1)return replayAt(0,false)
     g.paused=!g.paused;g.last=performance.now();update()
   }
   useEffect(()=>{
@@ -104,10 +106,9 @@ export default function Drive({row,go,blocked,retry,report}){
         const has=(a,b)=>+(keys.has(a)||keys.has(b))
         const x=has('w','arrowup')-has('s','arrowdown')
         const z=has('d','arrowright')-has('a','arrowleft')
-        const stick=x||z?{x:x||(g.s.phase==='carry'?.75:0),z}:controls.current
         while(g.remainder>=TICK&&!g.s.verdict){
           if(g.queued&&throwTo(g.s,g.queued))g.queued=0
-          tick(g.s,stick);g.remainder-=TICK
+          tick(g.s,steering(g.s,x,z,controls.current));g.remainder-=TICK
           if(g.s.throw?.t===g.s.time)g.release=capture(g.s)
           if(g.s.verdict){
             if(g.release)g.choices=compareThrows(g.release)
@@ -127,7 +128,7 @@ export default function Drive({row,go,blocked,retry,report}){
     window.addEventListener('blur',blur)
     return ()=>{cancelAnimationFrame(raf);window.removeEventListener('blur',blur);display.current?.dispose();display.current=null}
   },[])
-  useEffect(()=>{draw()},[view,night,fallback])
+  useEffect(()=>{draw()},[view,night,fallback,trace])
   useEffect(()=>{if(blocked&&live&&!g.paused)pause()},[blocked])
   useEffect(()=>{
     const down=e=>{
@@ -155,7 +156,7 @@ export default function Drive({row,go,blocked,retry,report}){
     const {x,y}=lastKey.current
     const side=Math.max(-1,Math.min(1,(e.clientX-x)/60))
     const depth=Math.max(-1,Math.min(1,(y-e.clientY)/60))
-    controls.current={x:g.s.phase==='carry'?Math.max(.35,depth):depth,z:side}
+    controls.current={x:depth,z:side}
   }
   const action=calls[s.concept],finished=s.verdict
   const pass=!action.run&&(s.phase==='read'||s.phase==='snap')
@@ -201,6 +202,7 @@ export default function Drive({row,go,blocked,retry,report}){
         <div className="driveControls">
           {review?<><button aria-label="Play or pause replay" onClick={()=>g.replay===tape(g).length-1?replayAt(0,false):pause()}>{g.paused?<Play size={18}/>:<Pause size={18}/>}</button>
             <input aria-label="Replay time" type="range" min="0" max={tape(g).length-1} value={g.replay} onChange={e=>replayAt(+e.target.value)}/>
+            {s.throw&&!fallback&&<button className="basic trace" aria-pressed={trace} onClick={()=>setTrace(v=>!v)}>Path</button>}
             <button className="basic" onClick={()=>replayAt(-1,false)}>End replay</button></>:<>
             {ready?<button className="driveSnap" onClick={hike}><Play size={16} fill="currentColor"/>Snap ball <kbd>Space</kbd></button>
               :dead?<button className="driveSnap" onClick={advance}>{finished.over?'New drive':'Next down'}<ArrowRight size={16}/></button>
@@ -223,7 +225,7 @@ export default function Drive({row,go,blocked,retry,report}){
           <div className="driveHead"><h2>Decision review</h2><span>Snap {log.length+1}</span></div>
           <div className="kv"><span>Defense</span><strong>{s.shell}</strong></div>
           {s.releaseInfo?<><div className="kv"><span>Release</span><strong>{s.releaseInfo.time.toFixed(2)}s · {names[s.target]}</strong></div>
-            <div className="kv"><span>Nearest rusher</span><strong>{s.releaseInfo.pressure.toFixed(1)} yd</strong></div>
+            <div className="kv"><span>Closest to QB</span><strong>{s.releaseInfo.pressure.toFixed(1)} yd</strong></div>
             {g.choices&&<>
               <p>Replay a different throw</p>
               <div className="driveAlternates">

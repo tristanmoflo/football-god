@@ -93,6 +93,14 @@ export function gameView(el,initial){
   const los=plane(.105,53.33,mat('#4edbfb',.8),.025),gain=plane(.145,53.33,mat('#ffda3e',.96),.029)
   const ball=football(),shadow=plane(.65,.47,contactMat,.022)
   layer.add(los,gain,...shadows,highlight,ball,shadow)
+  // Use only simulated flight samples that have already happened. The path
+  // ends on the last airborne frame, including an early interception.
+  const trail=new T.InstancedMesh(new T.SphereGeometry(.052,8,6),mat('#d3ff64',.94),80)
+  trail.frustumCulled=false
+  const trailNode=new T.Object3D()
+  const catchMarker=new T.Mesh(new T.RingGeometry(.8,.87,48),mat('#f9d363',.92))
+  catchMarker.rotation.x=-Math.PI*.5
+  layer.add(trail,catchMarker)
   scene.add(layer)
   const aim=new T.Vector3(),eye=new T.Vector3(),temp=new T.Vector3(),target=new T.Vector3()
   let w=1,h=1,lastNight,paths,showing,lastTime=0,lastView,lastState
@@ -104,8 +112,8 @@ export function gameView(el,initial){
     cam.updateProjectionMatrix()
     if(lastState)draw(...lastState,true)
   }
-  function draw(s,view,night,reset=false){
-    lastState=[s,view,night]
+  function draw(s,view,night,trace=false,reset=false){
+    lastState=[s,view,night,trace]
     const ready=s.phase==='ready'
     if(lastNight!==night){lights.set(night);lastNight=night}
     if(showing!==s.paths){
@@ -134,8 +142,26 @@ export function gameView(el,initial){
     highlight.position.set(tracked.x,.046,tracked.z)
     ball.position.set(s.ball.x,s.ball.y,s.ball.z)
     shadow.position.set(s.ball.x,.022,s.ball.z)
+    trail.count=0
+    catchMarker.visible=false
     if(s.throw){
       const {a,b,t,duration}=s.throw
+      if(trace){
+        const u=Math.min(1,(s.time-t)/duration)
+        const n=Math.min(80,Math.floor(u*duration*38))
+        for(let i=0;i<n;i++){
+          const q=i*u/n
+          trailNode.position.set(a.x+(b.x-a.x)*q,a.y+(b.y-a.y)*q+5.364*duration*duration*q*(1-q),a.z+(b.z-a.z)*q)
+          trailNode.updateMatrix()
+          trail.setMatrixAt(i,trailNode.matrix)
+        }
+        trail.count=n
+        trail.instanceMatrix.needsUpdate=true
+        if(u===1&&s.catchTime!=null){
+          catchMarker.visible=true
+          catchMarker.position.set(b.x,.055,b.z)
+        }
+      }
       temp.set(b.x-a.x,b.y-a.y+5.364*duration*(duration-2*(s.time-t)),b.z-a.z).normalize()
       ball.quaternion.setFromUnitVectors(xAxis,temp);ball.rotateX((s.time-t)*44)
     }else ball.rotation.set(.1,.22,-.1)
@@ -154,7 +180,7 @@ export function gameView(el,initial){
     if(view==='Wide'&&!inPlay){
       // Keep both outside targets in frame. Near our goal or in portrait,
       // gain distance vertically so the camera never crosses the back wall.
-      const need=Math.max(21,46/cam.aspect)
+      const need=calls[s.concept].run?Math.max(16,21/cam.aspect):Math.max(21,46/cam.aspect)
       const behind=Math.min(need*.925,31,Math.max(7,x+8.7))
       eye.set(x-behind,Math.sqrt(Math.max(8.5**2,need**2-behind**2))+1.35,z)
     }
