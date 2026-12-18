@@ -16,7 +16,7 @@
 .shortMarker:after{content:'';position:absolute;top:100%;left:calc(50% - 5px);border:5px solid transparent;border-top-color:#ffbf54}
 .shortPick,.shortMetrics,.shortBranches{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
 .shortPick button,.shortBranches button,.shortAgain{padding:10px 12px;border:1px solid #42505b;background:#141c22;border-radius:5px;text-align:left}
-.shortPick button{font:italic 700 22px var(--display);text-transform:uppercase}
+.shortPick button{display:block;font:italic 700 22px var(--display);text-transform:uppercase}
 .shortPick kbd{font:600 13px var(--mono);color:var(--lime);margin-right:8px}
 .shortPick small{font:500 12px var(--sans,Inter,sans-serif);text-transform:none;color:#b9c9d6;margin-left:12px}
 .shortPick button[aria-pressed=true],.shortBranches button[aria-pressed=true]{background:#263820;border-color:var(--lime);color:var(--lime)}

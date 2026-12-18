@@ -22,6 +22,7 @@ const Film=React.memo(function Film(){
   <h3>49ers film</h3>
   {n>0&&<p>SF ran <b>{runs} of {n}</b> eligible third-and-one plays from under center in the loaded study with a box count.</p>}
   {pair.every(id=>byID.get(id)?.frames?.length)&&<a href={'#compare/'+pair.join('/')+'/phase/2'}>Two third-and-ones at New Orleans <ArrowRight size={14}/></a>}
+  <div><a href="#short-study">Short-yardage dashboard <ArrowRight size={14}/></a></div>
   <small>Only the down, distance and field positions carry over. The calls and athletes in this drill are fictional.</small>
  </section>
 })
