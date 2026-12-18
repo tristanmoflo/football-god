@@ -55,7 +55,7 @@ function Index({row:r,pick,close}){
  </aside>
 }
 function Finder({go,close,initial}){
- const [cap,more]=useState(100),[s,set]=useState(''), [only3D,choose3D]=useState(initial==='3D')
+ const [cap,more]=useState(initial==='3D'?Math.max(100,mapped.length):100),[s,set]=useState(''), [only3D,choose3D]=useState(initial==='3D')
  const list=only3D?rows.filter(r=>r.frames&&matches(r,s)):s?rows.filter(r=>matches(r,s)):rows.filter(r=>r.frames||r.film==='Partial')
  const dialog=useRef()
  useEffect(()=>{dialog.current.showModal()},[])

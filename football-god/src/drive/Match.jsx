@@ -1,6 +1,6 @@
 import React from 'react'
 import {ArrowLeft,ArrowRight,ChevronsRight} from 'lucide-react'
-import {TEAM,boxScore,fgLength,minutes} from './match.js'
+import {TEAM,boxScore,fgLength,minutes,plan} from './match.js'
 import './match.css'
 
 const sign=n=>(n>0?'+':'')+n.toFixed(1)
@@ -115,7 +115,7 @@ export function MatchReview({match,s}){
  if(!after)return null
  const r=after.records.at(-1)
  return <div className="matchNotice">
-   <strong>{after.over?result(after):after.tryPlay?'Try for one or two':team(after.awayBall)+' ball · '+yardline(after.spot)}</strong>
+   <strong>{after.over?result(after):after.tryPlay?(after.awayBall?(plan(after).kick?'Harbor kicks the extra point':'Harbor goes for two'):'Try for one or two'):team(after.awayBall)+' ball · '+yardline(after.spot)}</strong>
    <small>{s.kick?kickLabel(s.kick)+' · ':''}{r.seconds}s play{r.huddle?' + '+r.huddle+'s huddle':''}{r.q!==after.q?' · '+(after.q===3?'Halftime':'End of Q'+r.q):''}</small>
  </div>
 }

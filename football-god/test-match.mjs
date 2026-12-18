@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import {readFileSync,existsSync} from 'node:fs'
 import {unzipSync,strFromU8} from 'fflate'
-import {makeSnap,snap,tick,throwTo,compareCoverages} from './src/drive/engine.js'
+import {makeSnap,snap,tick,throwTo,compareCoverages,EDGE} from './src/drive/engine.js'
 import {prepareKick} from './src/drive/kick.js'
 import {boxScore,newMatch,plan,settlePlay,saveMatch,loadMatch} from './src/drive/match.js'
 import {opponentModel} from './src/forecast.js'
@@ -11,9 +11,44 @@ const score={title:'Touchdown',touch:true,spot:100,first:true,over:true}
 assert.equal(settlePlay(game,mock(game,{})).seconds,103)
 assert.equal(settlePlay(game,mock(game,{}),true).seconds,113)
 assert.equal(settlePlay(game,mock(game,{play:'Out of bounds'})).seconds,116)
+// A receiver driven over the sideline before knee-down still gets the catch,
+// but the offense should not pay for a huddle.
+const boundary=newMatch(106)
+const catchAndRun=makeSnap({...plan(boundary),concept:1})
+snap(catchAndRun)
+while(!catchAndRun.verdict&&catchAndRun.time<18){
+  if(catchAndRun.time>=1.25)throwTo(catchAndRun,2)
+  tick(catchAndRun,catchAndRun.phase==='carry'?{x:.25,z:-1}:{})
+}
+assert(catchAndRun.contact&&Math.abs(catchAndRun.players[catchAndRun.carrier].z)>=EDGE)
+assert(catchAndRun.verdict.outOfBounds)
+const stopped=settlePlay(boundary,catchAndRun)
+assert.equal(stopped.seconds,116)
+assert(stopped.records[0].completed&&stopped.records[0].huddle===0)
+assert.equal(settlePlay(boundary,catchAndRun,true).seconds,116)
+
+// An interception in the passer's end zone scores for the defense. In the
+// opposite end zone the same catch is a touchback.
+const backedUp={...newMatch(2),spot:.5,down:4}
+const pick=makeSnap({...plan(backedUp),concept:2})
+snap(pick)
+while(!pick.verdict&&pick.time<18){
+  if(pick.time>=.48)throwTo(pick,3)
+  tick(pick,{x:0,z:1})
+}
+assert(pick.verdict.turnover&&pick.ball.x<0&&!pick.verdict.safety)
+const pickSix=settlePlay(backedUp,pick)
+assert.equal(pickSix.records[0].title,'Interception touchdown')
+assert(pickSix.away===6&&pickSix.home===0&&pickSix.records[0].creditedAway)
+assert(pickSix.awayBall&&pickSix.tryPlay&&pickSix.spot===85)
+assert.equal(boxScore(pickSix,false).Interceptions,1)
+assert.equal(boxScore(pickSix,false)['Fourth down'],'0 / 1')
+const reverse=settlePlay({...backedUp,awayBall:true},{...pick,defend:true})
+assert(reverse.home===6&&!reverse.awayBall&&reverse.tryPlay&&!reverse.records[0].creditedAway)
 const missed=settlePlay(game,mock(game,{turnover:true,spot:100,over:true}))
 assert.equal(missed.spot,20)
 assert.equal(missed.awayBall,true)
+assert.equal(missed.away,0)
 const turnover=settlePlay(game,mock(game,{downs:true,spot:58.3,over:true}))
 assert(Math.abs(turnover.spot-41.7)<1e-6&&turnover.down===1)
 const safety=settlePlay(game,mock(game,{title:'Safety',safety:true,over:true}))
@@ -23,6 +58,20 @@ const td=settlePlay(expiring,mock(expiring,score))
 assert(td.tryPlay&&!td.over&&td.seconds===0&&td.home===6)
 const two=settlePlay(td,mock(td,score))
 assert(two.home===8&&two.over)
+// Harbor must go for two when a kick would lose at the final whistle.
+const trailing={...newMatch(10),q:4,seconds:1,spot:98,distance:2,awayBall:true,home:8}
+const expired=settlePlay(trailing,mock(trailing,score))
+assert(expired.tryPlay&&expired.seconds===0&&expired.away===6)
+const choice=plan(expired)
+assert(choice.defend&&!choice.kick&&choice.spot===98&&choice.distance===2)
+const conversion=makeSnap(choice)
+snap(conversion)
+while(!conversion.verdict&&conversion.time<18)tick(conversion)
+const tie=settlePlay(expired,conversion)
+assert(tie.over&&tie.home===8&&tie.away===8&&!tie.tryPlay)
+assert.equal(tie.records.at(-1).seconds,0)
+assert.equal(plan({...expired,home:7}).kick,'PAT')
+assert.equal(plan({...expired,awayBall:false,home:4}).kick,'PAT')
 const atHalf={...game,q:2,seconds:3}
 const third=settlePlay(atHalf,mock(atHalf,{}))
 assert(third.q===3&&third.seconds===120&&third.down===1&&third.awayBall)
@@ -36,6 +85,8 @@ const kick=(m,kind,aim,power)=>{
 }
 const k=kick(td,'PAT',0,96)
 assert(k.kick.good&&settlePlay(td,k).home===7)
+const afterPick=settlePlay(pickSix,kick(pickSix,'PAT',0,96))
+assert(afterPick.away===7&&!afterPick.awayBall&&afterPick.spot===30)
 const fg={...game,spot:70}
 const make=kick(fg,'FG',0,100),miss=kick(fg,'FG',9,98)
 assert.equal(settlePlay(fg,make).home,3)
@@ -89,6 +140,14 @@ try{
  Object.defineProperty(globalThis,'localStorage',{configurable:true,value:{getItem:()=>saved,setItem:(key,v)=>{saved=v}}})
  assert(saveMatch(td))
  assert.equal(loadMatch().home,6)
+ for(const valid of [tie,afterPick,stopped]){
+   assert(saveMatch(valid))
+   assert.deepEqual(loadMatch(),JSON.parse(saved))
+ }
+ for(const damage of [{release:undefined},{pressure:'nearby'},{seconds:null},{huddle:'13'},{scheme:{}}]){
+   saved=JSON.stringify({...stopped,records:[{...stopped.records[0],...damage}]})
+   assert.equal(loadMatch(),null)
+ }
  saved='{'
  assert.equal(loadMatch(),null)
 }finally{

@@ -10,11 +10,20 @@ export const newMatch=(seed=Math.floor(Math.random()*1e8),length=120)=>({
   seed,q:1,length,seconds:length,home:0,away:0,over:false,tryPlay:false,
   ...resetSeries(false),records:[]
 })
+function validRecord(r){
+  return r&&typeof r.title==='string'&&typeof r.call==='string'&&
+    (r.scheme==null||typeof r.scheme==='string')&&
+    (r.target==null||(typeof r.target==='string'&&Number.isFinite(r.release)))&&
+    (r.pressure==null||Number.isFinite(r.pressure))&&
+    (!r.kick||r.call!=='Punt'||Number.isFinite(r.net))&&
+    [r.q,r.time,r.spot,r.down,r.distance,r.gain,r.scored,r.seconds,r.huddle].every(Number.isFinite)&&
+    [r.creditedAway,r.awayBall,r.tryPlay,r.kick].every(v=>typeof v==='boolean')
+}
 export function loadMatch(){
   try{
     const m=JSON.parse(localStorage.getItem(key))
-    if(m&&Array.isArray(m.records)&&m.records.length<=1800&&
-      m.records.every(r=>typeof r.title==='string'&&typeof r.call==='string'&&Number.isFinite(r.gain))&&
+    if(m&&Array.isArray(m.records)&&m.records.length<=1800&&m.records.every(validRecord)&&
+      typeof m.over==='boolean'&&typeof m.tryPlay==='boolean'&&
       Number.isInteger(m.seed)&&[60,120,180].includes(m.length)&&
       Number.isInteger(m.seconds)&&m.seconds>=0&&m.seconds<=m.length&&[1,2,3,4].includes(m.q)&&
       [1,2,3,4].includes(m.down)&&[m.away,m.home,m.spot,m.distance].every(Number.isFinite)&&
@@ -34,20 +43,22 @@ function noise(x){
 // All choices are locked before the user selects a call. No peeking at
 // live input or at a future outcome. The defense learns only from past snaps.
 export function plan(m,model){
-  const {down,distance,spot,awayBall:defend}=m
+  const {down,awayBall:defend}=m
   const seed=Math.floor(noise(m.seed+31*m.records.length)*1000000)
   const margin=m.away-m.home
+  const goForTwo=m.tryPlay&&defend&&m.q===4&&margin===-2
+  const spot=goForTwo?98:m.spot,distance=goForTwo?2:m.distance
   const end=m.q%2===0&&m.seconds<=12
   const mustScore=m.q===4&&m.seconds<45&&margin<0
   const kickable=fgLength(spot)<=56
   let kick=null
-  if(m.tryPlay)kick='PAT'
+  if(m.tryPlay)kick=goForTwo?null:'PAT'
   else if(defend){
     if(kickable&&(down===4||end)&&!(mustScore&&margin< -3))kick='FG'
     else if(down===4&&!mustScore&&!end&&(distance>2||spot<45))kick='Punt'
   }
   const base=down>=3?(distance<3?.52:.11):distance>10?.19:.36
-  const tendency=model?.estimate({...m,seconds:Math.ceil(m.seconds*900/m.length)})??base
+  const tendency=model?.estimate({...m,spot,distance,seconds:Math.ceil(m.seconds*900/m.length)})??base
   const runRate=mustScore&&distance>2?Math.min(.13,tendency):tendency
   const user=m.records.filter(r=>!r.awayBall&&!r.kick&&!r.tryPlay).slice(-8)
   const attempts=user.filter(r=>!r.run).length
@@ -70,6 +81,7 @@ export function settlePlay(m,s,quick=false){
   if(m.over||!s.verdict)return m
   const {verdict:v,kick,defend}=s
   const owner=defend?'away':'home',other=defend?'home':'away'
+  const pickSix=v.turnover&&v.spot<=0
   const next={...m,tryPlay:false}
   if(m.tryPlay){
     next[owner]+=kick?(kick.good?1:0):v.touch?2:0
@@ -77,9 +89,9 @@ export function settlePlay(m,s,quick=false){
   }else if(kick){
     if(kick.good)next[owner]+=3
     Object.assign(next,resetSeries(!defend,kick.receiving))
-  }else if(v.touch){
-    next[owner]+=6
-    Object.assign(next,resetSeries(defend,85),{tryPlay:true})
+  }else if(v.touch||pickSix){
+    next[pickSix?other:owner]+=6
+    Object.assign(next,resetSeries(pickSix?!defend:defend,85),{tryPlay:true})
   }else if(v.safety){
     next[other]+=2
     Object.assign(next,resetSeries(!defend,40))
@@ -87,7 +99,7 @@ export function settlePlay(m,s,quick=false){
     const flipped=v.spot>=100?20:clamp(100-v.spot,.1,99.9)
     Object.assign(next,resetSeries(!defend,flipped))
   }else Object.assign(next,{down:v.down,spot:v.spot,distance:v.distance})
-  const inbounds=!m.tryPlay&&!kick&&!v.over&&!['Incomplete','Broken up','Out of bounds'].includes(v.play)
+  const inbounds=!m.tryPlay&&!kick&&!v.over&&!v.outOfBounds&&!['Incomplete','Broken up','Out of bounds'].includes(v.play)
   const huddle=inbounds?(quick?3:13):0
   const sec=m.tryPlay?0:Math.max(1,Math.ceil(v.time))
   next.seconds=Math.max(0,m.seconds-sec-huddle)
@@ -98,7 +110,7 @@ export function settlePlay(m,s,quick=false){
     title:m.tryPlay&&!kick?(scored?'Two points':'Try failed'):v.title,
     play:v.play,gain:kick||v.turnover?0:v.gain,net:kick?.net,first:!!v.first,turnover:!!v.turnover,
     target:s.releaseInfo?names[s.target]:null,completed:!!s.releaseInfo&&s.catchTime!=null,
-    pressure:s.releaseInfo?.pressure,release:s.releaseInfo?.time,creditedAway:v.safety?!defend:defend,
+    pressure:s.releaseInfo?.pressure,release:s.releaseInfo?.time,creditedAway:v.safety||pickSix?!defend:defend,
     scored,home:next.home,away:next.away,seconds:Math.min(sec,m.seconds),
     huddle:Math.min(huddle,Math.max(0,m.seconds-sec))}
   next.records=m.records.concat(record)

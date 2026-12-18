@@ -77,14 +77,16 @@ export function nearest(s,n){
 function end(s,label,x,turnover=false){
   if(s.verdict)return
   const touch=x>=100&&!turnover
+  const pickSix=x<=0&&turnover
   const safety=x<=0&&!turnover
+  const outOfBounds=label==='Out of bounds'||(s.phase==='contact'&&Math.abs(s.players[s.carrier].z)>=EDGE)
   const to=clamp(x,0,100)
   const gain=to-s.spot
   const first=gain>=s.distance-1e-6&&!turnover&&!safety
   const downs=s.down===4&&!first&&!turnover&&!safety&&!touch
   const over=touch||turnover||downs||safety
-  s.verdict={title:touch?'Touchdown':safety?'Safety':downs?'Turnover on downs':label,
-    play:label,turnover,touch,safety,downs,first,over,gain,spot:to,time:s.time,
+  s.verdict={title:pickSix?'Interception touchdown':touch?'Touchdown':safety?'Safety':downs?'Turnover on downs':label,
+    play:label,turnover,touch,safety,downs,first,over,outOfBounds,gain,spot:to,time:s.time,
     down:first?1:s.down+1,distance:first?Math.min(10,100-to):s.distance-gain}
   s.phase='dead'
 }
