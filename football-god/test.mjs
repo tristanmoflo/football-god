@@ -128,3 +128,5 @@ import './test-strategy.mjs'
 import './test-pocket.mjs'
 import './test-book.mjs'
 import './test-rematch.mjs'
+
+import './test-motion.mjs'

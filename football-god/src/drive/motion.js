@@ -1,0 +1,71 @@
+// Display poses are functions of one immutable simulation frame, so seeking,
+// pausing and replaying at a different speed give the same joint locations.
+const {hypot,cos,sin,abs}=Math
+const clip=x=>Math.max(0,Math.min(1,x))
+const smooth=t=>{const x=clip(t);return x*x*(3-2*x)}
+const mix=(a,b,t)=>a+(b-a)*t
+
+export function visualBall(s,out){
+ const {x,y,z}=s.ball
+ out.x=x;out.y=y;out.z=z
+ if(s.kick)return out
+ // Cock the ball behind the throwing ear, then accelerate over the shoulder
+ // to the exact release point used by the ballistic flight.
+ if(s.phase==='windup'){
+   const t=clip(1-(s.throwAt-s.time)/.18),qb=s.players[0]
+   const u=smooth(t/.61),v=clip((t-.61)/.39)**1.55
+   out.x=qb.x+mix(mix(.32,-.22,u),.54,v)
+   out.y=mix(mix(1.42,1.935,u),1.9,v)+.085*sin(v*Math.PI)
+   out.z=qb.z+mix(mix(.12,.45,u),.28,v)
+ }
+ // Move the catch from the arrival point into the ball-side arm, retaining
+ // the actual flight, contact location and official forward progress.
+ if(s.throw&&s.catchTime!=null&&s.phase==='carry'){
+   const t=smooth((s.time-s.catchTime)/.145),b=s.throw.b
+   out.x=mix(b.x,x,t);out.y=mix(b.y,y,t);out.z=mix(b.z,z,t)
+ }
+ return out
+}
+
+export function movement(s,p,ball){
+ const i=p.i,t=s.time,pace=hypot(p.vx,p.vz),ready=s.phase==='ready'
+ const wrap=s.contact&&i===s.tackler,runner=s.contact&&s.carrier===i
+ const passing=!s.kick&&!runner&&i===0&&s.carrier===0&&s.phase!=='carry'
+ const carrying=s.carrier===i&&(s.phase==='carry'||runner)
+ const blocking=!wrap&&i>=6&&i<15&&pace<4.2&&t<3.12
+ const state={t,pace,ready,stride:p.stride,wrap,passing,carrying,blocking,
+   collapse:(wrap||runner)?s.collapse||0:0,lean:s.contact?.side||1,
+   strike:s.kick&&i===0?t-s.kick.start:undefined,holder:s.kick&&s.kick.kind!=='Punt'&&i===5}
+ if(s.kick)return state
+ const dx=ball.x-p.x,dz=ball.z-p.z,dist=hypot(dx,dz)
+ const right=sin(p.heading)*dx+cos(p.heading)*dz
+ const forward=cos(p.heading)*dx-sin(p.heading)*dz
+ const until=s.throw?s.throw.t+s.throw.duration-t:Infinity
+ const arrival=s.throw&&s.target===i?1-smooth(abs(until)/.265):0
+ const handoff=(s.phase==='exchange'||s.phase==='fake')&&i===5
+ const catchGrip=s.catchTime!=null&&s.carrier===i?1-smooth((t-s.catchTime)/.22):0
+ const contest=i>=11&&s.throw&&(s.phase==='flight'||i===s.breakup||i===s.carrier)
+ const playBall=contest?smooth((1.72-dist)/1.07)*smooth((3.05-ball.y)/.89):0
+ const snap=i===8&&t<.12?1-smooth(t/.12):0
+ const draw=passing&&s.phase==='windup'?smooth((t-s.throwAt+.18)/.11):0
+ const follow=i===0&&s.throw?1-smooth((t-s.throw.t)/.235):0
+ const hand=handoff?smooth((1.35-dist)/.65):0
+ const gather=passing?(ready?0:smooth((t-.149)/.118)):0
+ const both=Math.max(arrival,playBall,catchGrip,hand,gather*(1-draw))
+ const left=both*(1-state.collapse)
+ const grip=Math.max(both,snap,gather,carrying?1:0,follow)
+ state.windup=draw
+ state.snap=snap
+ state.follow=follow
+ state.receiving=Math.max(arrival,playBall)
+ state.turn=state.receiving*Math.max(-1.04,Math.min(1.04,Math.atan2(-right,forward)))
+ if(grip>0){
+   const f=1-follow
+   state.grip={left,right:grip,
+     x:follow?.54-.36*f:forward,
+     y:follow?1.90-.81*f:ball.y,
+     z:follow?.28-.66*f:right,
+     overhand:Math.max(draw,follow),tuck:carrying?1-catchGrip:0}
+ }
+ return state
+}

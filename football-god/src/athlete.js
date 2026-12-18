@@ -257,7 +257,7 @@ function leg(mesh,center,foot,side,pants,primary,accent,bulk,seed,kneeling,parts
 
 function arm(mesh,shoulder,elbow,hand,side,primary,secondary,skin,bulk,seed,pose,parts){
   if(parts){
-    parts.push({shoulder,elbow,upper:new Surface(),lower:new Surface()})
+    parts.push({shoulder,elbow,hand,upper:new Surface(),lower:new Surface()})
     mesh=parts.at(-1).upper
   }
   const axis=elbow.clone().sub(hand).normalize();

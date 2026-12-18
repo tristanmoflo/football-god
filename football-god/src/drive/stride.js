@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {armSolver} from './reach.js'
 const {sin,cos,PI,atan2,acos,hypot}=Math
 const mix=T.MathUtils.lerp
 const clamp=T.MathUtils.clamp
@@ -26,7 +27,9 @@ export function makeRig(group,pivot,root,torso,helmet,legs,arms,hip,section,clot
     const forearm=joint(a.lower,shoulder,a.elbow,a.shoulder,'Glove')
     const hipAngle=atan2(l.knee.x-l.hip.x,l.hip.y-l.knee.y)
     const kneeAngle=atan2(l.ankle.x-l.knee.x,l.knee.y-l.ankle.y)-hipAngle
-    return {upper,shin,boot,shoulder,forearm,hipAngle,kneeAngle}
+    const palm=a.hand.clone().sub(a.elbow)
+    const solve=armSolver(shoulder,forearm,palm,i*2-1)
+    return {upper,shin,boot,shoulder,forearm,hipAngle,kneeAngle,solve}
   })
   group.userData.move=(state)=>{
     const {stride,pace,blocking,receiving,passing,carrying,throwing,ready,t}=state
@@ -40,13 +43,14 @@ export function makeRig(group,pivot,root,torso,helmet,legs,arms,hip,section,clot
     const height=state.holder?.56:mix(blocking?.77:.95-.053*set+(.035+.026*bob)*speed,wrap?.58:.519,collapse)
     pivot.position.y=pelvis.position.y=height
     pivot.rotation.z=blocking?-.72:passing?-.07:ready?-.35:-.13-speed*.12+.013*sin(t*4)
-    pivot.rotation.y=throwing ? .65*Math.sin(throwing*2*PI) : -.15*speed*sin(stride)
+    pivot.rotation.y=(state.turn||0)-.15*speed*sin(stride)+.42*(state.windup||0)-.4*(state.follow||0)*(1-(state.follow||0))*4
+    if(state.snap)pivot.rotation.z=mix(pivot.rotation.z,-1.27,state.snap)
     pivot.rotation.z=mix(pivot.rotation.z,wrap?-1.03:-.88,collapse)
     pivot.rotation.x=collapse*lean*(wrap?.22:-.33)
     if(state.holder)pivot.rotation.z=-.42
     if(stretch)pivot.rotation.z+=stretch*.43
     const reach=(receiving||0)*(1-collapse)
-    bones.forEach(({upper,shin,boot,hipAngle,kneeAngle,shoulder,forearm},i)=>{
+    bones.forEach(({upper,shin,boot,hipAngle,kneeAngle,shoulder,forearm,solve},i)=>{
       const side=i*2-1
       const u=(stride/(2*PI)+.5*i)%1
       const plant=.43-.16*speed
@@ -71,7 +75,7 @@ export function makeRig(group,pivot,root,torso,helmet,legs,arms,hip,section,clot
       let arm=-side*.86*sin(stride+.3)*speed+.12
       let bend=.21+.38*speed
       if(blocking){arm=1.5;bend=-.18}
-      if(ready){arm=.1;bend=-.36}
+      if(ready){arm=blocking?.62:.1;bend=blocking?.18:-.36}
       if(passing){arm=.49;bend=.7}
       if(state.holder){arm=.88;bend=-.37}
       if(stretch){arm+=stretch*side*.77}
@@ -82,10 +86,9 @@ export function makeRig(group,pivot,root,torso,helmet,legs,arms,hip,section,clot
       }
       arm=mix(arm,wrap?1.98:i===1?.59:1.04,collapse)
       bend=mix(bend,wrap?.42:i===1?1.24:.5,collapse)
-      shoulder.rotation.z=mix(arm,1.39,reach)
-      shoulder.rotation.x=side*mix(-.12-.12*speed-.89*stretch,.3,reach)
-      forearm.rotation.z=mix(bend,-.79,reach)
-      forearm.rotation.y=side*(passing?.7:carrying?.38:.12)
+      shoulder.rotation.set(side*mix(-.12-.12*speed-.89*stretch,.3,reach),0,mix(arm,1.39,reach))
+      forearm.rotation.set(0,side*(passing?.7:carrying?.38:.12),mix(bend,-.79,reach))
+      if(state.grip)solve(pivot,group.scale,state.grip)
     })
   }
   return group

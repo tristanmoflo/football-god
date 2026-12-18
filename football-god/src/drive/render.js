@@ -5,6 +5,7 @@ import {buildStadium} from '../stadium'
 import {lighting} from '../lighting'
 import {createAthlete} from '../athlete'
 import {calls} from './engine'
+import {movement,visualBall} from './motion.js'
 const colors=[
   {primary:'#c51a37',secondary:'#fff5da',helmet:'#bda064',pants:'#e5bf74'},
   {primary:'#f7f8ff',secondary:'#102842',helmet:'#192b4b',pants:'#162d53'}
@@ -124,29 +125,18 @@ export function gameView(el,initial){
     gain.visible=!s.kick
     highlight.visible=!s.kick
     los.position.x=s.spot;gain.position.x=s.spot+s.distance
+    visualBall(s,ball.position)
     for(const p of s.players){
       const actor=actors[p.i]
-      const speed=Math.hypot(p.vx,p.vz)
-      const catchDelta=s.throw?s.time-s.throw.t-s.throw.duration:-10
-      const reaching=p.i===s.target?clamp(1-Math.abs(catchDelta)/.29,0,1):0
-      const throwing=p.i===0&&s.throwAt?clamp((s.time-s.throwAt+.18)/.4,0,1):0
-      const wrap=s.contact&&p.i===s.tackler
-      const runner=s.contact&&s.carrier===p.i
-      const block=!wrap&&p.i>=6&&p.i<15&&speed<4.2&&s.time<3.12
       actor.position.set(p.x,0,p.z)
       actor.rotation.y=p.heading
-      actor.userData.move({t:s.time,
-        strike:s.kick&&p.i===0?s.time-s.kick.start:undefined,holder:s.kick&&s.kick.kind!=='Punt'&&p.i===5,pace:speed,stride:p.stride,ready,blocking:block,
-        collapse:(wrap||runner)?s.collapse||0:0,wrap,lean:s.contact?.side||1,
-        receiving:reaching,passing:!s.kick&&!runner&&p.i===0&&s.carrier===0&&s.phase!=='carry',
-        carrying:s.carrier===p.i&&(s.phase==='carry'||runner),throwing:runner||throwing===1?0:throwing})
+      actor.userData.move(movement(s,p,ball.position))
       shadows[p.i].position.set(p.x,.015,p.z)
     }
     const tracked=s.players[s.carrier>=0?s.carrier:s.target]
     const selected=s.defend?s.players[s.defender]:tracked
     highlight.position.set(selected.x,.046,selected.z)
-    ball.position.set(s.ball.x,s.ball.y,s.ball.z)
-    shadow.position.set(s.ball.x,.022,s.ball.z)
+    shadow.position.set(ball.position.x,.022,ball.position.z)
     trail.count=0
     catchMarker.visible=false
     if(s.throw){
