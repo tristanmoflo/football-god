@@ -19,6 +19,7 @@ export default function Viewer({row:r,idx,setIdx,selected,setSelected}){
  const [camera,setCam]=useState('3D view'), [lines,setLines]=useState(true),[fallback,setFallback]=useState(false)
  const [playing,run]=useState(false),[speed,setSpeed]=useState(1),[expand,expandTo]=useState(false)
  const ref=useRef(),scene=useRef(),player=useRef()
+ const practice=r.phase==='LAB'
  const frames=r.frames||[],frame=frames[idx],view=r.views?.[idx]
  const phases=frames.length?frames.map(f=>f[0]):r.views?.map((v,i)=>v[0]+' '+v[1])||[]
  const n=phases.length, canPlay=n>1,dt=r.frame_times?.[idx]
@@ -54,13 +55,13 @@ export default function Viewer({row:r,idx,setIdx,selected,setSelected}){
  <div className="screen">
  <div ref={ref} className="canvas"/>
  {fallback&&<Plot row={r} frame={frame} large/>}
- <div className="screenTop"><span className="status"><i/>{frame?'Estimated positions':missing?'No field action':'Field position only'}</span>
+ <div className="screenTop"><span className="status"><i/>{practice?'Illustration':frame?'Estimated positions':missing?'No field action':'Field position only'}</span>
  {!fallback&&<div className="screenActions"><div className="camGroup">{['3D view','Overhead'].map(v=><button className={camera===v?'active':''} key={v} onClick={()=>{setCam(v);scene.current.align()}}>{v}</button>)}</div>
  <button title="Cycle between low and end zone cameras" className={['Low','End zone'].includes(camera)?'active':''} onClick={()=>setCam(camera==='Low'?'End zone':'Low')}><Camera size={17}/>{['Low','End zone'].includes(camera)?camera:''}</button>
  <button title="Reset camera" onClick={()=>{setSelected('');scene.current.align()}}><RotateCcw size={16}/></button>
  <button className={lines?'':'muted'} title="Toggle yard lines" onClick={()=>setLines(!lines)}><Layers size={16}/></button></div>}</div>
  {missing&&<div className="fieldAlert">{description}</div>}
- <div className="lower"><span>{frame?frame[1]+'  /  '+frame[2]+(dt!=null?'  ·  '+(dt>0?'+':'')+dt+'s':'')+'   ·   ±4 yd':r.spot&& !missing?club(r.t)+'   →   '+r.spot+'   ·   '+downText(r):r.event}</span>
+ <div className="lower"><span>{practice?'Formation study':frame?frame[1]+'  /  '+frame[2]+(dt!=null?'  ·  '+(dt>0?'+':'')+dt+'s':'')+'   ·   ±4 yd':r.spot&& !missing?club(r.t)+'   →   '+r.spot+'   ·   '+downText(r):r.event}</span>
  <span>{fallback?'Diagram mode':!frame?'No tracked positions':frame[3].length+' of 22 located'}</span></div>
  </div>
  <div className="transport">
@@ -76,13 +77,13 @@ export default function Viewer({row:r,idx,setIdx,selected,setSelected}){
  <div className="metas">Play {num(r)} <em/> Q{r.q} &nbsp; {r.clock} <em/> {downText(r)} <em/> {r.spot||'—'} {r.y!=null&&<><em/>{gain(r)} YD</>}</div>
  {active&&<button className="selection" onClick={()=>setSelected('')}><Focus size={18}/><span><strong>{active[2]}</strong> · {active[3]}</span> ×</button>}
  {notes.map(([cam,a,b,txt],i)=><div key={i} className="obs"><b>{i+1}</b><p><strong>{r.view_sources?.[cam]?.startsWith('https://')?<a href={r.view_sources[cam]} target="_blank" rel="noreferrer">{cam} ↗</a>:cam} <small>{a}–{b}</small></strong> {txt}</p></div>)}
- {!notes.length&&<p>{description}</p>}
+ {!practice&&!notes.length&&<p>{description}</p>}
  {r.note&&<div className="note"><strong>{r.coach?'Record & reported account':'Event record'}</strong> {r.note}</div>}
  {r.segments?.map(([i,what,team,who,from,to,detail])=><p key={i} className="segment"><b>{i} · {what}</b> {team} {who} &nbsp; {from} {to?'→ '+to:''} {detail}</p>)}
  {r.flag&&<p className="warn">{r.flag}</p>}
  {r.review&&<p>Review · {r.review}</p>}
  {context?.offense_personnel&&<p>Listed personnel · {context.offense_personnel} against {context.defense_personnel}</p>}
- <div className="fine">{frames.length?'Estimated stills · ±1 second · generic figures · no interpolation. ':''}FTN Data via nflverse · CC BY-SA 4.0</div>
+ {!practice&&<div className="fine">{frames.length?'Estimated stills · ±1 second · generic figures · no interpolation. ':''}FTN Data via nflverse · CC BY-SA 4.0</div>}
  </article>
  </main>
 }

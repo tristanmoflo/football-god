@@ -90,10 +90,9 @@ header nav button{height:100%;border-bottom:3px solid transparent;padding:3px 6p
 .empty{color:var(--muted);padding:16px;line-height:2}
 dialog{margin:auto;padding:0;border:1px solid #444c50;width:min(92%,640px);background:#14191e;border-radius:8px}dialog::backdrop{background:#040709ae;backdrop-filter:blur(3px)}
 .finder{padding:16px}.finder h3{margin:18px 5px 12px}.finder nav{max-height:55vh;overflow:auto}.finder nav button{justify-content:start;font-size:13px}.finder b{min-width:120px}.finder nav svg{margin-left:auto}
-.gate{flex:1;position:relative;display:grid;place-items:center;isolation:isolate;overflow:hidden;background:radial-gradient(ellipse at bottom,#283528,transparent 72%),#0b0f12}
-.gateField{position:absolute;inset:25% -60% -40%;background:repeating-linear-gradient(90deg,#cbf8714a 0 2px,transparent 2px 115px),repeating-linear-gradient(0deg,#e4eede14 0 1px,transparent 1px 90px);transform:perspective(480px) rotateX(67deg) rotateZ(-17deg);mask-image:linear-gradient(transparent,#000);z-index:-1}
-.gate section{width:min(92vw,490px);text-align:center;background:#101518ed;border:1px solid #465044;border-radius:10px;padding:40px 24px;box-shadow:0 20px 75px #0005}
-.gate h1{font-size:clamp(45px,8vw,69px);margin:5px 0 26px}.gate p{font-size:18px;font-weight:600}.gate small{display:block;margin-top:18px}.gate .drop{border:1px dashed #737f67;border-radius:5px;padding:22px 10px;margin:20px 0;line-height:2.2}.drop label{padding:8px 12px;border-radius:4px;font-weight:bold;cursor:pointer;margin-left:5px}.over .drop{background:#2d3e20}
+.studyMenu{position:absolute;top:50px;right:12px;z-index:50;width:min(295px,90vw);background:#181e22;border-radius:5px;box-shadow:0 12px 32px #0007;padding:14px;border:1px solid #394148}
+.studyMenu>.bar{padding:0}.studyMenu>*{margin-bottom:10px}.studyMenu label{display:block;cursor:pointer;text-align:center;color:var(--lime)}
+.demoFlag,.sceneList{color:var(--lime)}
 @media(max-width:1190px){.scorebar>div{padding:0 14px}.brand{font-size:24px}header{padding:0 12px}.brand svg{width:36px}header nav{gap:9px}header nav button{font-size:17px;gap:6px}.global{width:auto}.global span,.global kbd{display:none}.dashboard{grid-template-columns:232px minmax(0,1fr) 264px}.playRow{font-size:11px;padding:0 6px}.screenTop{padding:8px}.status{font-size:11px}.screenActions button{padding:0 7px}.scorebar{font-size:19px}.score{gap:13px}.transport{gap:8px}.skip button{padding:0 8px}.story{padding:12px}.index .filters{gap:2px;margin:0 -3px}}
 @media(max-width:1050px){.dashboard{grid-template-columns:1fr 280px}.index{display:none}.phone{display:inline-flex}.drawer .index{display:flex;position:fixed;inset:113px auto 5px 0;width:310px;z-index:15;box-shadow:10px 0 70px #000c}.scorebar>div{padding:0 11px}.scorebar .spot{display:none}.skip button span{display:none}.gameSelect select{font-size:16px}.score{font-size:21px}.score b{font-size:25px}}
 @media(max-width:800px){
@@ -106,3 +105,7 @@ dialog{margin:auto;padding:0;border:1px solid #444c50;width:min(92%,640px);backg
  header nav svg{display:none}header nav button{font-size:16px}.transport{gap:6px;padding:0 7px;height:49px}.transport .play{width:30px;height:28px}.timeline button{font-size:9px}.timeline button:before{top:12px}.timeline i{top:10px}.transport select{font-size:10px;padding:2px;max-width:49px}
  .screenActions{gap:3px}.screenActions button{font-size:12px;padding:0 5px}.screenActions>button{height:30px}.screenActions button[title="Reset camera"]{display:none}.camGroup{padding:2px}.status{font-size:10px;max-width:110px;padding:5px;letter-spacing:0}.lower{font-size:9px;padding:16px 7px 7px}.teamFlag{font-size:17px;padding:3px 8px}.metas{font-size:10px;gap:8px}.actorTag{font-size:11px}.story{font-size:12px}.finder b{min-width:80px}.finder nav button{font-size:11px}.facts{grid-template-columns:1fr 1fr}.analysis .sources{display:block}.watch{width:100%}.expanded .screen{max-height:none}.sheet pre,.doc{padding:11px}
 }
+
+@media(max-width:1100px){.skip button span{display:none}}
+@media(max-width:650px){.scorebar .sceneList{font-size:10px;padding:0 4px}}
+@media(max-width:360px){.scorebar .sceneList{display:none}}

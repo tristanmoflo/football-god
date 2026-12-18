@@ -32,7 +32,7 @@ export default function Analysis({row:r,idx,go,openFile,openPlayer,setSelected,s
  <div className="card"><div className="bar"><h3>Field plot</h3><span>{club(r.t)} →</span></div>
  <Plot row={r} frame={frame}/>
  <div className="legend"><b/>Line of scrimmage <b/>To gain {r.y!=null&&r.y!==0&&!frame&&<><b/>Credit</>}</div></div>
- {people.length>0?<section className="card"><div className="bar"><h3>{obs.length?'On film':'Credited roles'} · {people.length}</h3>{people.length>4&&<button className="link" onClick={()=>show(!all)}>{all?'Less':'View all'}</button>}</div>
+ {people.length>0?<section className="card"><div className="bar"><h3>{r.phase==='LAB'?'Positions':obs.length?'On film':'Credited roles'} · {people.length}</h3>{people.length>4&&<button className="link" onClick={()=>show(!all)}>{all?'Less':'View all'}</button>}</div>
  <div className="roster">{people.slice(0,all?undefined:4).map(([t,n,name,note])=>{
  const found=lookup(r,t,n)
  const inFrame=frame?.[3].some(a=>a[0]===t&&a[1]===n)

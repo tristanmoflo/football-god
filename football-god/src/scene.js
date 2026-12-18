@@ -123,7 +123,7 @@ export function setup(el,select){
   const priorities=[];landmarks=[]
   for(const [team,n,dep,lat] of points){
    const off=club(team)===club(row.t),f=frame[0]
-   const qb=off&&((team==='SF'&&(n===13||n===48))||(club(team)==='LAR'&&n===9)||(team==='SEA'&&n===14))
+   const qb=off&&((team==='SF'&&(n===13||n===48||row.phase==='LAB'&&n===12))||(club(team)==='LAR'&&n===9)||(team==='SEA'&&n===14))
    const stance=['Contest','Pylon','Catch'].includes(f)&&n<60?'catch':f==='Setup'?(n>=60||n===10?'line':qb?'qb':off?'set':'cover'):qb?'qb':n>=60?'line':'run'
    let uniform=kit[club(team)]
    if(team==='SF'&&['MIA'].includes(row.opp))uniform={...uniform,primary:'#b90d25',secondary:'#fffaf5'}

@@ -3,7 +3,10 @@ import {unzipSync,strFromU8} from 'fflate'
 import Papa from 'papaparse'
 import {pickArchive} from './loader'
 export const hosted=!zip
-export const bytes=hosted?await pickArchive():Uint8Array.from(atob(zip),c=>c.charCodeAt(0))
+import {preview} from './preview'
+const saved=hosted?await pickArchive():Uint8Array.from(atob(zip),c=>c.charCodeAt(0))
+export const demo=!saved
+export const bytes=saved||preview()
 const archive=unzipSync(bytes)
 export const files=Object.keys(archive).sort().concat(Object.keys(extras))
 export const readFile=name=>archive[name]?strFromU8(archive[name]):extras[name]||''
@@ -18,7 +21,7 @@ export function download(name,content,type='application/octet-stream'){
 }
 const current=JSON.parse(readFile('season.json'))
 export const seasons={2026:current,...current.history}
-export const rows=[...current.rows,...current.history[2025].rows]
+export const rows=[...current.rows,...(current.history?.[2025]?.rows||[])]
 export const byID=new Map(rows.map(r=>[r.event,r]))
 export const club=t=>({LA:'LAR',ARZ:'ARI'})[t]||t
 export const startAt=r=>{
@@ -32,7 +35,8 @@ export const num=r=>String(r.id).padStart(3,'0')
 export const gain=r=>r.y==null?'—':(r.y>0?'+':'')+r.y
 export const seasonWeek=r=>r.phase==='POST'?(+r.w===19?'Wild Card':'Divisional'):'Week '+r.w
 export const result=r=>r.exclude?'Disputed':r.td?r.k+' TD':({INT:'Interception',Incomplete:'Incomplete',FG:'Field goal',XP:'Extra point'})[r.k]||r.k
-export const label=r=>r.k==='INT'&&r.names.length>=3?r.names[0].split('.').at(-1)+' intercepted by '+r.names[2].split('.').at(-1):result(r)+(r.names.length?' · '+r.names.slice(0,2).join(' / '):'')
+export const label=r=>demo?'Practice · '+r.chart:r.k==='INT'&&r.names.length>=3?r.names[0].split('.').at(-1)+' intercepted by '+r.names[2].split('.').at(-1):result(r)+(r.names.length?' · '+r.names.slice(0,2).join(' / '):'')
+export const mapped=rows.filter(r=>r.frames?.length)
 export const games=new Map()
 export const participation=new Map(readTable('2025/Participation.csv').map(x=>[x.event,x]))
 const search=new Map()
