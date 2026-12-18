@@ -124,3 +124,15 @@ dialog{margin:auto;padding:0;border:1px solid #444c50;width:min(92%,640px);backg
 .listedRow small,.listedRow span{font:500 10px var(--mono);color:#a9bdc7;text-align:right}
 .listedRow .athlink{font-size:12px;line-height:1.3}.listedRow .athlink:disabled{opacity:.75}
 .tabs:has(>button:nth-child(4)) button{font-size:15px;padding-inline:0}
+.timeline{container-type:inline-size}
+.timeline b{display:none}
+@container (max-width:462px){
+ .timeline[data-long=true] button:not(.on) span{display:none}
+ .timeline[data-long=true] button:not(.on) b{display:inline}
+ .timeline[data-long=true] button.on{flex:2.4}
+}
+@container (max-width:240px){
+ .timeline button:not(.on) span{display:none}
+ .timeline button:not(.on) b{display:inline}
+ .timeline button.on{flex:2.4}
+}

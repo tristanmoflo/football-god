@@ -91,7 +91,7 @@ export default function Viewer({row:r,idx,setIdx,selected,setSelected}){
  {canPlay?<><button className="play" title="Play sampled moments" onClick={()=>{if(idx===n-1)step(0);run(!playing)}}>{playing?<Pause fill="currentColor"/>:<Play fill="currentColor"/>}</button>
  <button title="Previous moment" onClick={()=>pick(idx-1)} disabled={!idx}><SkipBack size={15} fill="currentColor"/></button>
  <button title="Next moment" onClick={()=>pick(idx+1)} disabled={idx===n-1}><SkipForward size={15} fill="currentColor"/></button>
- <div className="timeline">{phases.map((p,i)=><button key={i} className={idx===i?'on':''} title={p} onClick={()=>pick(i)}><i/>{frames.length?p:'View '+(i+1)}</button>)}</div>
+ <div className="timeline" data-long={n>4}>{phases.map((p,i)=><button key={i} className={idx===i?'on':''} title={p} aria-label={frames.length?p:'View '+(i+1)} aria-pressed={i===idx} onClick={()=>pick(i)}><i/><span>{frames.length?p:'View '+(i+1)}</span><b aria-hidden="true">{i+1}</b></button>)}</div>
  <select aria-label="Slide speed" value={speed} onChange={e=>setSpeed(+e.target.value)}>{[.5,1,1.5,2].map(v=><option key={v} value={v}>{v}×</option>)}</select></>:<div className="noTimeline"><ScanLine size={18}/>{frame?frame[0]+' · '+frame[1]+' · '+frame[2]:view?view[0]+'  ·  '+view[1]+' – '+view[2]:r.film+'  /  '+r.event}</div>}
  <button title={expand?'Exit expanded view':'Expand viewer'} onClick={()=>expandTo(!expand)}>{expand?<Minimize size={18}/>:<Maximize size={18}/>}</button>
  </div>

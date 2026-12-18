@@ -14,6 +14,9 @@ assert.equal(timedSource('https://www.nfl.com/games/example','01:35'),'https://w
 assert.equal(timedSource(undefined,'01:45'),undefined)
 const fixture=JSON.parse(strFromU8(unzipSync(preview())['season.json']))
 assert(fixture.rows.every(r=>r.film==='Illustration'&&r.frames[0][3].length===22))
+const moments=(...names)=>({frames:names.map(label=>[label])})
+assert.deepEqual(pairedFrames(moments('Motion','Snap','Catch','Run','Down'),moments('Setup','Pocket','Contact')).map(p=>p.indices),
+  [[0,0],[1,-1],[2,1],[3,-1],[4,2]])
 const synthetic = Array.from({length:5},(_,i)=>Array.from({length:16},(_,j)=>({
  event:i+'-'+j,game_id:'game'+i,season:2026,w:String(i+1),t:'SF',opp:'LA',q:2,clock:'3:40',
  down:'3',dist:'4',spot:'LA 48',sf_before:6,opp_before:10,k:j%2?'Run':'Sack',converted:j%3===0,

@@ -15,7 +15,10 @@ const enabled=new Set(choices.map(r=>r.event))
 const presets=[
  ['Interceptions','W01-044','W01-051'],
  ['Goal-line scores','W06-027','W07-012'],
- ['Fourth & one','W04-035','W09-058'],
+ ['McCaffrey in space','W07-008','W09-061'],
+ ['Evans after the catch','W01-013','W06-019'],
+ ['Atlanta opening drive','W07-006','W07-008'],
+ ['Keeper and throw','W09-059','W09-061'],
  ['Denver late drive','W04-156','W04-159'],
  ['Evans on third down','W01-013','W01-016'],
  ['Opening completions','W01-008','W01-009'],
