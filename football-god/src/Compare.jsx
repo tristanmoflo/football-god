@@ -2,6 +2,7 @@ import {unitName} from './lineups'
 import React,{useEffect,useState,useRef} from 'react'
 import {ArrowUpRight,ArrowLeftRight,ChevronRight,ChevronLeft,Link2,Unlink,RotateCcw,Play,Pause,Moon,Sun} from 'lucide-react'
 import {byID,mapped,rows,lineup,club,downText,result,gain,positionOf,viewAt,demo} from './data'
+import {timedSource} from './sources'
 import {setup} from './scene'
 import {Plot,useLight,overlapNote} from './Viewer'
 import {Link} from './Library'
@@ -13,6 +14,10 @@ const enabled=new Set(choices.map(r=>r.event))
 
 const presets=[
  ['Interceptions','W01-044','W01-051'],
+ ['Goal-line scores','W06-027','W07-012'],
+ ['Fourth & one','W04-035','W09-058'],
+ ['Denver late drive','W04-156','W04-159'],
+ ['Evans on third down','W01-013','W01-016'],
  ['Opening completions','W01-008','W01-009'],
  ['Evans · 3rd & 4','W01-008','W01-013'],
  ['Evans at the boundary','W01-074','W01-084'],
@@ -92,7 +97,7 @@ function Panel({side,row,other,idx,choose,channel,camera,reset,go,step,locked,ni
   <Personnel row={row} other={other}/>
   <div className="duoPhases">{row.frames?.map(([label],i)=><button key={i} className={idx===i?'current':''} onClick={()=>step(i)}>{label}{row.frame_times&&<small>{row.frame_times[i]>0?'+':''}{row.frame_times[i]}s</small>}</button>)}</div>
   {frame&&<div className="duoNote">
-   <div className="duoSource">{view&&<Link href={row.view_sources?.[frame[1]]}>{frame[1]} · {frame[2]}</Link>}
+   <div className="duoSource">{view&&<Link href={timedSource(row.view_sources?.[frame[1]],frame[2])}>{frame[1]} · {frame[2]}</Link>}
    <span>{counts.map(([team,n])=>team+' '+n+'/11').join('  ·  ')}</span></div>
    <p>{view?.[3]||row.note}</p>
    {overlapNote(frame)&&<p className="warn">{overlapNote(frame)}</p>}

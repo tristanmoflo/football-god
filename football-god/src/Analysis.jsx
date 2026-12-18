@@ -85,6 +85,6 @@ export default function Analysis({openForecast,row:r,idx,go,openFile,openPlayer,
  </div>:<><Estimate row={r} open={openForecast}/><Compare r={r} go={go}/></>}
  </div>
  <div className="sources">{links.replay&&<Link className="watch" href={links.replay}><Play size={14} fill="currentColor"/> NFL+ replay</Link>}
- <div><Link href={links.book}>Gamebook {r.page?'p.'+r.page:''}</Link><Link href={links.clip}>{links.clip?.includes('nfl.com/videos/')?'NFL clip':'Team clip'}</Link><button className="link" onClick={()=>data('Events')}>Record <ArrowUpRight size={13}/></button></div></div>
+ <div><Link href={links.book}>Gamebook {r.page?'p.'+r.page:''}</Link><Link href={links.clip}>{links.clip?.includes('nfl.com/videos/')?'NFL clip':links.clip?.includes('youtube.com/watch')?'NFL highlights':'Team clip'}</Link><button className="link" onClick={()=>data('Events')}>Record <ArrowUpRight size={13}/></button></div></div>
  </aside>
 }

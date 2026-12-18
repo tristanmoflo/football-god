@@ -64,10 +64,14 @@ for(const r of rows){
  search.set(r.event,[r.event,r.season,r.t,club(r.opp),r.clock,r.k,r.dir,r.flag,r.chart,r.note,r.scorer,r.names,r.observations,r.mentions,r.views,r.segments,r.film,result(r),pro.get(r.event)?.map(v=>v.full_name),p?.offense_names,p?.defense_names,p?.defense_coverage_type].join(' ').toLowerCase())
 }
 export const matches=(r,s)=>!s||s.trim().toLowerCase().split(/\s+/).every(w=>search.get(r.event).includes(w))
+import {timedSource,mediaTime} from './sources'
+export {mediaTime}
 export const sourceFor=r=>{
  const s=seasons[r.season]
  const book=s.books[r.game_id]
- return {book:book&&book+(r.page?'#page='+r.page:''),replay:s.replays[r.game_id],clip:r.replay&&r.replay!==s.replays[r.game_id]?r.replay:r.clip,coach:r.coach}
+ const clip=r.replay&&r.replay!==s.replays[r.game_id]?r.replay:r.clip
+ const start=r.views?.find(([cam])=>r.view_sources?.[cam]===clip)?.[1]
+ return {book:book&&book+(r.page?'#page='+r.page:''),replay:s.replays[r.game_id],clip:timedSource(clip,start),coach:r.coach}
 }
 export const angles=new Map([...readTable('Angles.csv'),...readTable('2025/Angles.csv')].map(a=>[a.event,a]))
 export const summary=r=>(r.views||[]).length+' sampled segments'
@@ -77,7 +81,7 @@ for(const file of ['Gamebook-Rosters.csv','2025/Gamebook-Rosters.csv']){
  for(const v of readTable(file))rosterByGame.set([v.game_id,club(v.team),v.number].join('/'),v)
 }
 export const positionOf=(r,t,n)=>rosterByGame.get([r.game_id,club(t),n].join('/'))?.position||''
-export const mediaTime=value=>String(value).split(':').reduce((sum,part)=>sum*60+Number(part),0)
+
 export function viewAt(r,i){
  const f=r.frames?.[i]
  if(!f)return r.views?.[i]

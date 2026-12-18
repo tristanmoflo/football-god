@@ -6,6 +6,12 @@ import {pairedFrames} from './src/pairing.js'
 import {lineupsFor,unitName} from './src/lineups.js'
 import {preview} from './src/preview.js'
 import {situation,teamInsights} from './src/analysis.js'
+import {timedSource} from './src/sources.js'
+const feed='https://www.youtube.com/watch?v=fixture'
+assert.equal(timedSource(feed,'02:03.8'),feed+'&t=123s')
+assert.equal(timedSource(feed+'&t=0','01:04:36'),feed+'&t=3876s')
+assert.equal(timedSource('https://www.nfl.com/games/example','01:35'),'https://www.nfl.com/games/example')
+assert.equal(timedSource(undefined,'01:45'),undefined)
 const fixture=JSON.parse(strFromU8(unzipSync(preview())['season.json']))
 assert(fixture.rows.every(r=>r.film==='Illustration'&&r.frames[0][3].length===22))
 const synthetic = Array.from({length:5},(_,i)=>Array.from({length:16},(_,j)=>({
