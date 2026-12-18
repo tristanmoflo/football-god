@@ -6,6 +6,40 @@ import {shells,isDefender,playerCredit} from './defense.js'
 export {shells}
 let memory=[]
 let volatile=false
+const receiver=i=>Number.isInteger(i)&&i>=1&&i<=5
+function hasComparison(r){
+  const targets=r.firstDownTargets
+  return !r.defend&&receiver(r.target)&&Number.isFinite(r.release)&&!calls[r.concept]?.run&&
+    Array.isArray(targets)&&targets.length<=5&&targets.every(receiver)&&new Set(targets).size===targets.length
+}
+// Require all five throws from the same release. A missing comparison and
+// a comparison in which no one converted have different denominators.
+function firstDownTargets(s,choices){
+  const f=s.releaseInfo
+  if(!f||s.defend||s.kick||calls[s.concept].run||!Array.isArray(choices)||choices.length!==5)return
+  const targets=[],seen=new Set()
+  for(const a of choices){
+    const frame=a?.frames?.[0]
+    if(!receiver(a?.i)||seen.has(a.i)||frame?.paths!==s.paths||frame?.time!==f.time||
+      frame?.throw?.t!==f.time||frame?.releaseInfo?.target!==a.i||
+      typeof a.verdict?.first!=='boolean'||typeof a.verdict.touch!=='boolean')return
+    seen.add(a.i)
+    if(a.verdict.first||a.verdict.touch)targets.push(a.i)
+  }
+  return targets.sort((a,b)=>a-b)
+}
+export function alternateTargets(r){
+  return hasComparison(r)&&!r.firstDownTargets.includes(r.target)?r.firstDownTargets:[]
+}
+export function readStats(rows){
+  const sample=rows.filter(hasComparison)
+  const available=sample.filter(r=>r.firstDownTargets.length)
+  const converted=available.filter(r=>r.firstDownTargets.includes(r.target)).length
+  const counts=[0,0,0,0,0,0]
+  for(const r of available)for(const i of alternateTargets(r))counts[i]++
+  const alternatives=counts.flatMap((n,i)=>n?[{i,n}]:[]).sort((a,b)=>b.n-a.n)
+  return {compared:sample.length,available:available.length,converted,alternatives}
+}
 function valid(r){
   return r&&(r.scheme==null&&!r.defend||Number.isInteger(r.scheme)&&!!shells[r.scheme])&&(!r.defend||r.defend===true&&isDefender(r.defender))&&Number.isInteger(r.seed)&&r.seed>=0&&Number.isInteger(r.concept)&&!!calls[r.concept]&&
     Number.isInteger(r.down)&&r.down>=1&&r.down<=4&&r.spot>0&&r.spot<100&&r.distance>0&&r.distance<=100&&
@@ -18,7 +52,11 @@ function valid(r){
 export function practiceLog(){
   if(!volatile)try{
     const rows=JSON.parse(localStorage.getItem(key)||'[]')
-    if(Array.isArray(rows))memory=rows.filter(valid).slice(-200).map(r=>r.adjustment?{...r,adjustment:r.defend?null:normalize(r.concept,r.adjustment)}:r)
+    if(Array.isArray(rows))memory=rows.filter(valid).slice(-200).map(r=>{
+      if(!hasComparison(r))delete r.firstDownTargets
+      if(r.adjustment)r.adjustment=r.defend?null:normalize(r.concept,r.adjustment)
+      return r
+    })
   }catch{volatile=true}
   return {rows:memory,volatile}
 }
@@ -28,7 +66,7 @@ function save(rows){
   return {rows,volatile}
 }
 export const clearLog=()=>save([])
-export function recordPractice(s,cutPoint){
+export function recordPractice(s,cutPoint,choices){
   if(!s.verdict)return
   const {spot,distance,down,concept,seed,time,releaseInfo:f,verdict:v}=s
   // Save only simulation parameters and outcomes, never player identities,
@@ -39,6 +77,8 @@ export function recordPractice(s,cutPoint){
     target:f?.target||0,release:f?.time??null,space:f?.space??null,pressure:f?.pressure??null,
     caught:s.catchTime!==null&&!!f}
   if(s.adjustment)row.adjustment=s.adjustment
+  const targets=firstDownTargets(s,choices)
+  if(targets)row.firstDownTargets=targets
   if(s.skill&&!s.defend){
     const {kind,from}=s.skill
     // Measure field position from the actual input, including contact and

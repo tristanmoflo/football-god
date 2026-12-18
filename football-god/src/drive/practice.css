@@ -25,6 +25,15 @@
 .practiceMoves tbody tr{border-top:1px solid #303e48}
 .practiceMoves td:last-child,.practice small.practiceMove{color:#79cfff}
 .practiceAdjustments small{margin-top:5px}
+.practiceReads>div,.practiceReadFilter{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.practiceReads .practiceReadScore{flex-wrap:nowrap;gap:14px;font-size:12px;line-height:1.45;margin-bottom:7px}
+.practiceReadScore strong{white-space:nowrap;color:var(--lime);font:italic 700 25px var(--display)}
+.practiceReads button.basic{display:flex;align-items:center;gap:8px;min-height:38px}
+.practiceReads button.basic[aria-pressed=true]{color:var(--lime);border-color:var(--lime);background:#25341c}
+.practiceReads button b{font:500 12px var(--mono);color:#92d2ff}
+.practiceReadFilter{justify-content:space-between;font-size:13px}
+.practiceReadFilter b,.practice small.practiceAlternative{color:#92d2ff}
+#practiceHistory{scroll-margin-top:12px}
 @media(max-width:400px){.practiceAdjustments :is(th,td){font-size:11px}.practiceAdjustments th+th{padding-left:6px}}
 .practiceMeter{height:8px;background:#2c3944;border-radius:1px;overflow:hidden}.practiceMeter i{display:block;height:100%;background:#79cfff}
 .practiceRow{grid-template-columns:1fr 1fr 1fr 1fr auto;border-top:1px solid #303e48;padding:10px 0;line-height:1.4}

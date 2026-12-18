@@ -7,7 +7,8 @@ import './timing.css'
 const receivers=names.slice(1)
 const clock=t=>t.toFixed(2)+'s'
 const gain=v=>(v.gain>0?'+':'')+v.gain.toFixed(1)+' yd'
-function outcome(v){
+function outcome(v,tryPlay){
+ if(tryPlay)return v.touch?'Two points':'Try failed'
  if(v.touch)return 'Touchdown'
  if(v.turnover||v.safety)return v.title
  if(['Incomplete','Broken up'].includes(v.play))return v.play
@@ -23,13 +24,13 @@ function reason(branch){
  const start='#'+marker+' was '+space.toFixed(1)+' yd from the receiver at release. '
  if(v.turnover)return start+'#'+defender+' intercepted the pass.'
  if(v.play==='Broken up')return start+'#'+defender+' broke up the pass.'
- if(v.play==='Incomplete')return start+'The throw missed. The nearest rusher was '+pressure.toFixed(1)+' yd from the QB.'
+ if(v.play==='Incomplete')return start+'The throw missed. The nearest defender was '+pressure.toFixed(1)+' yd from the QB.'
  if(arrival!=null)return start+'The nearest defender was '+arrival.toFixed(1)+' yd away at the catch.'
  return start
 }
-function gridLabel(branch){
+function gridLabel(branch,tryPlay){
  const t=branch.verdict
- return branch.release==null?'—':readLabel(t)
+ return branch.release==null?'—':readLabel(t,tryPlay)
 }
 function tone(v){
  return v.turnover||v.safety||v.downs?'loss':v.first?'first':v.gain>0?'plus':''
@@ -67,20 +68,20 @@ function WindowGrid({s,drop,rows,alternate,replay}){
      return <td key={a.i}>
       <button className={(original?'actualThrow ':'')+tone(v)} aria-pressed={active}
        aria-label={'Replay '+names[a.i]+' at '+clock(row.time)}
-       aria-description={(original?'Your target and time. ':'')+(a.release==null?'No release':outcome(v))}
-       onClick={()=>play(a)}>{gridLabel(a)}</button>
+       aria-description={(original?'Your target and time. ':'')+(a.release==null?'No release':outcome(v,s.tryPlay))}
+       onClick={()=>play(a)}>{gridLabel(a,s.tryPlay)}</button>
      </td>
     }):<td colSpan="5">Testing…</td>}
    </tr>)}</tbody>
   </table>
-  <small>{s.releaseInfo?'Gold outline = your throw. ':''}Green = first down or TD. PBU = breakup. Dash = no release.</small>
+  <small>{s.releaseInfo?'Gold outline = your throw. ':''}{s.tryPlay?'2PT = success. NO = try failed.':'Green = first down or TD. PBU = breakup.'} Dash = no release.</small>
   {canPlay&&picked?<div className="windowPick" aria-live="polite">
    <div>{selected?'Replay':'Top result'} · {picked.name}</div>
-   <b>{picked.release==null?picked.verdict.play:outcome(picked.verdict)}</b>
+   <b>{picked.release==null?picked.verdict.play:outcome(picked.verdict,s.tryPlay)}</b>
    <p>{reason(picked)}</p>
    <button onClick={()=>play(lead)}><Play size={12}/>Replay top result · {lead.name}</button>
   </div>:results.length===rows.length?<p>No legal release in these five windows.</p>:null}
-  <small>Simulated yards on this snap. QB steering follows your inputs until either release, then goes neutral. Runners go straight ahead. Ranked by scores, first downs, possession and yards.</small>
+  <small>{s.tryPlay?'Simulated two-point attempts.':'Simulated yards on this snap.'} QB steering follows your inputs until either release, then goes neutral. Runners go straight ahead. Ranked by scores, first downs, possession and yards.</small>
  </div>
 }
 
@@ -92,8 +93,8 @@ export default function Timing({s,drop,choices,alternate,replay}){
  const conversions=choices?.filter(a=>a.verdict.first).length
  const verdict=top?.verdict
  return <div className="readReview">
-  {top?<p><strong>At {clock(s.releaseInfo.time)}</strong> · {conversions} of 5 earned a first down or TD.
-   {' '}{top.i===s.target?'Your target matched the top result.':names[top.i]+' led the replays with '+outcome(verdict)+'.'}</p>:
+  {top?<p><strong>At {clock(s.releaseInfo.time)}</strong> · {conversions} of 5 {s.tryPlay?'scored two points.':'earned a first down or TD.'}
+   {' '}{top.i===s.target?'Your target matched the top result.':names[top.i]+' led the replays with '+outcome(verdict,s.tryPlay)+'.'}</p>:
    <p>The pocket closed before a throw. Check whether an earlier release was available.</p>}
   <button className="windowToggle" aria-expanded={open} onClick={()=>setOpen(!open)}>
    <Timer size={15}/>Test throw timing<ChevronDown size={16}/>

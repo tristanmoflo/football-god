@@ -486,11 +486,12 @@ export function compareCoverages(s){
   if(!s.defend||!s.verdict)return []
   return shells.map((name,scheme)=>{
     const alt=makeSnap({...s,defender:s.startDefender,scheme})
+    if('tryPlay' in s)alt.tryPlay=s.tryPlay
     snap(alt)
     const frames=[capture(alt)]
     while(!alt.verdict){
       tick(alt)
-      if(alt.step%4===0||alt.verdict)frames.push(capture(alt))
+      if(alt.step%4===0||alt.verdict||alt.throw?.t===alt.time)frames.push(capture(alt))
     }
     return {i:scheme,name,frames,verdict:alt.verdict,read:alt.releaseInfo?.target}
   })

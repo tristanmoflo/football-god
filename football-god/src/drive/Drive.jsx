@@ -32,7 +32,7 @@ const choices=[{name:'Own 25',spot:25,down:1,distance:10},{name:'Third & long',s
  {name:'Red zone',spot:84,down:1,distance:10},{name:'Goal line',spot:97,down:3,distance:3}]
 const views=['Wide','Pocket','Sky','Sideline','Field level']
 const tape=g=>g.alt?.frames||g.record
-const outcome=v=>v.touch?'TD':v.turnover?'INT':v.safety?'Safety':
+const outcome=(v,tryPlay)=>tryPlay?(v.touch?'Two points':'Try failed'):v.touch?'TD':v.turnover?'INT':v.safety?'Safety':
   v.play==='Incomplete'||v.play==='Broken up'?v.play:yardage(v.gain)+(v.first?' · 1st':'')
 const defensivePhase={read:'Read the QB',windup:'Pass incoming',flight:'Play the ball',carry:'Pursuit'}
 const heading={kick:'Kick in flight',contact:'Contact',ready:'Pre-snap',snap:'Snap',read:'Find a target',windup:'Releasing',flight:'In flight',fake:'Play fake',exchange:'Handoff',carry:'Run',dead:'Play over'}
@@ -249,7 +249,7 @@ export default function Drive({row,go,blocked,retry,report,match,startGame,saved
             if(g.s.adjustment&&g.release)g.routeChoices=compareRoutes(g.s)
             if(g.cutPoint)g.moves=compareMoves(g.cutPoint)
             if(pref.current.match)pref.current.match.finish(g.s)
-            else recordPractice(g.s,g.cutPoint)
+            else recordPractice(g.s,g.cutPoint,g.choices)
           }
           if(g.s.step%4===0||g.s.verdict||g.s.throw?.t===g.s.time)g.record.push(capture(g.s))
         }
@@ -358,7 +358,7 @@ export default function Drive({row,go,blocked,retry,report,match,startGame,saved
           </div>
           {[1,2,3,4,5].map(i=><button key={i} className={'routePin'+(s.adjustment?.routes[i]?' newRoute':'')} data-player={i} aria-pressed={ready?menu===i:undefined} aria-label={(ready?'Set route for ':'Throw to ')+names[i]} hidden={fallback||!!s.kick||s.defend||action.run||(!ready&&!pass)} disabled={(!pass&&!ready)||review||g.paused} onClick={()=>ready?openMenu(i):target(i)}>{i}</button>)}
           {s.defend&&!s.kick&&<div className="controlTag" data-defender="true" hidden={fallback}>{defenderName(shown.players[shown.defender])}</div>}
-          <div className="driveStatus" aria-live="polite"><i/>{now}{review&&shown.verdict&&' · '+(alt?outcome(shown.verdict):shown.verdict.title)}{pressure!=null&&pressure<PRESSURE_YARDS&&<b>Pressure</b>}</div>
+          <div className="driveStatus" aria-live="polite"><i/>{now}{review&&shown.verdict&&' · '+(alt||s.tryPlay&&!s.kick?outcome(shown.verdict,s.tryPlay):shown.verdict.title)}{pressure!=null&&pressure<PRESSURE_YARDS&&<b>Pressure</b>}</div>
           {dead&&!review&&<div className="driveResult">
             <small>{match?.m.tryPlay?'Try':line(s)} · {s.kick?.kind||(s.defend?action.name:s.shell)}</small>
             <h2>{match?.m.tryPlay&&!s.kick?(finished.touch?'Two points':'Try failed'):finished.title}</h2><strong>{s.kick?(s.kick.kind==='Punt'?Math.round(s.kick.net)+' net yards':Math.round(117-s.spot)+' yd attempt'):finished.turnover?(s.defend?'Takeaway':'Possession lost'):yardage(finished.gain)}{!match?.m.tryPlay&&finished.first&&!finished.over?' · First down':''}</strong>
@@ -427,7 +427,7 @@ export default function Drive({row,go,blocked,retry,report,match,startGame,saved
             <p>Ball carrier · {moveLabel(s.skill.kind)} at {s.skill.from.toFixed(2)}s</p>
             <div className="driveAlternates runnerBranches">{g.moves.map(a=>
              <button key={a.kind} onClick={()=>replayAt(0,false,a)} aria-pressed={a===alt} aria-label={'Replay '+a.name}>
-              <Play size={11} fill="currentColor"/><b>{a.name}{a.kind===s.skill.kind&&<small>Your move</small>}</b><span>{outcome(a.verdict)}</span>
+              <Play size={11} fill="currentColor"/><b>{a.name}{a.kind===s.skill.kind&&<small>Your move</small>}</b><span>{outcome(a.verdict,s.tryPlay)}</span>
              </button>)}</div>
             <small>Each replay starts as you make your move. Automatic steering takes over, so the result can differ from your live carry.</small>
           </>}
@@ -438,16 +438,16 @@ export default function Drive({row,go,blocked,retry,report,match,startGame,saved
               <div className="driveAlternates">{g.routeChoices.map(a=>
                 <button key={a.kind} aria-label={'Replay '+a.name} aria-pressed={a===alt} onClick={()=>replayAt(0,false,a)}>
                   <Play size={11} fill="currentColor"/><b>{a.name}</b>
-                  <span className={a.verdict.turnover||a.verdict.downs?'lost':a.verdict.first?'won':''}>{outcome(a.verdict)}</span>
+                  <span className={a.verdict.turnover||a.verdict.downs?'lost':a.verdict.first?'won':''}>{outcome(a.verdict,s.tryPlay)}</span>
                 </button>)}</div>
               <small>Both start at the snap with the same play, coverage, target and throw timing. Neither uses your steering. A sack can beat the throw.</small>
             </>}
             {g.choices&&<>
               <p>Replay a different throw</p>
               <div className="driveAlternates">
-                {g.choices.map(a=><button key={a.i} aria-label={'Replay throw to '+names[a.i]} aria-description={outcome(a.verdict)} aria-pressed={a===alt} onClick={()=>replayAt(0,false,a)}>
+                {g.choices.map(a=><button key={a.i} aria-label={'Replay throw to '+names[a.i]} aria-description={outcome(a.verdict,s.tryPlay)} aria-pressed={a===alt} onClick={()=>replayAt(0,false,a)}>
                   <Play size={11} fill="currentColor"/><b>{names[a.i]}{a.i===s.target&&<small>Your pick</small>}</b>
-                  <span className={a.verdict.turnover||a.verdict.downs?'lost':a.verdict.first?'won':''}>{outcome(a.verdict)}</span>
+                  <span className={a.verdict.turnover||a.verdict.downs?'lost':a.verdict.first?'won':''}>{outcome(a.verdict,s.tryPlay)}</span>
                 </button>)}
               </div>
               <small>Each throw starts at {s.releaseInfo.time.toFixed(2)}s with the same coverage. Runners go straight ahead after a catch, even on your pick.</small>
@@ -455,7 +455,7 @@ export default function Drive({row,go,blocked,retry,report,match,startGame,saved
             </>}
             <p>Separation at release</p>
             {s.releaseInfo.windows.map(w=><div key={w.i} className={'driveGap'+(s.target===w.i?' picked':'')}><span>{names[w.i]}</span><div><i style={{width:Math.min(100,w.space*10)+'%'}}/></div><b>{w.space.toFixed(1)} yd</b></div>)}
-            <small>Space to the nearest defender. A clear throwing lane also depends on depth and timing.</small></>:<p>{finished.play==='Sack'?'Pressure reached the pocket in '+finished.time.toFixed(2)+'s. Try a quicker release.':'Ball carried for '+yardage(finished.gain)+'.'}</p>}
+            <small>Space to the nearest defender. A clear throwing lane also depends on depth and timing.</small></>:<p>{finished.play==='Sack'?'First contact at '+(s.contact?.from??finished.time).toFixed(2)+'s. Try a quicker release.':'Ball carried for '+yardage(finished.gain)+'.'}</p>}
         </section>}
         {match?<MatchLog match={match} ready={ready||dead}/>:<><section><div className="driveHead"><h3>Drive log</h3><span>{attempts} {attempts===1?'snap':'snaps'}</span></div>
           {attempts===0?<small>{s.defend?'Stop the offense on fourth down, force a safety or intercept a pass.':'Score before you turn the ball over or run out of downs.'}</small>:

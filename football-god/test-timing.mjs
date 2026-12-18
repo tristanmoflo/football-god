@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import {capture,makeSnap,snap,throwTo,tick,calls,TICK,compareThrows} from './src/drive/engine.js'
 import {hot} from './src/drive/audible.js'
-import {recordDrop,schedule,timedThrow,bestRead,compareOutcome} from './src/drive/timing.js'
+import {recordDrop,schedule,timedThrow,bestRead,compareOutcome,readLabel} from './src/drive/timing.js'
 
 let throws=0,sacks=0,late=0,early=0,passed=0
 for(const scheme of [0,1,2,3,4,5])for(const concept of calls.keys()){
@@ -56,6 +56,17 @@ for(const scheme of [0,1,2,3,4,5])for(const concept of calls.keys()){
  assert.equal(JSON.stringify([s,drop]),before)
 }
 assert(throws&&sacks&&early&&late)
+const attempt=makeSnap({scheme:0,concept:1,game:true,seed:1,spot:98,distance:2,down:1})
+attempt.tryPlay=true
+snap(attempt)
+while(!attempt.throw){
+ assert(!attempt.verdict)
+ if(attempt.step===110)assert(throwTo(attempt,3))
+ tick(attempt)
+}
+const attempts=compareThrows(attempt)
+assert.deepEqual(attempts.map(a=>readLabel(a.verdict,true)),['NO','NO','2PT','2PT','2PT'])
+assert(attempts.every(a=>a.frames.every(f=>f.tryPlay)))
 const gain={gain:9},pick={gain:44,turnover:true},first={gain:1,first:true},td={gain:1,touch:true}
 assert(compareOutcome(td,first)<0&&compareOutcome(first,gain)<0&&compareOutcome(gain,pick)<0)
 assert.equal(bestRead([{i:1,verdict:first},{i:2,verdict:first}],2).i,2)

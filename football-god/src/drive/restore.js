@@ -17,7 +17,7 @@ export function compareRoutes(s){
     while(!alt.verdict){
       if(alt.step===commandStep)throwTo(alt,target)
       tick(alt)
-      if(alt.step%4===0||alt.verdict)frames.push(capture(alt))
+      if(alt.step%4===0||alt.verdict||alt.throw?.t===alt.time)frames.push(capture(alt))
     }
     return {name,kind,frames,verdict:alt.verdict}
   })

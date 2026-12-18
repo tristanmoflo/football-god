@@ -66,7 +66,8 @@ export function bestRead(choices,preferred){
  return choices?.filter(a=>!a.kind||a.release!==null)
   .sort((a,b)=>compareOutcome(a.verdict,b.verdict)||Number(b.i===preferred)-Number(a.i===preferred))[0]
 }
-export function readLabel(v){
+export function readLabel(v,tryPlay=false){
+ if(tryPlay)return v.touch?'2PT':'NO'
  if(v.touch)return 'TD'
  if(v.turnover)return 'INT'
  if(v.safety)return 'SFY'

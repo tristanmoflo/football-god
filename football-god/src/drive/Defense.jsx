@@ -48,13 +48,13 @@ export function DefenseReview({s,choices,alternate,replay}){
    {s.releaseInfo&&<div className="kv"><span>QB release</span><strong>{s.releaseInfo.time.toFixed(2)}s · {names[s.target]}</strong></div>}
    {actor!=null&&<div className="kv"><span>{play.turnover?'Interception':s.breakup?'Breakup':play.play==='Sack'?'Sack':'Tackle'}</span><strong>{defenderName(s.players[actor])}</strong></div>}
    <p>{impact?'You made the '+impact.toLowerCase()+'. ':''}
-    {play.turnover||play.downs||play.safety?'Possession ended.':play.touch?'Touchdown allowed.':play.first?'The offense moved the chains.':
+    {s.tryPlay?(play.touch?'Two points allowed.':'Try stopped.'):play.turnover||play.downs||play.safety?'Possession ended.':play.touch?'Touchdown allowed.':play.first?'The offense moved the chains.':
      yards(play.distance)+' to go.'}</p>
    <h3>Try another coverage</h3>
    <div className="driveAlternates">{choices.map(a=>
-     <button key={a.i} aria-label={'Replay '+a.name} aria-description={a.verdict.title+' · '+yards(a.verdict.gain)} aria-pressed={a===alternate} onClick={()=>replay(a)}>
+     <button key={a.i} aria-label={'Replay '+a.name} aria-description={s.tryPlay?(a.verdict.touch?'Two points':'Try failed'):a.verdict.title+' · '+yards(a.verdict.gain)} aria-pressed={a===alternate} onClick={()=>replay(a)}>
       <Play size={11} fill="currentColor"/><b>{a.name}</b>
-      <span className={a.verdict.first?'lost':'won'}>{a.verdict.turnover?'INT':a.verdict.touch?'TD':a.verdict.safety?'Safety':yards(a.verdict.gain)}</span>
+      <span className={a.verdict.first?'lost':'won'}>{s.tryPlay?(a.verdict.touch?'2PT':'NO'):a.verdict.turnover?'INT':a.verdict.touch?'TD':a.verdict.safety?'Safety':yards(a.verdict.gain)}</span>
      </button>)}</div>
    <small>Same offense and starting spot. The computer reads each coverage again and controls all defenders, including yours.</small>
    {alternate&&<button className="link originalReplay" onClick={()=>replay(null)}>Replay original snap <ArrowRight size={14}/></button>}

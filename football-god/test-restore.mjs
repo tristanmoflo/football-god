@@ -37,13 +37,15 @@ for(const [base,concept,scheme,spot,target,step] of trials){
   for(const {kind,frames,verdict} of results){
     const expected=start(kind==='hot'?adjusted:{...config,concept})
     for(const frame of frames){
-      assert.deepEqual(frame,expected)
-      for(let i=0;i<4&&!expected.verdict;i++){
+      while(expected.step<frame.step&&!expected.verdict){
         if(expected.step===step)assert(throwTo(expected,target))
         tick(expected)
       }
+      assert.deepEqual(frame,expected)
+      assert(frame.step%4===0||frame.verdict||frame.time===frame.throw?.t)
     }
     const last=frames.at(-1)
+    assert.equal(frames.find(f=>f.throw)?.time,last.throw.t)
     assert.deepEqual(last.verdict,verdict)
     assert.deepEqual(verdict,expected.verdict)
     assert.equal(last.releaseInfo.time,live.releaseInfo.time)

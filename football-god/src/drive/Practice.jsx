@@ -1,6 +1,6 @@
-import React,{useState} from 'react'
+import React,{useRef,useState} from 'react'
 import {Gamepad2,RotateCcw} from 'lucide-react'
-import {practiceLog,clearLog,statsFor,moveStats,shells} from './practice'
+import {practiceLog,clearLog,statsFor,moveStats,readStats,alternateTargets,shells} from './practice'
 import {useReportHistory} from '../reportHistory'
 import {adjustmentText} from './audible.js'
 import {moveLabel} from './branches'
@@ -19,6 +19,27 @@ function Band({title,rows}){
    <div><b>{title}</b><small>{s.throws} throws · {s.interceptions} INT</small></div>
    <div className="practiceMeter"><i style={{width:100*s.completions/(s.throws||1)+'%'}}/></div>
    <strong>{ratio(s.completions,s.throws)}</strong>
+ </div>
+}
+function ReadReport({stats,throws,selected,review}){
+ const {compared,available,converted,alternatives}=stats
+ if(!compared)return null
+ return <div className="practiceMoves practiceReads">
+  <h2>Target decisions</h2>
+  <p>All five throws start at your release time. Receivers run straight after the catch, so your live result can differ.</p>
+  {available>0&&<div className="practiceReadScore">
+   <strong>{ratio(converted,available)}</strong>
+   <span>Your pick earned a first down or TD when at least one target did.</span>
+  </div>}
+  <small>{compared} of {throws} throws compared · {compared-available} with no first down or TD</small>
+  {alternatives.length>0&&<>
+    <p>When your pick fell short, these targets converted in replay. Select a target to retry those snaps. A snap can appear under several targets.</p>
+    <div>{alternatives.map(({i,n})=>
+     <button className="basic" key={i} aria-pressed={selected===i} aria-controls="practiceHistory"
+      aria-label={'Review alternate throws to '+names[i]} onClick={()=>review(selected===i?0:i)}>
+      {names[i]} <b>{n}</b>
+     </button>)}</div>
+  </>}
  </div>
 }
 function adjustmentStats(rows){
@@ -66,12 +87,22 @@ export default function Practice({start,row,resume={}}){
  const [filter,pick]=useState(()=>[calls[resume.call]?resume.call:-1,shells[resume.def]?resume.def:-1])
  const [count,more]=useState(resume.count>=12&&resume.count<=204?resume.count:12)
  const [defending,role]=useState(resume.defending??!!rows.at(-1)?.defend)
+ const [selected,select]=useState(resume.alternate||0)
+ const history=useRef(null)
  const side=rows.filter(r=>!!r.defend===defending)
  const [call,def]=filter
- useReportHistory('#practice',row,{call,def,count,defending})
  const shown=side.filter(r=>(call<0||call===r.concept)&&(def<0||def===shell(r)))
  const stats=statsFor(shown),throws=shown.filter(r=>r.release!=null)
- const choose=(i,j)=>{pick([i,j]);more(12)}
+ const reads=readStats(throws)
+ const alternate=reads.alternatives.some(a=>a.i===selected)?selected:0
+ const snaps=alternate?shown.filter(r=>alternateTargets(r).includes(alternate)):shown
+ useReportHistory('#practice',row,{call,def,count,defending,alternate})
+ const choose=(i,j)=>{pick([i,j]);more(12);select(0)}
+ const review=i=>{
+  select(i);more(12)
+  history.current?.focus({preventScroll:true})
+  history.current?.scrollIntoView({block:'start'})
+ }
  return <main className="practice">
   <div className="practiceTitle">
    <div><h1>Practice report</h1><p>Drive Lab · {rows.length} simulated {rows.length===1?'snap':'snaps'} {volatile?'this session':'on this device'}</p></div>
@@ -88,7 +119,7 @@ export default function Practice({start,row,resume={}}){
     </select>
     <select aria-label="Practice call" value={call} onChange={e=>choose(+e.target.value,def)}><option value="-1">All calls</option>{calls.map((c,i)=><option key={i} value={i}>{c.name}</option>)}</select>
     <select aria-label="Practice defense" value={def} onChange={e=>choose(call,+e.target.value)}><option value="-1">All defenses</option>{shells.map((c,i)=><option key={i} value={i}>{c}</option>)}</select>
-    <button className="link" onClick={()=>choose(-1,-1)} disabled={call<0&&def<0}>Reset</button>
+    <button className="link" onClick={()=>choose(-1,-1)} disabled={call<0&&def<0&&!alternate}>Reset</button>
    </div>
    <div className="practiceTotals">{(defending?[
     ['Snaps',stats.n],['Yards / snap',avg(stats.avg)],['Your tackles',stats.tackles],['Team sacks',stats.sacks],
@@ -116,24 +147,31 @@ export default function Practice({start,row,resume={}}){
      <p>Completions by nearest defender to QB</p>
      <Band title={'Under '+PRESSURE_YARDS+' yd'} rows={throws.filter(r=>r.pressure<PRESSURE_YARDS)}/>
      <Band title={PRESSURE_YARDS+' yd or more'} rows={throws.filter(r=>r.pressure>=PRESSURE_YARDS)}/>
+     {!defending&&<ReadReport stats={reads} throws={throws.length} selected={alternate} review={review}/>}
      {!defending&&<AdjustmentReport rows={shown}/>}
      {!defending&&<CarrierReport rows={shown}/>}
     </section>
    </div>
-   <section><h2>Snap history</h2><p>Retry any snap with the same down, field position, play call and defense.</p>
+   <section id="practiceHistory" tabIndex={-1} ref={history}><h2>Snap history</h2>
+    {alternate>0&&<div className="practiceReadFilter">
+      <b>{names[alternate]} converted in replay · {snaps.length} {snaps.length===1?'snap':'snaps'}</b>
+      <button className="link" onClick={()=>review(0)}>Show all matches</button>
+    </div>}
+    <p>Retry any snap with the same down, field position, play call and defense.</p>
     {!shown.length&&<p>No practice snaps match these filters.</p>}
-    {shown.slice(-count).reverse().map((r,i)=><div className="practiceRow" key={i}>
+    {snaps.slice(-count).reverse().map((r,i)=><div className="practiceRow" key={i}>
      <div><b>{label(r)}</b><small>{r.spot<50?'Own ':'Opp '}{decimal(Math.min(r.spot,100-r.spot))}</small></div>
      <div>{calls[r.concept].name}<small>{shells[shell(r)]}</small>{r.adjustment&&<small>{adjustmentText(r.adjustment,names)}</small>}</div>
      <div>{r.target?names[r.target]+' · '+r.release.toFixed(2)+'s':calls[r.concept].run?'Handoff':'QB'}<small>{r.target?decimal(r.space)+' yd open':decimal(r.elapsed)+'s to whistle'}</small>
       {r.move&&<small className="practiceMove">{moveLabel(r.move.kind)} at {r.move.from.toFixed(2)}s</small>}
+      {alternateTargets(r).length>0&&<small className="practiceAlternative">Converted in replay · {alternateTargets(r).map(i=>names[i]).join(', ')}</small>}
      </div>
      <div><b>{r.play}</b><small>{defending&&!r.td&&r.credit?'You · '+r.credit:r.interception?(defending?'Takeaway':'Possession lost'):signed(r.gain)+' yd'}</small></div>
      <button className="basic" aria-description={[label(r),calls[r.concept].name,shells[shell(r)],r.play].join(', ')} onClick={()=>start(r)}><RotateCcw size={13}/>Retry</button>
     </div>)}
-    {count<shown.length&&<button className="link" onClick={()=>more(count+12)}>Show earlier snaps</button>}
+    {count<snaps.length&&<button className="link" onClick={()=>more(count+12)}>Show earlier snaps</button>}
    </section>
-   <footer>Only the last 200 live simulation results are kept here. Replays and alternate calls are excluded. Interceptions count as zero yards. Possession changes include interceptions, turnovers on downs and safeties. Your tackles include sacks made by the defender you controlled at contact. Small samples and repeated trials can skew averages.
+   <footer>Only the last 200 live simulation results are kept here. Replay comparisons never add snaps to your totals. Interceptions count as zero yards. Possession changes include interceptions, turnovers on downs and safeties. Your tackles include sacks made by the defender you controlled at contact. Small samples and repeated trials can skew averages.
     <button className="link" onClick={()=>{if(confirm('Clear your simulated results on this device? The film study will stay saved.')){set(clearLog());choose(-1,-1)}}}>Clear practice results</button>
    </footer>
   </>}

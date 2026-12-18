@@ -41,6 +41,7 @@ for(let seed=0;seed<32;seed++){
  assert.deepEqual(branches[s.scheme].verdict,s.verdict)
  for(const [i,b] of branches.entries()){
    assert(b.frames.every(f=>f.spot===s.spot&&f.seed===seed&&f.concept===s.concept&&f.shell===shells[i]))
+   if(b.frames.at(-1).throw)assert.equal(b.frames.find(f=>f.throw).time,b.frames.at(-1).throw.t)
    assert.deepEqual(b.frames.at(-1).verdict,b.verdict)
    outcomes.add(b.verdict.play)
  }
