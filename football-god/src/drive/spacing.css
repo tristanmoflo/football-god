@@ -1,0 +1,20 @@
+.spacingBar,.spacingBar>div,.spacingBar button{display:flex;align-items:center;gap:7px;justify-content:center}
+.spacingBar,.spacingBar>div:first-child,.spacingBar button{min-width:0}
+.spacingBar>div:first-child,.spacingBar button{flex:1}
+.spacingBar button{font:500 12px var(--mono);color:#e3edf4;background:#151e22;border:1px solid #3a474c;border-radius:4px;padding-block:5px}
+.spacingBar button b,.gapRead b{font:italic 700 16px var(--display);text-transform:uppercase}
+.spacingBar button[aria-pressed=true]{color:#79eaff;border-color:#59daff;background:#153139}
+.gapRead{font:500 12px var(--mono);padding-inline:7px}
+.gapRead b:first-child{color:#67e7ff}.gapRead b:last-child{color:#ffb345}
+.gapRead span{display:flex;align-items:center;gap:5px}
+.gapRead span:before,.gapRead span:after{content:'';border-top:2px dashed #fff8c6;width:18px}
+.driveResult .inspectSpacing{font-size:16px;display:flex;align-items:center;gap:6px;justify-content:center;color:#85e9ff;padding-top:7px;margin-top:8px}
+@media(max-width:1180px){
+ .spacingBar button{flex-direction:column;gap:0;line-height:1.2}
+ .spacingBar>div:first-child{gap:4px}
+}
+@media(max-width:655px){
+ .spacingBar{flex-direction:column-reverse;gap:3px}
+ .spacingBar>div:first-child{width:100%}
+ .spacingBar button{padding-inline:1px}
+}

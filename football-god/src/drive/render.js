@@ -9,6 +9,7 @@ import {movement,visualBall} from './motion.js'
 import {createBoards} from './board.js'
 import {sidelines} from './sideline.js'
 import {broadcast} from './broadcast.js'
+import {overhead,spacingLayer} from './spacing.js'
 const colors=[
   {primary:'#c51a37',secondary:'#fff5da',helmet:'#bda064',pants:'#e5bf74'},
   {primary:'#f7f8ff',secondary:'#102842',helmet:'#192b4b',pants:'#162d53'}
@@ -102,6 +103,7 @@ export function gameView(el,initial){
   catchMarker.rotation.x=-Math.PI*.5
   layer.add(trail,catchMarker)
   scene.add(layer)
+  const spacing=spacingLayer(layer)
   const aim=new T.Vector3(),eye=new T.Vector3(),temp=new T.Vector3(),target=new T.Vector3()
   let w=1,h=1,lastNight,paths,showing,lastTime=0,lastView,lastState
   const badges=[...el.querySelectorAll('[data-player]')]
@@ -112,8 +114,10 @@ export function gameView(el,initial){
     cam.updateProjectionMatrix()
     if(lastState)draw(...lastState,true)
   }
-  function draw(s,view,night,trace=false,frames=null,match=null,reset=false){
-    lastState=[s,view,night,trace,frames,match]
+  function draw(s,view,night,trace=false,frames=null,match=null,focus=0,reset=false){
+    lastState=[s,view,night,trace,frames,match,focus]
+    const measuring=view==='Spacing'&&!!frames&&!s.kick
+    spacing(s,measuring?frames:null,focus)
     const directing=view==='Broadcast'&&frames?.length>0
     if(directing)trace=false
     const ready=s.phase==='ready'
@@ -130,7 +134,8 @@ export function gameView(el,initial){
       reset=true
     }
     paths.visible=ready&&!s.defend&&!s.kick&&!directing
-    los.visible=gain.visible=highlight.visible=!s.kick&&!directing
+    los.visible=gain.visible=!s.kick&&!directing
+    highlight.visible=los.visible&&!measuring
     los.position.x=s.spot;gain.position.x=s.spot+s.distance
     visualBall(s,ball.position)
     for(const p of s.players){
@@ -246,10 +251,11 @@ export function gameView(el,initial){
       eye.set(k.launch-10*zoom+reach*((s.ball.x-k.launch)*.67+4*zoom),4.7+lift*.83,2.4*(1-reach))
       target.set(Math.max(k.launch+4,s.ball.x+3),Math.max(1.6,s.ball.y+.7),s.ball.z)
     }
-    if(eye.x< -9.4){eye.y+=-9.4-eye.x;eye.x=-9.4}
+    if(measuring)overhead(s,cam.aspect,eye,target)
+    if(!measuring&&eye.x< -9.4){eye.y+=-9.4-eye.x;eye.x=-9.4}
     const fov=directing?broadcast(frames,s,cam.aspect,eye,target):43
     if(cam.fov!==fov){cam.fov=fov;cam.updateProjectionMatrix()}
-    const jump=directing||view==='Ball cam'||reset||lastView!==view||ready||s.time<lastTime||Math.abs(lastTime-s.time)>.16
+    const jump=measuring||directing||view==='Ball cam'||reset||lastView!==view||ready||s.time<lastTime||Math.abs(lastTime-s.time)>.16
     const alpha=jump?1:1-Math.exp(-(view==='Field level'?18:9)*Math.abs(lastTime-s.time))
     cam.position.lerp(eye,alpha);aim.lerp(target,alpha)
     cam.up.copy(up)
@@ -268,10 +274,10 @@ export function gameView(el,initial){
       temp.set(selected.x,2.38,selected.z).project(cam)
       label.style.left=clamp(w*(temp.x+1)/2,56,w-56)+'px'
       label.style.top=clamp(h*(1-temp.y)/2,69,h-49)+'px'
-      label.hidden=directing||!s.defend||s.phase==='dead'
+      label.hidden=measuring||directing||!s.defend||s.phase==='dead'
     }
     const marks=[]
-    const showPins=!directing&&!s.kick&&!s.defend&&!calls[s.concept].run&&['ready','snap','fake','read'].includes(s.phase)
+    const showPins=!measuring&&!directing&&!s.kick&&!s.defend&&!calls[s.concept].run&&['ready','snap','fake','read'].includes(s.phase)
     const radar=showPins&&el.querySelector('.driveRadar')
     const mapLeft=radar?w-radar.clientWidth-37:w,mapTop=radar?h-radar.clientHeight-21:h
     // Protect helmets and torsos in screen space, including foreshortened
