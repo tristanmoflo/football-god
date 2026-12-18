@@ -1,3 +1,4 @@
+import {engagement} from './battle.js'
 import {positions} from './defense.js'
 const {cos,sin,PI,hypot,max,min}=Math
 const slots=['QB','X','Slot','TE','Z','Back','LT','LG','C','RG','RT',...positions]
@@ -45,13 +46,32 @@ export function reframe(lens,dx,dy,zoom=1){
  return {...lens,manual:lens.manual||!!(dx||dy),yaw:lens.yaw+dx,pitch:clamp(lens.pitch+dy,-.17,1.42),
    radius:clamp(lens.radius*zoom,range.min,range.max)}
 }
+// Screen a second sight line to the opponent's pads. A clear view of
+// the selected player alone can leave the actual contact hidden.
+function engaged(frame,p){
+ if(!(p.i>=6)||frame.players.length!==22)return
+ const hit=engagement(frame,p)
+ return hit?.score>=.9?hit:null
+}
+function clearanceTo(frame,q,x,z){
+ const dx=x-q.x,dz=z-q.z,len=dx*dx+dz*dz||1
+ let gap=1.1
+ for(const other of frame.players){
+  if(other===q)continue
+  const rx=other.x-q.x,rz=other.z-q.z
+  const t=clamp((rx*dx+rz*dz)/len,0,1.02)
+  gap=min(gap,hypot(rx-dx*t,rz-dz*t))
+ }
+ return gap
+}
 export function newLens(frame,player,radius=3.72){
- const p=frame.players[player]
+ const p=frame.players[player],hit=engaged(frame,p)
  // Start in front of the athlete. Prefer a three-quarter view with a
  // clear sight line over looking through another player's shoulder pads.
  let yaw=-p.heading+.48,score=-Infinity
- for(let j=0;j<20;j++){
-  const a=-p.heading+.48+j*PI/10,c=cos(a),s=sin(a)
+ const steps=hit?40:20
+ for(let j=0;j<steps;j++){
+  const a=-p.heading+.48+j*2*PI/steps,c=cos(a),s=sin(a)
   let gap=1.1
   for(const other of frame.players){
    if(other===p)continue
@@ -59,7 +79,14 @@ export function newLens(frame,player,radius=3.72){
    const along=clamp(x*c+z*s,0,radius+.08)
    gap=min(gap,hypot(x-along*c,z-along*s))
   }
-  const value=gap+.18*cos(a+p.heading-.48)
+  let value=gap+.18*cos(a+p.heading-.48)
+  if(hit){
+   const {q,d}=hit,horizontal=radius*cos(.16)
+   const opponent=clearanceTo(frame,q,p.x+c*horizontal,p.z+s*horizontal)
+   const separation=Math.abs((q.x-p.x)*s-(q.z-p.z)*c)/d
+   // Favor a side view unless a third body crosses either sight line.
+   value+=.60*opponent+separation-3*max(0,.52-min(opponent,gap))
+  }
   if(value>score){score=value;yaw=a}
  }
  return {player,yaw,pitch:.16,radius,solo:false,depth:true}
@@ -69,6 +96,8 @@ export function newLens(frame,player,radius=3.72){
 export function seekLens(lens,frame){
  if(!frame||lens.manual||lens.solo)return lens
  const p=frame.players[lens.player],c=cos(lens.yaw),s=sin(lens.yaw)
+ const hit=engaged(frame,p),r=lens.radius*cos(lens.pitch)
+ if(hit&&clearanceTo(frame,hit.q,p.x+c*r,p.z+s*r)<.35)return {...lens,yaw:newLens(frame,lens.player,lens.radius).yaw}
  for(const other of frame.players){
   if(other===p)continue
   const dx=other.x-p.x,dz=other.z-p.z,along=dx*c+dz*s
