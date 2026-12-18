@@ -4,6 +4,7 @@ import {createAthlete} from './src/athlete.js'
 import {movement,visualBall} from './src/drive/motion.js'
 import {lessons,lessonSource} from './src/drive/lessons.js'
 import {encodeSnap,reconstruct} from './src/drive/recording.js'
+import {decisionList,materialize} from './src/drive/decisions.js'
 import assert from 'node:assert/strict'
 const rig=createAthlete({pose:'live',number:25,seed:12}),ball=new Vector3()
 const legs=rig.getObjectsByProperty('name','Lower leg')
@@ -57,15 +58,30 @@ assert.equal(live.s.players[live.s.assist.i].number,54)
 assert(!live.s.verdict.first)
 const clip=encodeSnap(live,'Practice')
 assert.deepEqual(reconstruct(clip).s.assist,live.s.assist)
-const priorConfig={...clip.cfg}
-delete priorConfig.finish
-const oldSnap=makeSnap(priorConfig)
-oldSnap.classicWrap=true
-snap(oldSnap)
-const oldTape=[capture(oldSnap)]
-while(!oldSnap.verdict){tick(oldSnap);oldTape.push(capture(oldSnap))}
-const previous=encodeSnap({...live,actual:oldTape,s:oldSnap},'Practice')
-delete previous.cfg.finish
-delete previous.inputs
-assert.deepEqual(reconstruct(previous).s.verdict,oldSnap.verdict)
+// Recreate the first recording format with no finish version or input digest.
+function archived(cfg,mode){
+ const s=makeSnap(cfg)
+ s.classicWrap=true
+ snap(s)
+ const actual=[capture(s)]
+ while(!s.verdict){tick(s);actual.push(capture(s))}
+ const previous=encodeSnap({s,actual,record:actual,controls:[[0,null,null,s.startDefender,0,-1]]},mode)
+ delete previous.cfg.finish
+ delete previous.inputs
+ const restored=reconstruct(previous)
+ assert.deepEqual(restored.s.verdict,s.verdict)
+ return restored
+}
+archived(clip.cfg,'Practice')
+// Both choices would attract a second tackler under the new model.
+for(const [cfg,mode,name] of [
+ [{seed:2893,scheme:3,concept:1,spot:33,down:2,distance:5,defend:true},'Practice','Man free'],
+ [{seed:6,scheme:0,concept:11,spot:72,down:3,distance:1},'Drill','Lead right']
+]){
+ const game=archived(cfg,mode)
+ const choice=decisionList(game,mode==='Drill').find(item=>item.name===name)
+ const last=materialize(game,choice).frames.at(-1)
+ assert(last.classicWrap&&!last.assist,name)
+ assert.deepEqual(last.verdict,choice.verdict)
+}
 console.log('Contact checks',{assists,steps,knees,late,newOverlap,oldOverlap})

@@ -77,7 +77,7 @@ function startSnap(cfg,match){
 export default function Drive({row,go,blocked,retry,report,match,startGame,saved,final,drill}){
   const presets=valid(row)?[{name:'From '+row.event,spot:startAt(row),down:+row.down,distance:+row.dist},...choices]:choices
   // Practice records from before explicit shells used the original four-call cycle.
-  const starts=retry?[{...retry,scheme:retry.scheme??retry.seed%4,name:'Retry snap'},...presets]:presets
+  const starts=retry?[{...retry,scheme:retry.scheme??retry.seed%4,name:retry.runEvent?'Run · '+retry.runEvent:'Retry snap'},...presets]:presets
   const [split,compare]=useState(false)
   const [pan,lookSide]=useState(0)
   const [chosen,selectCall]=useState(false)

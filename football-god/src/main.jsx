@@ -12,6 +12,7 @@ import '@fontsource/inter/latin-700.css'
 import './style.css'
 import {rows,byID,club,seasons,seasonWeek,games,gain,num,downText,result,label,matches,hosted,demo,mapped} from './data'
 import LineStudy from './LineStudy.jsx'
+import Rushing,{runTrial} from './Rushing.jsx'
 import TargetStudy from './TargetStudy.jsx'
 import StudySync from './StudySync.jsx'
 import SharedFilm,{sharedPairs} from './SharedFilm.jsx'
@@ -80,7 +81,7 @@ function Finder({go,close,initial}){
  {list.length>cap&&<button className="link" onClick={()=>more(n=>n+100)}>Show {Math.min(100,list.length-cap)} more results</button>}</nav></div></dialog>
 }
 const trialKey=s=>[s.seed,s.down,s.distance,s.spot,s.concept,s.defend,s.defender,s.scheme,...(s.adjustment?[JSON.stringify(s.adjustment)]:[])].join('/')
-const reports={'#shared':'Shared film','#short-study':'Short yardage','#box':'Box count','#practice':'Practice','#trends':'Decision trends','#forecast':'Pre-snap','#game':'Game report','#scout':'Opponent scout','#coverage':'Study coverage','#rush':'Pass rush','#line':'O-line','#targets':'Targets','#rematches':'Rematches'}
+const reports={'#shared':'Shared film','#short-study':'Short yardage','#box':'Box count','#practice':'Practice','#trends':'Decision trends','#forecast':'Pre-snap','#game':'Game report','#scout':'Opponent scout','#coverage':'Study coverage','#rush':'Pass rush','#line':'O-line','#targets':'Targets','#rushing':'Run game','#rematches':'Rematches'}
 function readLocation(){
  const hash=location.hash
  const pair=readPair(hash)
@@ -91,6 +92,7 @@ function readLocation(){
  const saved=history.state?.route===hash&&(tab!=='Film room'||history.state.matches||Number.isInteger(history.state.frame))?history.state:null
  const play=scenario||pair?.first||byID.get(saved?.event)||byID.get(hash.slice(1))||byID.get('W01-044')||rows[0]
  let retry=hash==='#drive'&&saved?.trial?practiceLog().rows.find(s=>trialKey(s)===saved.trial):null
+ if(!demo&&hash==='#drive'&&saved?.runEvent)retry=runTrial(saved.runEvent)
  if(hash==='#drive'&&saved?.replay)retry=replayTrial(saved.replay)
  if(hash==='#drive'&&Number.isInteger(saved?.snap)){
   const game=loadMatch()
@@ -104,9 +106,10 @@ function App(){
  const [entry,enter]=useState(readLocation)
  const [r,set]=useState(entry.play)
  const [retry,repeat]=useState(entry.retry)
- function practice(snap,origin){
+ function practice(snap,origin,source){
+  if(source)set(source)
   history.pushState({route:'#drive',event:r.event,...(origin||{trial:snap?trialKey(snap):null})},'','#drive')
-  enter({tab:'Drive',play:r,game:false})
+  enter({tab:'Drive',play:source||r,game:false})
   repeat(snap||null);nav('Drive');window.scrollTo(0,0)
  }
  const [tab,nav]=useState(entry.tab),[dialog,find]=useState(false),[drawer,open]=useState(false)
@@ -241,7 +244,7 @@ function App(){
  <label className="basic">{demo?'Connect study':'Update study'}<input type="file" accept=".zip" hidden onChange={e=>replaceStudy(e.target.files[0])}/></label>{!demo&&<button className="link" onClick={forgetStudy}>Forget on this device</button>}</section>}
  </header>
  {hosted&&<StudySync busy={tab==='Drive'||!!dialog||folder||drawer}/>}
- {!['Compare','Drive'].includes(tab)&&!(tab==='Insights'&&!demo&&['Shared film','O-line','Targets'].includes(report))&&<section className="scorebar">
+ {!['Compare','Drive'].includes(tab)&&!(tab==='Insights'&&!demo&&['Shared film','O-line','Targets','Run game'].includes(report))&&<section className="scorebar">
  <div className="gameSelect">{demo?<span className="demoFlag">Practice mode</span>:<><select value={r.season} title="Season" onChange={e=>go(seasons[e.target.value].rows[0].event)}>{Object.keys(seasons).reverse().map(y=><option key={y}>{y}</option>)}</select>
  <select title="Game" value={r.game_id} onChange={e=>go(games.get(e.target.value)[0].event)}>{[...games].filter(([id])=>id.startsWith(r.season)).map(([id,[p]])=><option value={id} key={id}>{seasonWeek(p)} · {club(p.opp)}</option>)}</select></>}</div>
  <div className="score"><span className="sf">SF</span><b>{r.sf_before}</b><em>vs</em><span>{opp}</span><b>{r.opp_before}</b></div>
@@ -258,7 +261,7 @@ function App(){
   history.replaceState({route,event:r.event},'',route)
   enter({play:r,tab:'Drive',game})
   repeat(null)
- }} row={r} go={go} retry={retry} report={()=>openReport('Practice')} blocked={!!dialog||folder}/>:tab==='Compare'?<Compare key={entry.pair?.hash} openLine={filters=>openReport('O-line',filters)} openTargets={filters=>openReport('Targets',filters)} {...study} bookmark={entry.pair}/>:tab==='Insights'&&demo?<Practice start={practice} row={r} resume={study.resume}/>:tab==='Insights'?<><div className="reportNav">{['Decision trends','Pre-snap','Box count','Short yardage','Pass rush','Targets','O-line','Opponent scout','Rematches','Game report','Shared film','Study coverage','Practice'].map(name=><button key={name} aria-current={report===name?'page':undefined} className={report===name?'current':''} onClick={()=>openReport(name)}>{name}</button>)}</div>{report==='Targets'?<TargetStudy {...study}/>:report==='O-line'?<LineStudy {...study}/>:report==='Shared film'?<SharedFilm {...study}/>:report==='Short yardage'?<ShortStudy {...study}/>:report==='Box count'?<Box {...study}/>:report==='Opponent scout'?<Opponent {...study} launch={launch}/>:report==='Rematches'?<Rematch {...study}/>:report==='Pass rush'?<Pocket {...study}/>:report==='Study coverage'?<Coverage {...study}/>:report==='Practice'?<Practice start={practice} row={r} resume={study.resume}/>:report==='Pre-snap'?<Forecast resume={study.resume} row={r} go={go} openFile={openFile}/>:report==='Game report'?<Game resume={study.resume} row={r} go={go}/>:<Insights resume={study.resume} {...{row:r,rows,go,openFile}}/>}</>:tab==='Evidence'?<Evidence {...{go,focus}}/>:<Players row={r} initial={person} go={go} hasShared={id=>sharedPairs().some(p=>p.sf.identity===id||p.opp.identity===id)} shared={player=>openReport('Shared film',{player})}/>}</div>}
+ }} row={r} go={go} retry={retry} report={()=>openReport('Practice')} blocked={!!dialog||folder}/>:tab==='Compare'?<Compare key={entry.pair?.hash} openLine={filters=>openReport('O-line',filters)} openTargets={filters=>openReport('Targets',filters)} {...study} bookmark={entry.pair}/>:tab==='Insights'&&demo?<Practice start={practice} row={r} resume={study.resume}/>:tab==='Insights'?<><div className="reportNav">{['Decision trends','Pre-snap','Box count','Short yardage','Pass rush','Targets','Run game','O-line','Opponent scout','Rematches','Game report','Shared film','Study coverage','Practice'].map(name=><button key={name} aria-current={report===name?'page':undefined} className={report===name?'current':''} onClick={()=>openReport(name)}>{name}</button>)}</div>{report==='Run game'?<Rushing {...study} practice={practice}/>:report==='Targets'?<TargetStudy {...study}/>:report==='O-line'?<LineStudy {...study}/>:report==='Shared film'?<SharedFilm {...study}/>:report==='Short yardage'?<ShortStudy {...study}/>:report==='Box count'?<Box {...study}/>:report==='Opponent scout'?<Opponent {...study} launch={launch}/>:report==='Rematches'?<Rematch {...study}/>:report==='Pass rush'?<Pocket {...study}/>:report==='Study coverage'?<Coverage {...study}/>:report==='Practice'?<Practice start={practice} row={r} resume={study.resume}/>:report==='Pre-snap'?<Forecast resume={study.resume} row={r} go={go} openFile={openFile}/>:report==='Game report'?<Game resume={study.resume} row={r} go={go}/>:<Insights resume={study.resume} {...{row:r,rows,go,openFile}}/>}</>:tab==='Evidence'?<Evidence {...{go,focus}}/>:<Players row={r} initial={person} go={go} hasShared={id=>sharedPairs().some(p=>p.sf.identity===id||p.opp.identity===id)} shared={player=>openReport('Shared film',{player})}/>}</div>}
  {dialog&&<Finder initial={dialog} close={()=>find(false)} go={go}/>}</>
 }
 createRoot(document.getElementById('root')).render(<App/>)
