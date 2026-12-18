@@ -60,7 +60,9 @@ export function readField(s){
   let danger=Infinity
   const defenders=s.players.slice(11)
   for(const d of defenders)danger=Math.min(danger,Math.hypot(d.x-qb.x,d.z-qb.z))
-  const rushed=danger<2.8
+  // Allow for the throwing motion and the delay to the next read.
+  // Vary anticipation reproducibly so the same rush can win on a later snap.
+  const rushed=danger<2.8+((s.seed*19)%7)*.14
   const readAt=calls[s.concept].time+(s.seed%5)*.084
   if(!rushed&&s.time<readAt)return 0
   let best=-Infinity,target=0

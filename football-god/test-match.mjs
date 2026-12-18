@@ -109,6 +109,33 @@ const make=kick(fg,'FG',0,100),miss=kick(fg,'FG',9,98)
 assert.equal(settlePlay(fg,make).home,3)
 assert(!miss.kick.good&&settlePlay(fg,miss).spot===37)
 assert.equal(settlePlay(fg,kick(fg,'Punt',0,100)).spot,20)
+// At the final whistle Harbor can still tie from the opponent's 40.
+const lastShot={...game,awayBall:true,spot:60,down:4,distance:8,q:4,seconds:1,home:3}
+for(const home of [0,1,2,3])assert.equal(plan({...lastShot,home}).kick,'FG')
+assert.equal(plan({...lastShot,home:4}).kick,null)
+assert.equal(plan({...lastShot,away:4}).kick,null)
+assert.equal(plan({...lastShot,awayBall:false}).kick,null)
+assert.equal(plan({...lastShot,q:2,away:7,down:1,seconds:12}).kick,'FG')
+assert.equal(plan({...lastShot,q:3}).kick,'Punt')
+assert.equal(plan({...lastShot,seconds:13}).kick,null)
+assert.equal(plan({...lastShot,spot:51}).kick,'FG')
+assert.equal(plan({...lastShot,spot:50.99}).kick,null)
+assert.equal(kick({...lastShot,spot:61},'FG').kick.power,96)
+assert.equal(kick({...lastShot,awayBall:false},'FG').kick.power,96)
+assert.equal(kick(lastShot,'FG',0,87).kick.power,87)
+for(const spot of [60,51]){
+ const results=new Set()
+ for(let seed=0;seed<128;seed++){
+   const m={...lastShot,spot,seed}
+   const s=kick(m,plan(m).kick)
+   assert.equal(s.kick.power,100)
+   const finish=settlePlay(m,s)
+   assert(finish.over&&finish.seconds===0&&finish.home===3)
+   assert.equal(finish.away,s.kick.good?3:0)
+   results.add(finish.away)
+ }
+ assert.equal(results.size,2)
+}
 let model=null
 const path=new URL('../SF-Codex/SF-Charting.zip',import.meta.url)
 if(existsSync(path)){

@@ -48,18 +48,22 @@ function startSnap(cfg,match){
   const next=makeSnap(cfg)
   if(match){
     next.game=true
+    next.tryPlay=!!cfg.tryPlay
     if(cfg.kick)prepareKick(next,cfg.kick,cfg.aim,cfg.power)
   }
   return next
 }
 export default function Drive({row,go,blocked,retry,report,match,startGame,saved,final}){
   const presets=valid(row)?[{name:'From '+row.event,spot:startAt(row),down:+row.down,distance:+row.dist},...choices]:choices
-  const starts=retry?[{...retry,name:'Retry snap'},...presets]:presets
+  // Practice records from before explicit shells used the original four-call cycle.
+  const starts=retry?[{...retry,scheme:retry.scheme??retry.seed%4,name:'Retry snap'},...presets]:presets
   const [start,choose]=useState(0),[night,lights]=useState(true),[view,setView]=useState('Wide')
   const [trace,setTrace]=useState(true),[speed,tempo]=useState(.75),[log,history]=useState([]),[fallback,flat]=useState(false)
   const [,paint]=useState(0)
   const sound=useRef(null),[audible,setAudible]=useState(false)
-  const [fixed,setFixed]=useState(null)
+  const retryShell=retry&&!retry.defend?starts[0].scheme:null
+  const [fixed,setFixed]=useState(retryShell)
+  const snapButton=useRef(null)
   const [radar,showMap]=useState(true)
   const game=useRef(null),mount=useRef(null),display=useRef(null),controls=useRef({}),keyboard=useRef(new Set())
   const canvas=useRef(null)
@@ -89,6 +93,11 @@ export default function Drive({row,go,blocked,retry,report,match,startGame,saved
     g.s=startSnap(config,match);g.alt=null;g.choices=null;g.release=null;g.replay=-1;g.record=[];g.paused=false;g.remainder=0;g.queued=0
     keyboard.current.clear();controls.current={};draw();update()
   }
+  function chooseCall(config){
+    load(config)
+    // Let Space trigger the next action instead of choosing the same call again.
+    snapButton.current?.focus({preventScroll:true})
+  }
   function special(kind,options={}){
     if(!match||!ready||s.defend)return
     const tryPlay=match.m.tryPlay
@@ -99,7 +108,7 @@ export default function Drive({row,go,blocked,retry,report,match,startGame,saved
   function reset(i=start){
     choose(i);history([])
     const cfg=starts[i],seed=cfg.seed??s.seed+1
-    if(i===0&&retry){setFixed(null);load(retry);return}
+    if(i===0&&retry){setFixed(retryShell);load(cfg);return}
     load({...cfg,seed,defend:s.defend,defender:s.startDefender,scheme:s.defend?s.scheme:fixed??seed%shells.length,
       concept:s.defend?cpuCall(seed,cfg.down,cfg.distance):s.concept})
   }
@@ -111,7 +120,7 @@ export default function Drive({row,go,blocked,retry,report,match,startGame,saved
     const cfg=starts[i]
     const seed=defend?Math.floor(Math.random()*1000000):s.seed
     setFixed(null)
-    load({...cfg,seed,defend,concept:defend?cpuCall(seed,cfg.down,cfg.distance):0})
+    load({...cfg,seed,defend,scheme:seed%shells.length,concept:defend?cpuCall(seed,cfg.down,cfg.distance):0})
   }
   function switchTo(index){
     if(g.s.kick||g.replay>=0||g.paused||!changeDefender(g.s,index))return
@@ -308,7 +317,7 @@ export default function Drive({row,go,blocked,retry,report,match,startGame,saved
             <input aria-label="Replay time" type="range" min="0" max={tape(g).length-1} value={g.replay} onChange={e=>replayAt(+e.target.value)}/>
             {shown.throw&&!fallback&&<button className="basic trace" aria-pressed={trace} onClick={()=>setTrace(v=>!v)}>Path</button>}
             <button className="basic" onClick={()=>replayAt(-1,false)}>End replay</button></>:<>
-            {ready?<button className="driveSnap" onClick={hike}><Play size={16} fill="currentColor"/>{s.kick?s.defend?'Start kick':s.kick.kind==='Punt'?'Punt ball':'Kick ball':'Snap ball'} <kbd>Space</kbd></button>
+            {ready?<button ref={snapButton} className="driveSnap" onClick={hike}><Play size={16} fill="currentColor"/>{s.kick?s.defend?'Start kick':s.kick.kind==='Punt'?'Punt ball':'Kick ball':'Snap ball'} <kbd>Space</kbd></button>
               :dead?<button className="driveSnap" onClick={advance}>{match?(match.after?.over?'Final score':match.after?.tryPlay?'Play try':match.after?.awayBall!==match.m.awayBall?'Switch sides':'Next play'):finished.over?'New drive':'Next down'}<ArrowRight size={16}/></button>
               :<button className="basic" title="Pause or resume play" onClick={pause}>{g.paused?<Play size={16}/>:<Pause size={16}/>}</button>}
             {!s.kick&&s.defend&&!dead?<DefenseControls s={s} choose={switchTo} onBreak={attack} paused={g.paused||!!s.contact}/>:!s.kick&&!s.defend&&!action.run&&(pass||ready)?<div className="driveTargets">{names.slice(1).map((name,i)=>
@@ -327,17 +336,19 @@ export default function Drive({row,go,blocked,retry,report,match,startGame,saved
         {match&&ready&&<MatchOptions {...{match,s,choose:special}}/>}
         {!finished&&s.kick&&<KickPanel s={s} choose={special} disabled={!ready}/>}
         {!finished&&!s.kick&&<><div className="driveHead"><h2>{s.defend?'Coverage':'Play call'}</h2><span>Snap {(match?.m.records.length??log.length)+1}</span></div>
-        {s.defend?<DefensiveCall s={s} choose={scheme=>load({...s,scheme})} disabled={!ready}/>:<>
+        {s.defend?<DefensiveCall s={s} choose={scheme=>chooseCall({...s,scheme})} disabled={!ready}/>:<>
         {!match&&ready&&<label className="labShell">Practice against
           <select value={fixed??''} onChange={e=>{
             const pick=e.target.value===''?null:+e.target.value
             setFixed(pick);load({...s,scheme:pick??s.seed%shells.length})
+            // Keep keyboard focus in the native select while arrowing through choices.
+            if(!e.target.matches(':focus-visible'))snapButton.current?.focus({preventScroll:true})
           }}>
             <option value="">Rotate defense</option>
             {shells.map((name,i)=><option key={i} value={i}>{name}</option>)}
           </select>
         </label>}
-        <Playbook {...{s,ready,load}}/></>}</>}
+        <Playbook s={s} ready={ready} load={chooseCall}/></>}</>}
         {finished&&<section className="driveDebrief">
           <div className="driveHead"><h2>Decision review</h2><span>Snap {(match?.m.records.length??log.length)+1}</span></div>
           {match&&<MatchReview {...{match,s}}/>}

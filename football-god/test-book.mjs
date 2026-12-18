@@ -18,7 +18,7 @@ let checks=0
 for(const [concept,c] of calls.entries()){
  assert.equal(c.routes.length,5)
  assert(c.run||Number.isFinite(c.time)&&c.read.every(i=>i>0&&i<=5))
- for(const scheme of shells.keys())for(const spot of [1,37,97]){
+ for(const scheme of shells.keys())for(const spot of [1,37,97,99,99.9,99.99]){
   const s=makeSnap({spot,seed:1+scheme*217,concept,scheme,defend:true})
   const start=lineup(c)
   for(const [i,[x,z]] of start.entries()){
@@ -49,3 +49,18 @@ for(const [concept,c] of calls.entries()){
  }
 }
 console.log('Verified',checks,'live formation, coverage and field position combinations')
+
+// These pressure looks used to guarantee a sack in every game. The QB
+// must sometimes get the ball out and still be vulnerable to a late read.
+for(const [name,scheme] of [['Dagger',3],['Boot left',3],['Boot left',5]]){
+ const concept=calls.findIndex(c=>c.name===name)
+ let sacks=0,passes=0
+ for(let seed=0;seed<30;seed++){
+   const s=makeSnap({spot:25,down:1,distance:10,seed,scheme,concept,defend:true,game:true})
+   snap(s)
+   while(!s.verdict&&s.time<18)tick(s)
+   if(s.verdict.play==='Sack')sacks++
+   if(s.releaseInfo)passes++
+ }
+ assert(sacks>0&&passes>0,name+' vs '+shells[scheme]+' needs both outcomes')
+}

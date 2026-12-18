@@ -165,10 +165,69 @@ function clippings(random){
   return {mesh,draw}
 }
 
+// Physical counterparts to the broadcast lines. Read the recorded spot on
+// each seek so a replay never borrows the next snap's down or line to gain.
+function sidelineMarkers(){
+  const orange=0xff6113,ink=0x141b21,white=0xffefcf
+  const boxes=new T.InstancedMesh(new T.BoxGeometry(),new T.MeshLambertMaterial(),48)
+  const discs=new T.InstancedMesh(new T.CylinderGeometry(.5,.5,1,24).rotateX(Math.PI/2),new T.MeshLambertMaterial(),6)
+  boxes.name='Down boxes and poles'
+  discs.name='Line to gain targets'
+  const node=new T.Object3D(),tint=new T.Color()
+  function part(mesh,color,x,y,z,w,h,d){
+    node.position.set(x,y,z)
+    node.scale.set(w,h,d)
+    node.updateMatrix()
+    mesh.setMatrixAt(mesh.count,node.matrix)
+    mesh.setColorAt(mesh.count++,tint.setHex(color))
+  }
+  // Seven-segment faces, built from the same instanced boxes as the poles.
+  const digits=['','bc','abged','abgcd','fgbc']
+  const segments={a:[0,.28],b:[.15,.14],c:[.15,-.14],d:[0,-.28],e:[-.15,-.14],f:[-.15,.14],g:[0,0]}
+  function post(x,z){
+    part(boxes,ink,x,.055,z,.35,.11,.34)
+    part(boxes,orange,x,1,z,.12,1.9,.12)
+    for(let i=0;i<3;i++)part(boxes,ink,x,.46+i*.39,z,.126,.19,.126)
+  }
+  let lastSpot,lastDown,lastDistance
+  function draw({spot,down,distance,kick,tryPlay}){
+    // On goal-to-go plays there is no separate line to gain.
+    const goal=spot+distance>=100-1e-6
+    boxes.visible=!kick&&!tryPlay&&!!digits[down]&&Number.isFinite(spot+distance)
+    discs.visible=boxes.visible&&!goal
+    if(!boxes.visible||spot===lastSpot&&down===lastDown&&distance===lastDistance)return
+    lastSpot=spot;lastDown=down;lastDistance=distance
+    boxes.count=discs.count=0
+    for(const side of [-1,1]){
+      const z=side*(80/3+1)
+      post(spot,z)
+      part(boxes,orange,spot,2,z,.78,1,.15)
+      part(boxes,ink,spot,2,z,.69,.91,.16)
+      // The reverse face must also read correctly from an outside camera.
+      for(const face of [-1,1])for(const id of digits[down]){
+        const [u,v]=segments[id]
+        part(boxes,orange,spot+(down===1?0:u*face),2+v,z+face*.086,u?.09:.38,u?.28:.09,.018)
+      }
+      if(goal)continue
+      // Stagger the staffs across the apron so they stay distinct on inches.
+      const gain=spot+distance,back=z+side*.66
+      post(gain,back)
+      part(discs,orange,gain,2,back,.84,.84,.16)
+      part(discs,ink,gain,2,back,.57,.57,.175)
+      part(discs,white,gain,2,back,.18,.18,.19)
+    }
+    for(const mesh of [boxes,discs])if(mesh.count){
+      mesh.instanceMatrix.needsUpdate=mesh.instanceColor.needsUpdate=true
+      mesh.computeBoundingSphere()
+    }
+  }
+  return {boxes,discs,draw}
+}
+
 export function createTurf(scene,field){
   const grass=blades(field.getObjectByName('Turf').material,sequence(7401))
-  const prints=soles(),spray=clippings(sequence(4218))
-  const meshes=[grass.mesh,prints.mesh,spray.mesh]
+  const prints=soles(),spray=clippings(sequence(4218)),markers=sidelineMarkers()
+  const meshes=[grass.mesh,prints.mesh,spray.mesh,markers.boxes,markers.discs]
   for(const mesh of meshes)mesh.visible=false
   scene.add(...meshes)
   return {
@@ -176,6 +235,7 @@ export function createTurf(scene,field){
       grass.draw(cam)
       prints.draw(cam,actors)
       spray.draw(cam,s)
+      markers.draw(s)
     },
     dispose(){
       scene.remove(...meshes)

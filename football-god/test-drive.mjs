@@ -162,15 +162,15 @@ for(let seed=0;seed<12;seed++){
 console.log('Contact timing, kneeling poses and forward progress passed')
 
 // The ball can reach a line while the runner's hips are still short of it.
-const goal={spot:95,concept:3,down:4,distance:5}
-for(const seed of [4,8]){
+const goal={spot:96,concept:3,down:4,distance:4}
+for(const seed of [4,2]){
  const s=run({...goal,seed})
  assert(s.ball.x>=100&&s.players[s.carrier].x<100)
  assert(s.verdict.touch&&!s.verdict.downs)
  assert.equal(s.verdict.spot,100)
- assert.equal(!!s.contact,seed===8)
+ assert.equal(!!s.contact,seed===2)
 }
-const chain=run({spot:25,concept:3,seed:2,down:4,distance:4})
+const chain=run({spot:25,concept:3,seed:2,down:4,distance:4},1,3,{z:.05})
 assert(chain.players[chain.carrier].x<29&&chain.ball.x>=29)
 assert(chain.verdict.first&&!chain.verdict.downs)
 assert.equal(chain.verdict.spot,chain.progress)

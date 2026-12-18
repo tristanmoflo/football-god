@@ -67,7 +67,10 @@ export function plan(m,model,scout){
   const spot=goForTwo?98:m.spot,distance=goForTwo?2:m.distance
   const end=m.q%2===0&&m.seconds<=12
   const mustScore=m.q===4&&m.seconds<45&&margin<0
-  const kickable=fgLength(spot)<=56
+  // Risk a long miss only as the half expires. In the fourth quarter
+  // the kick must be able to tie the game or put Harbor ahead.
+  const extendRange=end&&(m.q===2||(margin>=-3&&margin<=0))
+  const kickable=fgLength(spot)<=(extendRange?66:56)
   let kick=null
   if(m.tryPlay)kick=goForTwo?null:'PAT'
   else if(defend){
@@ -87,7 +90,7 @@ export function plan(m,model,scout){
   const scheme=defend?0:repeated>=3&&draw<.62?2:
     attempts>=4&&draw<.42?3:user.length-attempts>=3&&draw<.6?1:baseShell
   const concept=defend?selectConcept(noise(seed+97)<runRate,noise(seed+19)):0
-  return {down,distance,spot,seed,defend,scheme,concept,defender:19,kick,runRate,profile,
+  return {down,distance,spot,seed,defend,scheme,concept,defender:19,kick,tryPlay:m.tryPlay,runRate,profile,
     read:user.length>=3?{attempts,total:user.length,deep:repeated}:null}
 }
 

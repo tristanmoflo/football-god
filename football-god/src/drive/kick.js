@@ -9,7 +9,8 @@ export function prepareKick(s,kind,aim,power){
   const dist=110-launch
   const height=punt?.88:.16
   const skew=Math.sin(s.seed*21.253)
-  const force=power??(punt?90:96)
+  const longAttempt=s.defend&&kind==='FG'&&dist>56
+  const force=power??(punt?90:longAttempt?100:96)
   const v=(punt?25.45:27.5)*(.57+.0043*force)+.58*Math.cos(s.seed*5.31)
   const angle=(punt?57:37)*Math.PI/180
   const vx=v*Math.cos(angle),vy=v*Math.sin(angle)

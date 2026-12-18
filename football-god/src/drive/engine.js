@@ -30,11 +30,11 @@ export function makeSnap({spot=25,down=1,distance=10,concept=0,seed=1,defend=fal
   if(shell==='Man free'){defense[4][0]=1.7;defense[7][0]=1.9;defense[9]=[deep,0];defense[10]=[5,-3]}
   if(shell==='Slot pressure'){
     const side=Math.sign(offense[2][1])
-    defense[5]=[1,5*side];defense[9]=[6,9*side];defense[10]=[deep,-3*side]
+    defense[5]=[1,5*side];defense[9]=[6,9*side];defense[10]=[Math.max(4.5,deep),-3*side]
   }
   if(shell==='Cover 3'){
     defense[4]=[6,-15];defense[7]=[6,15];defense[5]=[4,-11]
-    defense[6]=[4,5];defense[8]=[4,-3];defense[9]=[deep,-3];defense[10]=[8,11]
+    defense[6]=[4,5];defense[8]=[4,-3];defense[9]=[deep,0];defense[10]=[8,11]
   }
   if(shell==='Zero blitz'){
     const side=Math.sign(offense[2][1])
@@ -280,7 +280,7 @@ function cover(s,p,dt){
   if(safety){
     if(s.shell==='Slot pressure'&&i===20){
       const target=all[2]
-      return move(p,target.x+1.5,target.z+Math.sign(target.homeZ)*.7,dt,8.5,12)
+      return move(p,Math.max(p.homeX-1,target.x+1.5),target.z+Math.sign(target.homeZ)*.7,dt,8.5,12)
     }
     let deep=all[1],best=-Infinity
     for(const v of all.slice(1,6)){
@@ -323,7 +323,7 @@ function offense(s,p,dt,control){
       }
       return move(p,s.spot+Math.min(4.5,t*2),local*1.67+(local===-2?-1.9:1.04),dt,4.7,14,0)
     }
-    if(call.fake&&t<1.25)return move(p,s.spot-.75,local*1.64+.66,dt,4,12,0)
+    if(call.fake&&t<1.25)return move(p,s.spot-.75,local*1.64+(p.i===8?0:.66),dt,4,12,0)
     const depth=block?Math.min(4.5,s.time*1.95)+(local===0?1:0):-Math.min(2.4,.45+s.time*.9)
     return move(p,s.spot+depth,local*(block?1.55:1.76)+(block?(local<0?-.75:1.36):0),dt,4,12,0)
   }
@@ -334,7 +334,7 @@ function offense(s,p,dt,control){
       const x=call.lane===1?s.spot+2.9:s.spot+.6
       return move(p,Math.max(x,p.x+2.5),z,dt,p.top*.94,18)
     }
-    const dz=clamp(control.z||(p.i===5&&s.time<1.04&&call.run&&!call.lane?-.3:0),-1,1)
+    const dz=clamp(control.z||(p.i===5&&s.time<1.04&&call.run&&!call.lane?-.15:0),-1,1)
     const dx=clamp(control.x??(s.time-s.catchTime<.45?.7:1),-.7,1)
     const catching=s.throw&&s.time-s.catchTime<.28
     return move(p,p.x+dx*8,p.z+dz*8,dt,catching?4.7:p.top*.935,17)
@@ -342,7 +342,7 @@ function offense(s,p,dt,control){
   if(p.i===0){
     const x=control.x||0,z=control.z||0
     if(s.phase==='carry'||s.phase==='flight')return move(p,p.x,p.z,dt,0,25,0)
-    if(call.lane===1)return move(p,s.spot-4.52,.04,dt,3,12,.92)
+    if(call.lane===1)return move(p,s.spot-4.24,-.04,dt,3,12,.92)
     if(call.lane===-1||call.fake&&t<.67)return move(p,s.spot-4.45,.14,dt,3,12,-.56)
     if(call.run)return move(p,s.spot-4.52,.04,dt,3,12,-.92)
     if(call.fake&&!(x||z))return move(p,s.spot-5.8,-7,dt,5.6,15,0)
@@ -354,8 +354,10 @@ function offense(s,p,dt,control){
     if(call.lane===1)return move(p,s.spot-5.13,-.14,dt,5,20,0)
   }
   if(call.run&&p.i===5&&s.phase!=='carry'){
-    return move(p,s.spot-5,.53,dt,5,20,0)
+    return move(p,s.spot-5,1.05,dt,5,20,0)
   }
+  // Let the point clear before the inside release from bunch.
+  if(p.i===2&&call.set==='Bunch'&&t<.14)return
   route(s,p,dt)
 }
 export function tick(s,control={}){
@@ -367,6 +369,7 @@ export function tick(s,control={}){
     if(settle(s,dt,EDGE))end(s,s.contact.label,s.progress)
     return
   }
+  if(s.phase==='fake'&&s.time>=.8)s.phase='read'
   if(s.defend&&s.phase==='read'&&s.step%8===0){
     const target=readField(s)
     if(target)throwTo(s,target)
@@ -376,6 +379,19 @@ export function tick(s,control={}){
   for(let i=11;i<22;i++){
     if(s.defend&&i===s.defender)direct(s,s.players[i],dt,control)
     else cover(s,s.players[i],dt)
+  }
+  // Converging defenders have to go around teammates. A glancing
+  // collision keeps the tangential velocity of each player.
+  for(let i=11;i<21;i++)for(let j=i+1;j<22;j++){
+    const a=s.players[i],b=s.players[j],dx=b.x-a.x,dz=b.z-a.z
+    const square=dx*dx+dz*dz
+    if(square>=.72*.72)continue
+    const d=Math.sqrt(square),nx=d?dx/d:0,nz=d?dz/d:1
+    const shift=(.72-d)/2
+    const impulse=Math.min(0,(b.vx-a.vx)*nx+(b.vz-a.vz)*nz)*.5
+    a.x=clamp(a.x-nx*shift,-9.6,109.6);a.z=clamp(a.z-nz*shift,-EDGE,EDGE)
+    b.x=clamp(b.x+nx*shift,-9.6,109.6);b.z=clamp(b.z+nz*shift,-EDGE,EDGE)
+    a.vx+=impulse*nx;a.vz+=impulse*nz;b.vx-=impulse*nx;b.vz-=impulse*nz
   }
   // Resolve overlapping blocks along the contact normal without moving the ball carrier.
   for(let i=6;i<11;i++)for(let j=11;j<22;j++){
@@ -395,7 +411,6 @@ export function tick(s,control={}){
     ball.x=s.spot+(qb.x-s.spot+.28)*u;ball.z=qb.z*u;ball.y=.2+u*1.14
     if(u>=1)s.phase=calls[s.concept].run?'exchange':calls[s.concept].fake?'fake':'read'
   }
-  if(s.phase==='fake'&&s.time>=.8)s.phase='read'
   if(s.phase==='exchange'&&s.time>=(calls[s.concept].lane===-1?.63:.55)){
     s.phase='carry';s.active=s.carrier=5;s.catchTime=s.time
   }
