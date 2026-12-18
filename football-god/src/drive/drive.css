@@ -71,3 +71,4 @@
  .driveHud{font-size:14px}.controlTag{font-size:13px}
 }
 @media(max-width:420px){.defensiveCalls button{white-space:normal}}
+.driveReplays{display:flex;gap:10px}.driveReplays button{white-space:nowrap;min-width:80px}

@@ -13,6 +13,7 @@ import './style.css'
 import {rows,byID,club,seasons,seasonWeek,games,gain,num,downText,result,label,matches,hosted,demo,mapped} from './data'
 import Compare from './Compare'
 import Practice from './drive/Practice.jsx'
+import Coverage from './Coverage.jsx'
 import Drive from './drive/Drive.jsx'
 import Game from './Game'
 import Viewer from './Viewer'
@@ -53,15 +54,15 @@ function Index({row:r,pick,close}){
  </aside>
 }
 function Finder({go,close,initial}){
- const [s,set]=useState(''), [only3D,choose3D]=useState(initial==='3D')
+ const [cap,more]=useState(100),[s,set]=useState(''), [only3D,choose3D]=useState(initial==='3D')
  const list=only3D?rows.filter(r=>r.frames&&matches(r,s)):s?rows.filter(r=>matches(r,s)):rows.filter(r=>r.frames||r.film==='Partial')
  const dialog=useRef()
  useEffect(()=>{dialog.current.showModal()},[])
  return <dialog ref={dialog} onCancel={close} onClick={e=>{if(e.target===dialog.current)close()}}>
  <div className="finder"><label className="searchField"><Search/><input autoFocus value={s} placeholder="Find a play, player or concept" onChange={e=>set(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'&&list[0])go(list[0].event)}}/><button aria-label="Close search" onClick={close}><X size={18}/></button></label>
  <div className="bar"><h3>{s||only3D?list.length+' results':'Film selections'}{demo?' · Practice':' · Both seasons'}</h3><button onClick={()=>choose3D(!only3D)} className="link">{only3D?'Show all':'3D only'}</button></div>
- <nav>{list.slice(0,100).map(p=><button key={p.event} onClick={()=>go(p.event)}><b>{p.event}</b><span>{label(p)}<small>{p.season} · SF / {club(p.opp)} · Q{p.q} {p.clock} {p.frames?' · 3D':''}</small></span><ChevronRight size={16}/></button>)}
- {list.length>100&&<p>First 100 results. Type more to narrow the list.</p>}</nav></div></dialog>
+ <nav>{list.slice(0,cap).map(p=><button key={p.event} onClick={()=>go(p.event)}><b>{p.event}</b><span>{label(p)}<small>{p.season} · SF / {club(p.opp)} · Q{p.q} {p.clock} {p.frames?' · 3D':''}</small></span><ChevronRight size={16}/></button>)}
+ {list.length>cap&&<button className="link" onClick={()=>more(n=>n+100)}>Show {Math.min(100,list.length-cap)} more results</button>}</nav></div></dialog>
 }
 function App(){
  const [r,set]=useState(()=>byID.get(location.hash.slice(1))||byID.get('W01-044')||rows[0])
@@ -123,7 +124,7 @@ function App(){
  <Index row={r} key={r.game_id} pick={go} close={()=>open(false)}/>
  <Viewer {...{row:r,idx,setIdx,selected,setSelected}}/>
  <Analysis openForecast={()=>{nav('Insights');setReport('Pre-snap')}} key={r.event} {...{row:r,idx,go,openFile,openPlayer,selected,setSelected}}/>
- </div>:<div className="workspace" key={tab}>{tab==='Drive'?<Drive row={r} go={go} retry={retry} report={()=>{setReport('Practice');nav('Insights');window.scrollTo(0,0)}} blocked={!!dialog||folder}/>:tab==='Compare'?<Compare row={r} go={go}/>:tab==='Insights'&&demo?<Practice start={practice}/>:tab==='Insights'?<><div className="reportNav">{['Decision trends','Pre-snap','Game report','Practice'].map(name=><button key={name} aria-current={report===name?'page':undefined} className={report===name?'current':''} onClick={()=>setReport(name)}>{name}</button>)}</div>{report==='Practice'?<Practice start={practice}/>:report==='Pre-snap'?<Forecast row={r} go={go} openFile={openFile}/>:report==='Game report'?<Game row={r} go={go}/>:<Insights {...{row:r,rows,go,openFile}}/>}</>:tab==='Evidence'?<Evidence {...{go,focus}}/>:<Players row={r} initial={person} go={go}/>}</div>}
+ </div>:<div className="workspace" key={tab}>{tab==='Drive'?<Drive row={r} go={go} retry={retry} report={()=>{setReport('Practice');nav('Insights');window.scrollTo(0,0)}} blocked={!!dialog||folder}/>:tab==='Compare'?<Compare row={r} go={go}/>:tab==='Insights'&&demo?<Practice start={practice}/>:tab==='Insights'?<><div className="reportNav">{['Decision trends','Pre-snap','Game report','Study coverage','Practice'].map(name=><button key={name} aria-current={report===name?'page':undefined} className={report===name?'current':''} onClick={()=>setReport(name)}>{name}</button>)}</div>{report==='Study coverage'?<Coverage {...{row:r,go,openFile}}/>:report==='Practice'?<Practice start={practice}/>:report==='Pre-snap'?<Forecast row={r} go={go} openFile={openFile}/>:report==='Game report'?<Game row={r} go={go}/>:<Insights {...{row:r,rows,go,openFile}}/>}</>:tab==='Evidence'?<Evidence {...{go,focus}}/>:<Players row={r} initial={person} go={go}/>}</div>}
  {dialog&&<Finder initial={dialog} close={()=>find(false)} go={go}/>}</>
 }
 createRoot(document.getElementById('root')).render(<App/>)

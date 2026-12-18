@@ -112,3 +112,11 @@ console.log('Public build and sample isolation passed')
 import './test-drive.mjs'
 
 import './test-defense.mjs'
+
+import {countCoverage} from './src/coverage.js'
+const tracked={film:'Partial',views:[['All-22 wide']],frames:[['Snap','','',[[1],[2]]]],observations:[[1]],gun:true,chart:'Under center'}
+const players=['offense','defense'].flatMap(side=>Array.from({length:11},(_,i)=>({jersey:String(i),side})))
+assert.deepEqual(countCoverage([tracked,{film:'Partial'},{film:'Unreviewed'}],()=>players),
+ {events:3,partial:2,mapped:1,moments:1,positions:2,notes:1,segments:1,wide:1,endZone:0,conflicts:1,fullLineups:1})
+assert.equal(countCoverage([tracked],()=>[...players.slice(1),players[1]]).fullLineups,0)
+assert.equal(countCoverage([tracked],()=>players.slice(1)).fullLineups,0)

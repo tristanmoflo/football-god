@@ -2,7 +2,8 @@ import {disputedAlignment} from './alignment.js'
 import {unitName} from './lineups'
 import React,{useState} from 'react'
 import {ArrowUpRight,Play,ChevronRight,ChevronDown,FileText,Download} from 'lucide-react'
-import {broadcastGaps,angles,byID,club,downText,download,gain,participation,lineup,result,rows,sourceFor,stops} from './data'
+import {timedSource} from './sources'
+import {alignmentReviews,broadcastGaps,angles,byID,club,downText,download,gain,participation,lineup,result,rows,sourceFor,stops} from './data'
 import {Link,lookup,jump,listedPlayer} from './Library'
 import {Plot} from './Viewer'
 import {Estimate} from './Forecast.jsx'
@@ -55,16 +56,17 @@ export default function Analysis({openForecast,row:r,idx,go,openFile,openPlayer,
  const prefix=r.season===2025?'2025/':''
  const extra=stops.filter(s=>s.next_event===r.event)
  const data=(name)=>openFile(prefix+name+'.csv',r.event)
- const gap=broadcastGaps.get(r.event)
+ const gap=broadcastGaps.get(r.event),review=alignmentReviews.get(r.event)
  const staff=r.chart?.split(' · ')||[]
  return <aside className="aside analysis">
- <div className="bar"><h2>Play analysis</h2><button title="Export play JSON" onClick={()=>download(r.event+'.json',JSON.stringify({play:r,broadcastGap:gap,alignmentConflict:disputedAlignment(r),sources:links,angles:angle,participation:p,lineup:players,stoppages:extra,credit:'FTN Data via nflverse · CC BY-SA 4.0'},null,2),'application/json')}><Download size={16}/></button></div>
+ <div className="bar"><h2>Play analysis</h2><button title="Export play JSON" onClick={()=>download(r.event+'.json',JSON.stringify({play:r,broadcastGap:gap,alignmentReview:review,alignmentConflict:disputedAlignment(r),sources:links,angles:angle,participation:p,lineup:players,stoppages:extra,credit:'FTN Data via nflverse · CC BY-SA 4.0'},null,2),'application/json')}><Download size={16}/></button></div>
  <div className="facts">{[['Result',result(r)],['Down',downText(r)],['Alignment',disputedAlignment(r)?'Conflicting':staff[0]||(r.gun?'Shotgun':'Unknown')],['Field position',r.spot||'—']].map(([k,v],i)=><div key={k}><small>{k}</small><b>{i?v:<mark>{v}</mark>}</b></div>)}</div>
  <div className="tabs">{['Evidence',...(players.length?['Lineup']:[]),'Calls','Trends'].map(v=><button className={tab===v?'active':''} key={v} onClick={()=>choose(v)}>{v}</button>)}</div>
  <div className="sideBody" key={tab+r.event}>
  {disputedAlignment(r)&&<div className="card">
    <h3>Alignment conflict</h3>
    <p>The play log mentions shotgun. FTN lists the quarterback under center. The pre-snap model skips the alignment tag for this play.</p>
+   {review&&<p>{review.evidence} <Link href={timedSource(review.source,review.timestamp)}>Watch {review.timestamp}</Link></p>}
    <button className="link" onClick={()=>data('Events')}>Play log <ArrowUpRight size={14}/></button>
    <button className="link" onClick={()=>data('Charting-'+r.season)}>FTN entry <ArrowUpRight size={14}/></button>
  </div>}

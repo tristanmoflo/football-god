@@ -1,0 +1,88 @@
+import React,{useState,useRef} from 'react'
+import {ChevronRight,ArrowUpRight,Focus,FileSearch} from 'lucide-react'
+import {rows,games,lineup,club,seasonWeek,label,broadcastGaps,alignmentReviews,sourceFor,downText} from './data'
+import {countCoverage} from './coverage'
+import {disputedAlignment} from './alignment'
+import {Link} from './Library'
+import {timedSource} from './sources'
+import './Coverage.css'
+
+const totals=countCoverage(rows,lineup)
+const summaries=[...games].map(([id,list])=>({id,list,r:list[0],...countCoverage(list,lineup)}))
+const qty=n=>n.toLocaleString('en-US')
+const status=r=>r.frames?.length?'Mapped':r.film==='Partial'?'Notes':r.exclude?'Disputed':'Unreviewed'
+const filters={
+  'All events':()=>true,
+  'Mapped':r=>!!r.frames?.length,
+  'Notes only':r=>status(r)==='Notes',
+  'Unreviewed':r=>r.film==='Unreviewed',
+  'Conflicting tags':disputedAlignment,
+  'Broadcast gaps':r=>broadcastGaps.has(r.event)
+}
+const metricList=[['Games',summaries.length],['Indexed events',totals.events],['Partly reviewed',totals.partial],
+  ['Mapped plays',totals.mapped],['Sampled moments',totals.moments],['Positions',totals.positions],['Player notes',totals.notes]]
+export default function Coverage({row,go,openFile}){
+ const details=useRef(null)
+ const [chosen,pick]=useState(row.game_id)
+ const [filter,show]=useState('All events')
+ const game=summaries.find(g=>g.id===chosen)||summaries[0]
+ const {list,r}=game
+ const inspect=filter==='Conflicting tags'||filter==='Broadcast gaps'
+ const subset=(inspect?rows:list).filter(filters[filter])
+ const reveal=()=>{if(innerWidth<=960)requestAnimationFrame(()=>details.current?.scrollIntoView({block:'start'}))}
+ const select=key=>{pick(key);show('All events');reveal()}
+ const tableKey=(inspect?'all':chosen)+filter
+ return <main className="coverage">
+   <div className="coverageTop"><h1>Study coverage</h1>
+     <button className="link" onClick={()=>openFile('READ-FIRST.md')}>Source notes <ArrowUpRight size={13}/></button>
+   </div>
+   <div className="coverageTotals">{metricList.map(([name,value])=><div key={name}><small>{name}</small><strong>{qty(value)}</strong></div>)}</div>
+   <div className="coverageGrid">
+    <section>
+      <h2>Game index</h2>
+      <div className="coverageKey"><i className="mapped"/>Mapped <i className="notes"/>Notes only <i/>No review</div>
+      {[2026,2025].map(year=><React.Fragment key={year}>
+       <h3>{year} season</h3>
+       <div className="coverageGames">{summaries.filter(g=>g.r.season===year).map(g=>
+        <button key={g.id} aria-label={year+' '+seasonWeek(g.r)+' '+club(g.r.opp)} aria-pressed={!inspect&&g.id===game.id} onClick={()=>select(g.id)}>
+         <small>{seasonWeek(g.r)}</small><b>{club(g.r.opp)}</b>
+         <span className="coverageDots" aria-hidden="true">{g.list.map(v=><i key={v.event} className={status(v).toLowerCase()}/>)}</span>
+         <span>{g.mapped} mapped</span>
+        </button>)}</div>
+      </React.Fragment>)}
+      <p>Each mark represents an indexed event in game order, including stoppages. Only sampled positions appear in the field view.</p>
+      <div className="coverageChecks">
+       <button aria-pressed={filter==='Conflicting tags'} onClick={()=>{show('Conflicting tags');reveal()}}><Focus size={17}/>Conflicting tags <b>{totals.conflicts}</b><ChevronRight size={15}/></button>
+       <button aria-pressed={filter==='Broadcast gaps'} onClick={()=>{show('Broadcast gaps');reveal()}}><FileSearch size={17}/>Broadcast gaps <b>{broadcastGaps.size}</b><ChevronRight size={15}/></button>
+      </div>
+    </section>
+    <section ref={details}>
+     <div className="coverageTop"><h2>{inspect?'Both seasons':r.season+' · '+seasonWeek(r)+' · SF / '+club(r.opp)}</h2>
+      <select aria-label="Review status" value={filter} onChange={e=>show(e.target.value)}>{Object.keys(filters).map(k=><option key={k}>{k}</option>)}</select>
+     </div>
+     {!inspect?<><div className="coverageStats">{[['Events',game.events],['Reviewed in part',game.partial],['Mapped',game.mapped],['Segments',game.segments],['All-22 wide',game.wide],['End zone',game.endZone]].map(([k,v])=>
+       <div key={k}><small>{k}</small><b>{v}</b></div>)}</div>
+       <p>{game.fullLineups} of {game.mapped} mapped plays have both 11-player lists. A listed player can be off camera.</p>
+     </>:<p>{filter==='Conflicting tags'?'The log mentions shotgun and FTN lists under center. The pre-snap model leaves out this tag even when a later film check supports one source.':'These specific edits skip the target play. Open the source to check the cut.'}</p>}
+     <div className="coverageStrip"><b>{subset.length} {subset.length===1?'event':'events'}</b>
+      {inspect?<button className="link" onClick={()=>show('All events')}>Back to {club(r.opp)}</button>:
+      <Link href={sourceFor(r).book?.split('#')[0]}>Gamebook</Link>}</div>
+     <div className="coverageList" key={tableKey}>
+      {!subset.length&&<p>No events match this filter. Choose another game or review status.</p>}
+      {subset.map(v=>{
+        const gap=broadcastGaps.get(v.event),review=alignmentReviews.get(v.event)
+        return <article key={v.event}>
+         <button onClick={()=>go(v.event)}><div>
+          <small>{v.event} · Q{v.q} {v.clock} · {downText(v)}</small>
+          <b>{label(v)}</b></div>
+          <span className={'covStatus '+status(v).toLowerCase()}>{v.frames?.length?v.frames.length+' moments':status(v)}</span><ChevronRight size={14}/>
+         </button>
+         {review&&<p>{review.evidence} <Link href={timedSource(review.source,review.timestamp)}>Watch {review.timestamp}</Link></p>}
+         {gap&&<p>{gap.reason} <Link href={gap.source}>Source</Link></p>}
+        </article>
+      })}
+     </div>
+    </section>
+   </div>
+ </main>
+}

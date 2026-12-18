@@ -12,6 +12,7 @@ const kit={
  MIA:{primary:'#f5f5f2',secondary:'#007f85',helmet:'#f7f7fa',pants:'#009496'},
  DEN:{primary:'#f6f7fa',secondary:'#182d47',helmet:'#1d3352',pants:'#152944'},
  WAS:{primary:'#f9f8ef',secondary:'#6d1527',helmet:'#68192e',pants:'#eeb82d'},
+ MIN:{primary:'#f9f8f6',secondary:'#522880',helmet:'#4f2881',pants:'#f3f2ef'},
  DAL:{primary:'#f7f7f6',secondary:'#224384',helmet:'#b7c3ce',pants:'#b3c5cd'},
  ARI:{primary:'#f9f8f6',secondary:'#911830',helmet:'#f5f4ed',pants:'#f3f2ef'},
  ATL:{primary:'#191a20',secondary:'#f7f5f0',helmet:'#b41325',pants:'#fcf9f1'},
@@ -174,7 +175,7 @@ export function setup(el,select,sync=null){
    const down=qb&&role==='QB'&&(f==='Knee down'||(f==='Contact'&&row.frames.some(p=>p[0]==='Knee down')))
    const stance=returning?'run':down?'kneel':kicking&&role==='P'&&['Setup','Snap','Kick'].includes(f)?'hold':kicking&&role==='K'&&f==='Kick'?'kick':qb?'qb':trench&&Math.abs(dep)<=8?'line':f==='Setup'?(off?'set':'cover'):target&&['Contest','Pylon','Catch'].includes(f)?'catch':'run'
    let uniform=kit[club(team)]
-   if(team==='SF'&&['MIA','WAS','DEN','LV','ARI'].includes(club(row.opp)))uniform={...uniform,primary:'#b90d25',secondary:'#fffaf5'}
+   if(team==='SF'&&['MIA','WAS','DEN','LV','ARI','MIN'].includes(club(row.opp)))uniform={...uniform,primary:'#b90d25',secondary:'#fffaf5'}
    if(team==='SF'&&row.opp==='DAL')uniform={...uniform,primary:'#b90d25',secondary:'#fffaf5',pants:'#f9f9f9'}
    if(team==='SF'&&row.opp==='LAC')uniform={...uniform,pants:'#f9f9f9'}
    if(row.season===2026&&+row.w===14)uniform=team==='SF'?{...uniform,primary:'#19181b',secondary:'#e11635',pants:'#222126'}:{...uniform,primary:'#fafcfb',secondary:'#194cb8',pants:'#194cb8'}
