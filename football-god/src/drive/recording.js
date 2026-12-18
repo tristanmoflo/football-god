@@ -1,5 +1,6 @@
 import {makeSnap,snap,tick,TICK,recordMoment,throwTo,skillMove,capture,calls,compareThrows,compareCoverages} from './engine.js'
 import {shells,isDefender} from './defense.js'
+import {atMesh,readFront,compareLanes} from './laneRead.js'
 import {compareMoves} from './branches.js'
 import {compareRoutes} from './restore.js'
 import {recordDrop} from './timing.js'
@@ -40,6 +41,7 @@ export function encodeSnap(g,mode,now=Date.now()){
  if(!hasDecisions(g,mode==='Drill')||!g.actual?.length||!g.controls?.length)return null
  const {seed,concept,scheme,down,spot,distance,defend,startDefender,adjustment,game,tryPlay}=s
  const cfg={seed,concept,scheme,down,spot,distance,defend,defender:startDefender,adjustment,game,tryPlay:!!tryPlay,finish:2}
+ if(g.lanes&&Number.isInteger(g.laneChoice))cfg.laneChoice=g.laneChoice
  const checksum=trajectory(g.actual)
  const clip={id:now+'-'+checksum,now,mode,cfg,checksum,controls:g.controls,
   move:s.skill?[Math.round(s.skill.from/TICK),s.skill.kind]:null,
@@ -54,6 +56,7 @@ export function validClip(data){
  const {cfg:s,controls,move,command}=data
  if(!s||!index(s.seed,0,Number.MAX_SAFE_INTEGER)||!index(s.down,1,4)||!between(s.spot,.00001,99.99999)||!between(s.distance,.00001,100)||
    !isDefender(s.defender)||!index(s.concept,0,calls.length-1)||!index(s.scheme,0,shells.length-1)||!['defend','game','tryPlay'].every(k=>typeof s[k]==='boolean'))return false
+ if(s.laneChoice!==undefined&&(!index(s.laneChoice,0,2)||!calls[s.concept].run||s.defend||s.game||data.mode!=='Practice'))return false
  if(!index(data.end,1,2400)||!index(data.checksum,0,4294967295)||!between(data.gain,-100,100)||typeof data.title!=='string')return false
  if(command&&(!Array.isArray(command)||!index(command[0],0,data.end-1)||!index(command[1],1,5)))return false
  if(move&&(!Array.isArray(move)||!index(move[0],0,data.end-1)||!['burst','left','right'].includes(move[1])))return false
@@ -97,6 +100,11 @@ export function reconstruct(data,example=false){
   if(s.throw?.t===s.time)g.release=frame
  }
  if(!s.verdict||!example&&(s.step!==data.end||s.verdict.title!==data.title||s.verdict.gain!==data.gain||trajectory(g.actual)!==data.checksum))return null
+ if(cfg.laneChoice!==undefined){
+  const origin=g.actual.find(atMesh)
+  if(!origin)return null
+  g.laneChoice=cfg.laneChoice;g.read=readFront(origin);g.lanes=compareLanes(origin,g.read)
+ }
  if(s.defend)g.choices=compareCoverages(s)
  else if(g.release)g.choices=compareThrows(g.release)
  if(s.adjustment&&g.release)g.routeChoices=compareRoutes(s)

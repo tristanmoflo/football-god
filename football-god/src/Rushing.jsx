@@ -137,6 +137,7 @@ export default function Rushing({row,go,resume,practice}){
   <div className="tgHeading tgEvidence"><h3>Supporting runs <small>{count(list.length)}</small></h3>
    {q.gap&&<button className="basic" onClick={()=>update({gap:''})}>{lanes[q.gap]||'Unknown'} <X size={14}/></button>}
    <Pick title="Show" value={q.show} set={show=>update({show})} choices={[[ '','All outcomes'],['map','3D only'],['first','First downs'],['td','Rushing TD'],['late','Converted on 3rd or 4th'],['loss','No gain or loss'],['big','10+ yards'],['fumble','Fumbles'],['lost','Fumbles lost']]}/>
+   <a className="basic" href="#cutback" onClick={remember}><Gamepad2 size={16}/>Read blocks</a>
    <a className="basic" href="#decisions/finish" onClick={remember}><Gamepad2 size={16}/>Cut vs. burst</a>
    <button className="basic" disabled={!list.length} onClick={()=>save(q,list)}><Download size={15}/>Export JSON</button>
   </div>

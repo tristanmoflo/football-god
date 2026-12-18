@@ -12,6 +12,7 @@ import '@fontsource/inter/latin-700.css'
 import './style.css'
 import {rows,byID,club,seasons,seasonWeek,games,gain,num,downText,result,label,matches,hosted,demo,mapped} from './data'
 import LineStudy from './LineStudy.jsx'
+import {lessonRun} from './drive/laneRead.js'
 import Rushing,{runTrial} from './Rushing.jsx'
 import TargetStudy from './TargetStudy.jsx'
 import StudySync from './StudySync.jsx'
@@ -88,10 +89,11 @@ function readLocation(){
  const source=!demo&&hash.startsWith('#short/')?byID.get(hash.slice(7)):undefined
  const scenario=shortSpot(source)?source:null
  const short=hash==='#short'||!!scenario
- const tab=pair?'Compare':hash==='#players'?'Players':(hash==='#drive'||hash==='#match'||short||lessonRoute(hash))?'Drive':reports[hash]&&(!demo||hash==='#practice')?'Insights':'Film room'
+ const tab=pair?'Compare':hash==='#players'?'Players':(hash==='#drive'||hash==='#cutback'||hash==='#match'||short||lessonRoute(hash))?'Drive':reports[hash]&&(!demo||hash==='#practice')?'Insights':'Film room'
  const saved=history.state?.route===hash&&(tab!=='Film room'||history.state.matches||Number.isInteger(history.state.frame))?history.state:null
  const play=scenario||pair?.first||byID.get(saved?.event)||byID.get(hash.slice(1))||byID.get('W01-044')||rows[0]
  let retry=hash==='#drive'&&saved?.trial?practiceLog().rows.find(s=>trialKey(s)===saved.trial):null
+ if(hash==='#cutback')retry=lessonRun
  if(!demo&&hash==='#drive'&&saved?.runEvent)retry=runTrial(saved.runEvent)
  if(hash==='#drive'&&saved?.replay)retry=replayTrial(saved.replay)
  if(hash==='#drive'&&Number.isInteger(saved?.snap)){
@@ -116,7 +118,7 @@ function App(){
  const [report,setReport]=useState(entry.tab==='Insights'?entry.report:'Decision trends')
  useLayoutEffect(()=>{
   if(tab===entry.tab&&(!reports[location.hash]||report===entry.report))return
-  if(location.hash==='#players'||lessonRoute(location.hash)||location.hash.startsWith('#compare/')||location.hash==='#drive'||location.hash==='#match'||location.hash==='#short'||location.hash.startsWith('#short/')||reports[location.hash]){
+  if(location.hash==='#players'||lessonRoute(location.hash)||location.hash.startsWith('#compare/')||location.hash==='#cutback'||location.hash==='#drive'||location.hash==='#match'||location.hash==='#short'||location.hash.startsWith('#short/')||reports[location.hash]){
    history.replaceState(null,'','#'+r.event)
    enter({tab:'Film room',play:r})
   }
@@ -261,7 +263,7 @@ function App(){
  <Index row={r} key={r.game_id} pick={go} close={()=>open(false)}/>
  <Viewer {...{row:r,idx,setIdx,selected,setSelected}} opponents={saved?.opponents&&sharedPairs().find(pair=>pair.identity===saved.opponents)}/>
  <Analysis openForecast={()=>openReport('Pre-snap')} key={r.event} {...{row:r,idx,go,openFile,openPlayer,selected,setSelected}}/>
- </div>:<div className="workspace" key={tab}>{tab==='Drive'&&entry.library?<ReplayLibrary start={practice} choice={entry.library.choice} choose={choice=>enter({...entry,library:{choice}})}/>:tab==='Drive'?<GameRoom trial={(m,i)=>practice(trialFrom(m,i),{gameSeed:m.seed,snap:i})} key={entry.short?'short/'+(entry.scenario?.event||''):entry.game?'game':'lab'} short={entry.short} scenario={entry.scenario} game={entry.game} setGame={game=>{
+ </div>:<div className="workspace" key={tab}>{tab==='Drive'&&entry.library?<ReplayLibrary start={practice} choice={entry.library.choice} choose={choice=>enter({...entry,library:{choice}})}/>:tab==='Drive'?<GameRoom trial={(m,i)=>practice(trialFrom(m,i),{gameSeed:m.seed,snap:i})} key={retry?.readBlocks?'cutback':entry.short?'short/'+(entry.scenario?.event||''):entry.game?'game':'lab'} short={entry.short} scenario={entry.scenario} game={entry.game} setGame={game=>{
   const route=game?'#match':'#drive'
   history.replaceState({route,event:r.event},'',route)
   enter({play:r,tab:'Drive',game})

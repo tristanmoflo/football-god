@@ -1,4 +1,5 @@
 import {names,calls,TICK,nearest,PRESSURE_YARDS,tick,capture,throwTo} from './engine.js'
+import {laneInput} from './laneRead.js'
 import {protectionReview} from './protectionReview.js'
 import {compareMoves} from './branches.js'
 import {compareCalls} from './short.js'
@@ -41,6 +42,7 @@ export function decisionList(g,drill=false){
   add('Routes',g.routeChoices,v=>v.name,'Automatic drop from the snap. Same call, target and throw command.',v=>v.kind==='hot')
   if(!drill&&g.drop)add('Protection',protectionReview(s,g.drop),v=>v.name,
    'Same rush, routes and recorded QB input. Extra time after a sack does not create a new throw.',v=>v.selected)
+  if(g.lanes)add('Run lane',g.lanes,v=>v.name,'One handoff, three aiming points. Each guide runs through the gap and then upfield.',v=>v.gate.index===g.laneChoice)
   const origin=g.cutPoint||moveOrigin(g)
   if(origin)add('Run after possession',g.moves||compareMoves(origin),v=>v.name+' at '+origin.time.toFixed(2)+'s',
    'Same play until the move. Steering then switches to automatic.',v=>v.kind===(s.skill?.kind||'none'))
@@ -56,7 +58,8 @@ export function decisionList(g,drill=false){
    v.source?.kind==='call'&&v.source.concept===alt.concept||
    v.slot&&alt.kind==='timing'&&v.i===alt.i&&v.slot.command===alt.command))
  const alternatives=items.filter(v=>!v.repeat&&v.verdict)
- const suggested=current||alternatives.slice().sort((a,b)=>s.defend?compareOutcome(b.verdict,a.verdict):compareOutcome(a.verdict,b.verdict))[0]||items[0]
+ const guided=alternatives.filter(v=>v.group==='Run lane').sort((a,b)=>compareOutcome(a.verdict,b.verdict))[0]
+ const suggested=current||guided||alternatives.slice().sort((a,b)=>s.defend?compareOutcome(b.verdict,a.verdict):compareOutcome(a.verdict,b.verdict))[0]||items[0]
  if(!suggested)return []
  return [original,...items.map(v=>({...v,suggested:v===suggested}))]
 }
@@ -74,7 +77,7 @@ export function materialize(g,item){
  frames.push(capture(sim))
  while(!sim.verdict){
   if(sim.step===command&&!sim.defend)throwTo(sim,last.commandTarget??last.target)
-  tick(sim,steering&&sim.carrier===0&&sim.phase!=='carry'?g.drop.inputs[sim.step]:undefined)
+  tick(sim,source.kind==='lane'?laneInput(sim,source.gate):steering&&sim.carrier===0&&sim.phase!=='carry'?g.drop.inputs[sim.step]:undefined)
   frames.push(capture(sim))
  }
  return {...item,frames,verdict:sim.verdict,source}

@@ -107,6 +107,12 @@ In Drive Lab, select the box and deep counts before an offensive snap. With your
 
 The **Run test** grades each later meeting using earlier games from the same season only. It reports a Brier score, the mean squared error of the predicted run probabilities. The baseline uses earlier games against other opponents. The alternative adds the earlier meetings with the same team. The test grades both on identical snaps. The on-screen method explains the smoothing and shows the counts, outcomes and predictions for each test game. Comparisons across seasons remain descriptive. A timeout can separate consecutive scrimmage plays in the sequence view.
 
+## Read the blocks
+
+Start [Read blocks](https://football-god.vercel.app/#cutback) on third and four. Snap the ball. Time stops at the exchange. Choose one of three numbered lanes by clicking, tapping or pressing 1, 2 or 3. Each color identifies an aiming point and the nearest defender at that instant. The guide moves the runner toward the lane. Steer or use a skill move to take control.
+
+After the whistle, **Compare lanes** shows what happened with the same handoff and different steering. The three guided trials use the same defense. Your snap includes any steering or skill move you added. Saved practice clips preserve these choices. You can turn on **Read blocks** for Inside zone, Wide zone, Counter and Lead right in Drive Lab.
+
 ## Watch the finish
 
 Run a play in Drive and choose **Tackle** after a stop. The contact camera selects a sightline to the runner and tackler. Switch to Reverse or Overhead without changing time. Lime marks forward progress. A blue stripe stays at first contact when the ball advances. Use the timestamps to jump to the hit, a second defender, the best recorded spot or the whistle.

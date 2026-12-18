@@ -8,7 +8,7 @@ import {recordings,removeClip,reconstruct} from './recording'
 function clipTitle(c){
  return [c.mode,calls[c.cfg.concept].name,c.title,new Date(c.now).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})].join(' · ')
 }
-const asPractice=data=>({...data.cfg,game:false,tryPlay:false})
+const asPractice=data=>({...data.cfg,readBlocks:Number.isInteger(data.cfg.laneChoice),game:false,tryPlay:false})
 // Keep only the source ID in this history entry. A deleted or incompatible
 // recording must not be used to seed a new practice attempt after refresh.
 export function replayTrial(id){
