@@ -1,6 +1,6 @@
 import React,{useState,useMemo} from 'react'
 import {ArrowUpRight,ChevronLeft,ChevronRight,Download,Files,Search,Users,ChevronDown,BookOpen} from 'lucide-react'
-import {byID,rows,readTable,readFile,files,bytes,download,club,participation,matches,seasonWeek,downText,result,gain} from './data'
+import {byID,rows,readTable,readFile,files,bytes,download,club,lineup,matches,seasonWeek,downText,result,gain} from './data'
 const qty=n=>n.toLocaleString('en-US')
 const searchBar=(s,set,what)=><label className="searchField"><Search size={15}/><input placeholder={what} value={s} onChange={e=>set(e.target.value)}/></label>
 export const jump=(id,go)=><button className="jump" onClick={()=>go(id)} key={id}>{id} <ArrowUpRight size={13}/></button>
@@ -60,6 +60,12 @@ for(const p of directory.values()){
  for(const d of p.entries)jerseys.set([d.game_id,p.team,d.number].join('/'),p)
 }
 export const lookup=(r,team,n)=>jerseys.get([r.game_id,club(team),n].join('/'))
+export function listedPlayer(r,v){
+ const p=lookup(r,v.team,v.jersey)
+ if(!p)return null
+ if(v.gsis_id)return p.identity.endsWith('-'+v.gsis_id)?p:null
+ return v.provider==='NFL Pro'&&p.name===v.full_name?p:null
+}
 for(const r of rows){
  const found=new Map()
  function add(team,n,note,src){
@@ -68,13 +74,9 @@ for(const r of rows){
  }
  r.observations?.forEach(o=>add(o[0],o[1],o[3],'Film'))
  r.mentions?.forEach(o=>add(o[0],o[1],o[3].replaceAll('_',' ').replaceAll('|',' · '),'Record'))
- const part=participation.get(r.event)
- if(part)for(const side of ['offense','defense']){
-  const ids=part[side+'_players'].split(';')
-  part[side+'_gamebook_numbers'].split(';').forEach((n,i)=>{
-   const p=lookup(r,part[side+'_team'],n)
-   if(p&&ids[i]&&p.identity.endsWith('-'+ids[i]))add(part[side+'_team'],n,'Listed on '+side,'FTN')
-  })
+ for(const player of lineup(r)){
+  const p=listedPlayer(r,player)
+  if(p)add(player.team,player.jersey,'Listed on '+player.side,player.provider)
  }
  for(const [p,obs] of found)p.plays.push(obs)
 }
@@ -91,9 +93,9 @@ export function Players({row,initial,go}){
  </aside><section className="filePane playerPane">
  <div className="libHead"><h1>{person.name}</h1> <b>{person.team} · {[...person.roles].join(' / ')||'Roster'}</b></div>
  <div className="tally">{[['Roster listings',person.entries.length],['Linked plays',person.plays.length],['Film notes',person.plays.filter(p=>p.src==='Film').length]].map(([key,value])=><div key={key}><small>{key}</small><b>{qty(value)}</b></div>)}</div>
- <p className="sub">The strongest available source appears once for each play. Film observations take priority, followed by credited roles and 2025 FTN participation. A game roster alone cannot establish an appearance.</p>
+ <p className="sub">The strongest available source appears once for each play. Film observations take priority, followed by credited roles and reported participation from FTN or NFL Pro. A game roster alone cannot establish an appearance.</p>
  <details><summary>Game-day rosters · {person.entries.length}</summary>{person.entries.map(e=><p key={e.game_id}><Link href={e.source}>{e.game_id} · #{e.number} · {e.listed}</Link> {e.offense_snaps&&'Offense '+e.offense_snaps+' / Defense '+e.defense_snaps+' / Special teams '+e.st_snaps}</p>)}</details>
- <div className="fileControls"><select aria-label="Source" value={filter} onChange={e=>setFilter(e.target.value)}><option value="">All evidence</option><option>Film</option><option>Record</option><option>FTN</option></select>
+ <div className="fileControls"><select aria-label="Source" value={filter} onChange={e=>setFilter(e.target.value)}><option value="">All evidence</option><option>Film</option><option>Record</option><option>FTN</option><option>NFL Pro</option></select>
  <select aria-label="Player season" value={year} onChange={e=>period(e.target.value)}><option value="">Both seasons</option><option>2026</option><option>2025</option></select><span>{selected.length} events</span></div>
  <div key={person.identity+filter+year} className="sheet">{!selected.length&&<p className="empty">No linked plays in this selection.</p>}
  {selected.map(({r,n,note,src})=><button className="personPlay" key={r.event} onClick={()=>go(r.event)}><span><b>{r.event}</b><small>Q{r.q} · {r.clock} · {club(r.opp)}</small></span><span>#{n} · {result(r)}<small>{src}</small></span><span>{note}</span><ArrowUpRight size={17}/></button>)}

@@ -118,3 +118,9 @@ dialog{margin:auto;padding:0;border:1px solid #444c50;width:min(92%,640px);backg
 .screenActions .viewPrefs button{display:flex;justify-content:start;gap:10px;width:100%;height:34px;padding:0 9px;font:500 12px Inter;text-transform:none}
 .viewPrefs button[aria-pressed=true] svg:last-child{margin-left:auto;color:var(--lime)}
 .viewPrefs button:hover{background:#2a333a}
+.listed .bar{padding:0}.listed section{margin:15px 0}.listed section h3{margin-bottom:5px}
+.listedRow{display:grid;align-items:center;grid-template-columns:29px minmax(0,1fr) 25px 32px;gap:7px;padding:5px 0;border-bottom:1px solid #30373c;font-size:12px}
+.listedRow .jersey{width:29px;height:26px;background:var(--lime);color:#111}.listedRow .jersey:disabled{background:#29343e;color:#e7eff5;opacity:1}
+.listedRow small,.listedRow span{font:500 10px var(--mono);color:#a9bdc7;text-align:right}
+.listedRow .athlink{font-size:12px;line-height:1.3}.listedRow .athlink:disabled{opacity:.75}
+.tabs:has(>button:nth-child(4)) button{font-size:15px;padding-inline:0}

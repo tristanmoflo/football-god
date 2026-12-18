@@ -2,6 +2,7 @@ import {readFileSync,existsSync} from 'node:fs'
 import {strFromU8, unzipSync} from 'fflate'
 import assert from 'node:assert/strict'
 import {backtest,summarize} from './src/forecast.js'
+import {lineupsFor} from './src/lineups.js'
 import {preview} from './src/preview.js'
 import {situation,teamInsights} from './src/analysis.js'
 const fixture=JSON.parse(strFromU8(unzipSync(preview())['season.json']))
@@ -27,6 +28,12 @@ for(const kind of ['run','convert']){
  const fallback=backtest(synthetic.map(r=>({...r,chart:''})),2026,'SF',kind)
  assert(fallback.every(v=>!v.used && v.situ===v.p))
 }
+const sampleFTN=new Map([['test',{offense_team:'SF',offense_gamebook_numbers:'9;;47',offense_players:'a;b;c',offense_names:'A;B;C',defense_team:'LA',defense_players:'z'}]])
+const listed=lineupsFor('test',sampleFTN,new Map())
+assert.deepEqual(listed.map(v=>v.gsis_id),['a','b','c','z'])
+assert.deepEqual(listed.map(v=>v.jersey),['9','','47',''])
+assert.equal(lineupsFor('test',sampleFTN,new Map([['test',[{provider:'NFL Pro'}]]]))[0].provider,'NFL Pro')
+assert.deepEqual(lineupsFor('missing',sampleFTN,new Map()),[])
 const html=readFileSync('dist/index.html','utf8')
 assert(!html.includes('Open your film study'))
 assert(!html.includes('chatgpt.com/library'))

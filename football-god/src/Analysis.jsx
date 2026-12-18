@@ -1,7 +1,7 @@
 import React,{useState} from 'react'
 import {ArrowUpRight,Play,ChevronRight,ChevronDown,FileText,Download} from 'lucide-react'
-import {angles,byID,club,downText,download,gain,participation,result,rows,sourceFor,stops} from './data'
-import {Link,lookup,jump} from './Library'
+import {angles,byID,club,downText,download,gain,participation,lineup,result,rows,sourceFor,stops} from './data'
+import {Link,lookup,jump,listedPlayer} from './Library'
 import {Plot} from './Viewer'
 import {Estimate} from './Forecast.jsx'
 import {situation} from './analysis'
@@ -16,18 +16,48 @@ function Compare({r,go}){
  {c.drivers.map(d=><div className="kv" key={d.label}><span>{d.label}</span><b>{d.hits}/{d.n} · {pct(d.rate)}</b></div>)}
  {[['Matches',c.wins],['Counterexamples',c.losses]].map(([title,ids])=><details key={title}><summary>{title} · {ids.length}</summary>{ids.map(id=>jump(id,go))}</details>)}</>}</div>
 }
+function Lineup({r,players,frame,openPlayer,setSelected,data}){
+ const provider=players[0].provider
+ const file=provider==='FTN'?'Participation':'NFL-Pro-Lineups'
+ const linked=players.filter(v=>r.observations?.some(a=>club(a[0])===club(v.team)&&String(a[1])===v.jersey))
+ return <div className="readout listed">
+  <div className="bar"><h3>{provider} · {players.length} listed</h3><button className="link" onClick={()=>data(file)}>Source table <ArrowUpRight size={14}/></button></div>
+  <p>{linked.length} with film notes. Highlighted jerseys have a position in this moment.</p>
+  {['offense','defense'].map(side=>{
+   const group=players.filter(v=>v.side===side)
+   if(!group.length)return null
+   return <section key={side}>
+    <h3>{club(group[0].team)} {side} · {group.length}</h3>
+    {group.map((v,i)=>{
+     const person=listedPlayer(r,v)
+     const point=frame?.[3].find(a=>club(a[0])===club(v.team)&&String(a[1])===v.jersey)
+     const seen=linked.includes(v)
+     return <div className="listedRow" key={i}>
+      <button className="jersey" title={point?'Focus on field':'No sampled position'} disabled={!point} onClick={()=>setSelected(point[0]+point[1])}>{v.jersey||'—'}</button>
+      <button className="athlink" disabled={!person} onClick={()=>openPlayer(person)}>{v.full_name||person?.name||'Unknown'}</button>
+      <small>{v.position||'—'}</small>
+      <span title={seen?'Film note available':'Participation list only'}>{seen?'Film':'Listed'}</span>
+     </div>
+    })}
+   </section>
+  })}
+  <Link href={players[0].source}>Open {provider}</Link>
+  <p className="fine">Roster position and listed participation do not identify the assignment. Unmatched identities stay unlinked.</p>
+ </div>
+}
 export default function Analysis({openForecast,row:r,idx,go,openFile,openPlayer,setSelected,selected}){
  const [tab,choose]=useState('Evidence'),[all,show]=useState(false)
  const frame=r.frames?.[idx],p=participation.get(r.event),angle=angles.get(r.event)
+ const players=lineup(r)
  const obs=r.observations||[],people=obs.length?obs:r.mentions||[],links=sourceFor(r)
  const prefix=r.season===2025?'2025/':''
  const extra=stops.filter(s=>s.next_event===r.event)
  const data=(name)=>openFile(prefix+name+'.csv',r.event)
  const staff=r.chart?.split(' · ')||[]
  return <aside className="aside analysis">
- <div className="bar"><h2>Play analysis</h2><button title="Export play JSON" onClick={()=>download(r.event+'.json',JSON.stringify({play:r,sources:links,angles:angle,participation:p,stoppages:extra,credit:'FTN Data via nflverse · CC BY-SA 4.0'},null,2),'application/json')}><Download size={16}/></button></div>
+ <div className="bar"><h2>Play analysis</h2><button title="Export play JSON" onClick={()=>download(r.event+'.json',JSON.stringify({play:r,sources:links,angles:angle,participation:p,lineup:players,stoppages:extra,credit:'FTN Data via nflverse · CC BY-SA 4.0'},null,2),'application/json')}><Download size={16}/></button></div>
  <div className="facts">{[['Result',result(r)],['Down',downText(r)],['Alignment',staff[0]||(r.gun?'Shotgun':'Unknown')],['Field position',r.spot||'—']].map(([k,v],i)=><div key={k}><small>{k}</small><b>{i?v:<mark>{v}</mark>}</b></div>)}</div>
- <div className="tabs">{['Evidence','Calls','Trends'].map(v=><button className={tab===v?'active':''} key={v} onClick={()=>choose(v)}>{v}</button>)}</div>
+ <div className="tabs">{['Evidence',...(players.length?['Lineup']:[]),'Calls','Trends'].map(v=><button className={tab===v?'active':''} key={v} onClick={()=>choose(v)}>{v}</button>)}</div>
  <div className="sideBody" key={tab+r.event}>
  {tab==='Evidence'?<>
  <div className="card"><div className="bar"><h3>Field plot</h3><span>{club(r.t)} →</span></div>
@@ -42,7 +72,7 @@ export default function Analysis({openForecast,row:r,idx,go,openFile,openPlayer,
  <div className="card"><h3>Coverage</h3>
  {[['All-22 wide',angle?.wide],['End zone',angle?.end_zone],['Broadcast',angle?.broadcast],['Sidelines',angle?.sidelines]].map(([k,v])=><div className="kv" key={k}><span>{k}</span><b>{v||'Unknown'}</b></div>)}
  {r.views?.length>0&&<button className="link" onClick={()=>data('Film-Review')}>Frame log <ChevronRight size={14}/></button>}</div>
- </>:tab==='Calls'?<div className="readout">
+ </>:tab==='Lineup'?<Lineup {...{r,players,frame,openPlayer,setSelected,data}}/>:tab==='Calls'?<div className="readout">
  <h3>Reported charting</h3><p>{r.chart||'No alignment tags available.'}</p>
  {p&&<>{[['Offense',p.offense_formation],['Personnel',p.offense_personnel],['Coverage',p.defense_coverage_type],['Box',p.defenders_in_box],['Route',p.route]].map(([key,value])=><div className="kv" key={key}><span>{key}</span><b>{value||'Unknown'}</b></div>)}</>}
  <p className="fine">FTN Data via nflverse · CC BY-SA 4.0. Counts and read labels cannot establish a coach’s call.</p>

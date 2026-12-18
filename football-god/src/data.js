@@ -1,6 +1,7 @@
 import {zip,extras} from 'virtual:study'
 import {unzipSync,strFromU8} from 'fflate'
 import Papa from 'papaparse'
+import {lineupsFor} from './lineups'
 import {pickArchive} from './loader'
 export const hosted=!zip
 import {preview} from './preview'
@@ -49,12 +50,18 @@ export const label=r=>demo?'Practice · '+r.chart:defensiveScore(r)?result(r)+(r
 export const mapped=rows.filter(r=>r.frames?.length)
 export const games=new Map()
 export const participation=new Map(readTable('2025/Participation.csv').map(x=>[x.event,x]))
+const pro=new Map()
+if(files.includes('NFL-Pro-Lineups.csv'))for(const v of readTable('NFL-Pro-Lineups.csv')){
+ if(!pro.has(v.event))pro.set(v.event,[])
+ pro.get(v.event).push({...v,provider:'NFL Pro'})
+}
+export const lineup=r=>lineupsFor(r.event,participation,pro)
 const search=new Map()
 for(const r of rows){
  if(!games.has(r.game_id))games.set(r.game_id,[])
  games.get(r.game_id).push(r)
  const p=participation.get(r.event)
- search.set(r.event,[r.event,r.season,r.t,club(r.opp),r.clock,r.k,r.dir,r.flag,r.chart,r.note,r.scorer,r.names,r.observations,r.mentions,r.views,r.segments,r.film,result(r),p?.offense_names,p?.defense_names,p?.defense_coverage_type].join(' ').toLowerCase())
+ search.set(r.event,[r.event,r.season,r.t,club(r.opp),r.clock,r.k,r.dir,r.flag,r.chart,r.note,r.scorer,r.names,r.observations,r.mentions,r.views,r.segments,r.film,result(r),pro.get(r.event)?.map(v=>v.full_name),p?.offense_names,p?.defense_names,p?.defense_coverage_type].join(' ').toLowerCase())
 }
 export const matches=(r,s)=>!s||s.trim().toLowerCase().split(/\s+/).every(w=>search.get(r.event).includes(w))
 export const sourceFor=r=>{
