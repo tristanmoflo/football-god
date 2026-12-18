@@ -268,7 +268,7 @@ export function gameView(el,initial){
       label.hidden=!s.defend||s.phase==='dead'
     }
     const marks=[]
-    const showPins=!s.kick&&!s.defend&&!calls[s.concept].run&&['ready','snap','read'].includes(s.phase)
+    const showPins=!s.kick&&!s.defend&&!calls[s.concept].run&&['ready','snap','fake','read'].includes(s.phase)
     const radar=showPins&&el.querySelector('.driveRadar')
     const mapLeft=radar?w-radar.clientWidth-37:w,mapTop=radar?h-radar.clientHeight-21:h
     // Protect helmets and torsos in screen space, including foreshortened

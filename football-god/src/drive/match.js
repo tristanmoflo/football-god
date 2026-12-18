@@ -1,4 +1,5 @@
 import {calls,names} from './engine.js'
+import {selectConcept} from './playbook.js'
 import {possessions} from './series.js'
 import {shells} from './defense.js'
 export const TEAM=['Forge','Harbor']
@@ -81,7 +82,7 @@ export function plan(m,model){
   const draw=noise(seed+117)
   const scheme=defend?0:repeated>=3&&draw<.62?2:
     attempts>=4&&draw<.42?3:user.length-attempts>=3&&draw<.6?1:Math.floor(noise(seed+823)*4)
-  const concept=defend?(noise(seed+97)<runRate?3:Math.floor(noise(seed+19)*3)):0
+  const concept=defend?selectConcept(noise(seed+97)<runRate,noise(seed+19)):0
   return {down,distance,spot,seed,defend,scheme,concept,defender:19,kick,runRate,
     read:user.length>=3?{attempts,total:user.length,deep:repeated}:null}
 }

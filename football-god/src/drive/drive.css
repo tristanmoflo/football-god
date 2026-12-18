@@ -93,3 +93,15 @@
 @media(max-width:950px) and (min-height:520px) and (orientation:portrait){
  .driveField{scroll-margin:82px 0 110px}
 }
+.callGroups{display:flex;gap:3px;margin:9px 0;background:#101519;border:1px solid #2e3740;padding:3px;border-radius:4px}
+.callGroups button{flex:1;min-height:26px;border-radius:3px;font-size:12px;color:#b1bfcb;font-weight:600}
+.callGroups button[aria-pressed=true]{color:white;background:#323d46}
+.callCue{min-height:76px}.callCue strong{font:italic 700 18px var(--display);text-transform:uppercase;color:var(--lime)}
+.callCue p{margin-block:4px 0}.offenseBook .playCalls{margin-top:5px}
+.offenseBook .playCalls button{padding:7px;line-height:1;gap:4px}
+.offenseBook .playCalls small{color:#acb9c3;font:500 10px var(--mono);letter-spacing:-.24px;text-transform:none;text-align:left}
+.offenseBook .playCalls svg{height:40px}
+@media(min-width:951px){.offenseBook .playCalls{gap:5px}.offenseBook .playCalls svg{height:clamp(28px,4.4vh,46px)}}
+@media(max-width:950px){.offenseBook .playCalls{grid-template-columns:repeat(5,minmax(0,1fr))}.callCue{min-height:0;margin-bottom:12px}.callGroups{width:min(100%,320px)}}
+@media(max-width:630px){.offenseBook .playCalls{grid-template-columns:repeat(3,minmax(0,1fr))}.offenseBook .playCalls small{white-space:normal}}
+@media(max-width:374px){.offenseBook .playCalls{grid-template-columns:repeat(2,minmax(0,1fr))}}

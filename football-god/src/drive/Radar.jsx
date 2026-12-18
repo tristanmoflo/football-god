@@ -18,7 +18,7 @@ export function Radar({state:s,frames,end}){
     return x(p.z)+','+y(p.x)
   }).join(' ')
   const line=(d,stroke,w)=>y(d)>1&&y(d)<43?<path key={d} d={'M3.3 '+y(d)+'H56.7'} stroke={stroke} strokeWidth={w}/>:null
-  const read=offense&&!s.kick&&!calls[s.concept].run&&['ready','snap','read'].includes(s.phase)
+  const read=offense&&!s.kick&&!calls[s.concept].run&&['ready','snap','fake','read'].includes(s.phase)
   const numbered=p=>read&&p.i>=1&&p.i<=5
   const dots=read?[...s.players].sort((a,b)=>Number(numbered(a))-Number(numbered(b))):s.players
   return <svg className="driveRadar" viewBox="0 0 60 44" role="img" aria-label="Live field map. Your team faces up. The green ring shows your player.">
@@ -41,7 +41,7 @@ export function Radar({state:s,frames,end}){
 
 export function ReplayMoments({frames,index,jump}){
   const moments=[
-    ['Kick',f=>f.kick&&f.time>=f.kick.start?f.kick.start:null],['Release',f=>f.throw?.t],['Handoff',f=>!f.throw&&f.carrier===5?f.catchTime:null],
+    ['Kick',f=>f.kick&&f.time>=f.kick.start?f.kick.start:null],['Fake',f=>f.phase==='fake'&&f.time>=.63?.63:null],['Release',f=>f.throw?.t],['Handoff',f=>!f.throw&&f.carrier===5?f.catchTime:null],
     ['Catch',f=>f.throw?f.catchTime:null],['Contact',f=>f.contact?.from],
     ['Whistle',f=>f.verdict?.time]
   ]

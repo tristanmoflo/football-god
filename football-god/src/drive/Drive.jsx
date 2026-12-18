@@ -2,6 +2,7 @@ import React,{useEffect,useRef,useState} from 'react'
 import {ArrowRight,ArrowUpRight,Camera,Map,Moon,Pause,Play,RotateCcw,Sun,Timer,Volume2,VolumeX} from 'lucide-react'
 import {makeSnap,snap,tick,TICK,PRESSURE_YARDS,throwTo,nearest,names,calls,capture,compareThrows} from './engine'
 import {compareCoverages} from './engine'
+import {lineup} from './playbook'
 import {cpuCall,changeDefender,defenderName,breakOnBall} from './defense'
 import {DefenseControls,DefensiveCall,DefenseReview} from './Defense.jsx'
 import {recordPractice} from './practice'
@@ -26,7 +27,7 @@ const tape=g=>g.alt?.frames||g.record
 const outcome=v=>v.touch?'TD':v.turnover?'INT':v.safety?'Safety':
   v.play==='Incomplete'||v.play==='Broken up'?v.play:yardage(v.gain)+(v.first?' · 1st':'')
 const defensivePhase={read:'Read the QB',windup:'Pass incoming',flight:'Play the ball',carry:'Pursuit'}
-const heading={kick:'Kick in flight',contact:'Contact',ready:'Pre-snap',snap:'Snap',read:'Find a target',windup:'Releasing',flight:'In flight',exchange:'Handoff',carry:'Run',dead:'Play over'}
+const heading={kick:'Kick in flight',contact:'Contact',ready:'Pre-snap',snap:'Snap',read:'Find a target',windup:'Releasing',flight:'In flight',fake:'Play fake',exchange:'Handoff',carry:'Run',dead:'Play over'}
 const valid=r=>!demo&&!r.exclude&&+r.down>0&&+r.down<=4&&+r.dist>0&&startAt(r)>0&&startAt(r)<100
 const Reference=React.memo(function Reference({row,go}){
   if(!valid(row))return null
@@ -140,7 +141,7 @@ export default function Drive({row,go,blocked,retry,report,match,startGame,saved
   }
   function target(i){
     if(g.s.kick||g.s.defend||calls[g.s.concept].run||g.paused||g.replay>=0)return
-    if(g.s.phase==='snap')g.queued=i
+    if(g.s.phase==='snap'||g.s.phase==='fake')g.queued=i
     else throwTo(g.s,i)
     update()
   }
@@ -246,7 +247,7 @@ export default function Drive({row,go,blocked,retry,report,match,startGame,saved
     controls.current={x:depth,z:side}
   }
   const action=calls[s.concept],finished=s.verdict
-  const pass=!s.kick&&!s.defend&&!action.run&&(s.phase==='read'||s.phase==='snap')
+  const pass=!s.kick&&!s.defend&&!action.run&&(s.phase==='read'||s.phase==='snap'||s.phase==='fake')
   const alt=g.alt
   const now=alt?'What if · '+(alt.name||names[alt.i]):review?'Replay':g.paused&&live?'Paused':
     (s.defend&&defensivePhase[shown.phase])||heading[shown.phase]
@@ -310,7 +311,7 @@ export default function Drive({row,go,blocked,retry,report,match,startGame,saved
               :<button className="basic" title="Pause or resume play" onClick={pause}>{g.paused?<Play size={16}/>:<Pause size={16}/>}</button>}
             {!s.kick&&s.defend&&!dead?<DefenseControls s={s} choose={switchTo} onBreak={attack} paused={g.paused||!!s.contact}/>:!s.kick&&!s.defend&&!action.run&&(pass||ready)?<div className="driveTargets">{names.slice(1).map((name,i)=>
               <button key={name} disabled={!pass||g.paused} onClick={()=>target(i+1)}><b>{i+1}</b>{name}</button>)}</div>
-            :<span>{dead&&match?(match.after?.over?'Game over':match.after?.tryPlay?'Conversion':match.after?.awayBall?'You defend':'You attack'):s.kick?(ready?'Special teams':heading[s.phase]):dead?(finished.over?'Drive complete':line(finished)+' · '+field(finished.spot)):ready?'Inside handoff · steer through the opening':heading[s.phase]}</span>}
+            :<span>{dead&&match?(match.after?.over?'Game over':match.after?.tryPlay?'Conversion':match.after?.awayBall?'You defend':'You attack'):s.kick?(ready?'Special teams':heading[s.phase]):dead?(finished.over?'Drive complete':line(finished)+' · '+field(finished.spot)):ready?action.name+' · steer after the handoff':heading[s.phase]}</span>}
           </>}
         </div>
         {review&&<ReplayMoments frames={tape(g)} index={g.replay} jump={i=>replayAt(i)}/>}
@@ -325,9 +326,7 @@ export default function Drive({row,go,blocked,retry,report,match,startGame,saved
         {!finished&&s.kick&&<KickPanel s={s} choose={special} disabled={!ready}/>}
         {!finished&&!s.kick&&<><div className="driveHead"><h2>{s.defend?'Coverage':'Play call'}</h2><span>Snap {(match?.m.records.length??log.length)+1}</span></div>
         {s.defend?<DefensiveCall s={s} choose={scheme=>load({...s,scheme})} disabled={!ready}/>:<>
-        <div className="playCalls">{calls.map((c,i)=><button key={i} disabled={!ready} aria-pressed={i===s.concept} onClick={()=>load({...s,concept:i})}>
-          <Diagram index={i}/><b>{c.name}</b></button>)}</div>
-        <p>{action.note}</p></>}</>}
+        <Playbook {...{s,ready,load}}/></>}</>}
         {finished&&<section className="driveDebrief">
           <div className="driveHead"><h2>Decision review</h2><span>Snap {(match?.m.records.length??log.length)+1}</span></div>
           {match&&<MatchReview {...{match,s}}/>}
@@ -362,15 +361,30 @@ export default function Drive({row,go,blocked,retry,report,match,startGame,saved
   </div>
 }
 
+function Playbook({s,ready,load}){
+ const [group,show]=useState('All')
+ const call=calls[s.concept]
+ const accepts=c=>group==='All'||(group==='Run'?c.run:!c.run)
+ return <div className="offenseBook">
+   <div className="callGroups" aria-label="Filter calls" role="group">
+     {['All','Pass','Run'].map(v=><button key={v} disabled={!ready} aria-pressed={v===group} onClick={()=>show(v)}>{v}</button>)}
+   </div>
+   <div className="callCue"><strong>{call.set||'Doubles'} · {call.name}</strong><p>{call.note}</p></div>
+   <div className="playCalls">{calls.map((c,i)=>accepts(c)&&<button key={i} disabled={!ready} aria-label={c.name} aria-description={(c.set||'Doubles')+' · '+c.note} aria-pressed={i===s.concept} onClick={()=>load({...s,concept:i})}>
+     <Diagram index={i}/><b>{c.name}</b><small>{c.set||'Doubles'} · {c.run?'Run':c.fake?'Fake':'Pass'}</small></button>)}</div>
+ </div>
+}
+
 function Diagram({index}){
  const c=calls[index]
- return <svg viewBox="-25 -17 50 24" aria-hidden="true">
+ return <svg viewBox="-25 -17 50 26" aria-hidden="true">
    <path d="M-25 0H25" stroke="#698a9a" strokeWidth=".29"/>
    {[-3,-1.5,0,1.5,3].map(x=><circle key={x} cx={x} r=".55" fill="#e1edee"/>)}
+   <circle cx="0" cy={-lineup(c)[0][0]} r=".75" fill="#ffb465"/>
    {c.routes.map((path,i)=>{
-     const x=[-16,-8,4,16,2.4][i],y=i===4?5.5:1
+     const [depth,x]=lineup(c)[i+1],y=-depth
      return <g key={i}><circle cx={x} cy={y} r=".82" fill="currentColor"/>
-       <polyline points={[[x,y],...path.map(([d,z])=>[z,-Math.min(16,d)])].map(a=>a.join(',')).join(' ')} stroke="currentColor" fill="none" strokeWidth={c.run&&i===4?1.2:.49}/></g>
+       <polyline points={[[x,y],...path.map(([d,z])=>[z,-Math.min(16,d)])].map(a=>a.join(',')).join(' ')} stroke="currentColor" fill="none" strokeOpacity={c.run&&i!==4?.36:1} strokeWidth={c.run&&i===4?1.2:.49}/></g>
    })}
  </svg>
 }

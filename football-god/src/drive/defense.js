@@ -1,4 +1,5 @@
 // Player indices 11–21 are on defense. Distances are in yards.
+import {calls,selectConcept} from './playbook.js'
 export const shells=['Split zone','Man free','Two deep','Slot pressure']
 export const shellNotes=[
   'Corners sink to the deep outside. Protect the middle underneath and close on the catch.',
@@ -23,7 +24,7 @@ export function cpuCall(seed,down,distance){
   const u=(Math.imul(seed+137,1664525) ^ Math.imul(seed+71,0x9e3779b9))>>>0
   const run=down>=3?(distance<3?.52:.11):distance>10?.19:.36
   const draw=u/4294967296
-  return draw<run?3:Math.min(2,Math.floor(3*(draw-run)/(1-run)))
+  return selectConcept(draw<run,draw<run?draw/run:(draw-run)/(1-run))
 }
 
 export function changeDefender(s,index){
@@ -58,7 +59,7 @@ export function readField(s){
   const defenders=s.players.slice(11)
   for(const d of defenders)danger=Math.min(danger,Math.hypot(d.x-qb.x,d.z-qb.z))
   const rushed=danger<2.8
-  const readAt=[1.25,1.52,1.84][s.concept]+(s.seed%5)*.084
+  const readAt=calls[s.concept].time+(s.seed%5)*.084
   if(!rushed&&s.time<readAt)return 0
   let best=-Infinity,target=0
   for(const p of s.players.slice(1,6)){
@@ -73,7 +74,7 @@ export function readField(s){
       if(q>.25&&q<.92)lane=Math.min(lane,Math.hypot(vx-q*dx,vz-q*dz))
     }
     const depth=x-s.spot
-    const progression=[[2,3,2,1,3],[3,5,4,3,1],[2,3,1,4,5]][s.concept][s.seed%5]
+    const progression=calls[s.concept].read[s.seed%5]
     const primary=p.i===progression&&gap>1.1?2.8:0
     const score=primary+Math.min(5,gap)+Math.min(2,lane)*.9+Math.min(13,depth)*.12+
       (depth>=s.distance?(s.down>=3?2.45:.88):0)-(rushed?delay*2:0)-(Math.abs(z)>26?5:0)

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import {makeSnap,snap,tick,compareCoverages} from './src/drive/engine.js'
+import {calls,makeSnap,snap,tick,compareCoverages} from './src/drive/engine.js'
 import {changeDefender,breakOnBall,cpuCall,defenseStick,isDefender,shells} from './src/drive/defense.js'
 import {recordPractice,statsFor,clearLog} from './src/drive/practice.js'
 
@@ -7,7 +7,7 @@ assert.equal(changeDefender(makeSnap(),19),false)
 assert.equal(breakOnBall(makeSnap()),false)
 assert.deepEqual(defenseStick('Wide',1,-1,{}),{x:-1,z:1})
 assert.deepEqual(defenseStick('Sideline',0,0,{x:1,z:-1}),{x:-1,z:-1})
-assert.equal(new Set(Array.from({length:50},(_,seed)=>cpuCall(seed,1,10))).size,4)
+assert.equal(new Set(Array.from({length:50},(_,seed)=>cpuCall(seed,1,10))).size,calls.length)
 for(let defender=11;defender<22;defender++){
  const s=makeSnap({defend:true,defender})
  assert(!changeDefender(s,10)&&!changeDefender(s,22))
@@ -37,7 +37,7 @@ for(let seed=0;seed<32;seed++){
  const before=JSON.stringify(s)
  const branches=compareCoverages(s)
  assert.equal(JSON.stringify(s),before)
- assert.equal(branches.length,4)
+ assert.equal(branches.length,shells.length)
  assert.deepEqual(branches[s.scheme].verdict,s.verdict)
  for(const [i,b] of branches.entries()){
    assert(b.frames.every(f=>f.spot===s.spot&&f.seed===seed&&f.concept===s.concept&&f.shell===shells[i]))

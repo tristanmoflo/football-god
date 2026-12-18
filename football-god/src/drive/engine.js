@@ -10,16 +10,8 @@ export const TICK=1/120
 export const PRESSURE_YARDS=2.5
 export const EDGE=80/3
 export const names=['QB','X','Slot','TE','Z','Back']
-export const calls=[
-  {name:'Mesh',note:'Two underneath crossers. Look for an open runner past the opposite hash.',
-    routes:[[[7,-15],[15,-21],[34,-22]],[[4,-7],[6,14],[9,23]],[[3,4],[4,-16],[7,-22]],[[9,14],[12,18],[12,23]],[[-2,5],[1,11],[9,11]]]},
-  {name:'Flood',note:'Read the right sideline from deep to shallow. Take the flat against soft coverage.',
-    routes:[[[8,-15],[16,-6],[27,6]],[[6,-7],[8,-13],[9,-22]],[[8,5],[11,12],[12,23]],[[6,16],[32,19]],[[-1,8],[2,14],[3,23]]]},
-  {name:'Verticals',note:'Watch the safeties. Attack the seam or check down to the back.',
-    routes:[[[8,-17],[38,-17]],[[10,-7],[24,-5],[38,-4]],[[6,5],[36,8]],[[7,16],[38,16]],[[-2,7],[4,9],[5,4]]]},
-  {name:'Inside zone',note:'Follow the handoff. Cut through the crease with the arrow keys or steer by dragging.',
-    run:true,routes:[[[6,-16],[10,-12]],[[4,-8],[9,-5]],[[3,4],[7,4]],[[6,16],[10,12]],[[-5,.5],[-1,-1.3],[6,-2],[18,-3]]]}
-]
+import {calls,lineup} from './playbook.js'
+export {calls}
 const jersey=[12,81,17,89,16,28,72,61,55,66,74,93,91,97,90,29,24,52,21,54,30,31]
 const speed=[6.7,9.3,9,8.1,9.4,8.5,5,5,5,5,5,6.8,5.9,6.4,6.9,9,8.8,7.8,9.1,7.7,8.7,8.8]
 export function makeSnap({spot=25,down=1,distance=10,concept=0,seed=1,defend=false,game=false,scheme=seed%4,defender=19}={}){
@@ -27,8 +19,14 @@ export function makeSnap({spot=25,down=1,distance=10,concept=0,seed=1,defend=fal
   if(!isDefender(defender))defender=19
   const shell=shells[scheme]
   const deep=Math.min(13,100-spot+3)
-  const offense=[[-5,0],[-.35,-16],[-1,-8],[-1,4],[-.35,16],[-5.5,2.4],[-.6,-2.8],[-.5,-1.4],[-.25,0],[-.5,1.4],[-.6,2.8]]
+  const offense=[...lineup(call),[-.6,-2.8],[-.5,-1.4],[-.25,0],[-.5,1.4],[-.6,2.8]]
   const defense=[[.7,-3.6],[.6,-1.6],[.6,1],[.7,3.55],[4,-15.6],[4,-7],[3,5],[5,16],[4,1.2],[deep,-8],[deep,8]]
+  if(call.set){
+    // Align underneath defenders with the shift. Preserve inside leverage
+    // and stagger the point of the bunch to avoid stacking players.
+    for(let i=1;i<=4;i++)defense[i+3][1]=offense[i][1]*.94
+    if(call.set==='Bunch')defense[7][0]=6.4
+  }
   if(shell==='Man free'){defense[4][0]=1.7;defense[7][0]=1.9;defense[9]=[deep,0];defense[10]=[5,-3]}
   if(shell==='Slot pressure'){defense[5]=[1,-5];defense[9]=[6,-9];defense[10]=[deep,3]}
   const players=[...offense,...defense].map(([d,z],i)=>{
@@ -196,15 +194,27 @@ function direct(s,p,dt,control){
 }
 function cover(s,p,dt){
   const i=p.i,all=s.players,carrier=all[s.carrier]||all[0]
-  const rushing=calls[s.concept].run
+  const call=calls[s.concept],rushing=call.run
+  if(call.fake&&s.time<.88&&i>=16&&i<=19&&i!==18&&s.shell!=='Slot pressure'){
+    const bite=(s.seed+i)%4===0?.12:1
+    return move(p,p.homeX-1.6*bite,p.homeZ+(2.2-p.homeZ)*.28*bite,dt,4,12,Math.PI)
+  }
   const releaseBlock=1.28+((s.seed*19+i*11)%10)*.087
+  if(rushing&&call.lane===1&&i===18&&s.time<1.6+(s.seed%5)*.11){
+    const outside=all[4]
+    return move(p,outside.x+.82,outside.z-.52,dt,p.top,14,Math.PI)
+  }
   if(rushing&&(i===16||i===17)&&!(i===16&&s.shell==='Slot pressure')&&s.time<1.32+(s.seed%5)*.11){
     const block=all[i===16?2:3]
     return move(p,block.x+.86,block.z,dt,p.top,14,Math.PI)
   }
   const engaged=rushing&&s.time<releaseBlock&&(i<=14||i===19)
   if(engaged){
-    const blocker=all[i===19?8:[6,7,9,10][i-11]]
+    const blocker=call.lane===-1?all[i===19?9:[6,7,8,10][i-11]]:all[i===19?8:[6,7,9,10][i-11]]
+    if(i===19&&call.lane===-1){
+      // Stay on the second level and meet the puller in the alley.
+      return move(p,s.spot+Math.max(1.7,4-s.time),Math.max(-5.3,-s.time*3.1),dt,5,14,Math.PI)
+    }
     return move(p,blocker.x+.89,blocker.z+(i===19?.5:sign(blocker.z)*.18),dt,5,14,Math.PI)
   }
   const run=s.phase==='carry'
@@ -264,13 +274,33 @@ function cover(s,p,dt){
   return move(p,target.x+cushion,target.z+Math.sin(i)*.6,dt,p.top,16,target.x<p.x-1.6?Math.PI:undefined)
 }
 function offense(s,p,dt,control){
+  const call=calls[s.concept],t=s.time
   if(p.i>=6){
     const local=p.i-8, block=calls[s.concept].run
+    if(call.lane===1){
+      // Zone step toward the playside, then climb vertically.
+      return move(p,s.spot+Math.min(5,t*1.72),local*1.56+Math.min(4.5,t*3.1),dt,5.25,15,0)
+    }
+    if(call.lane===-1){
+      if(p.i===9){
+        // The guard clears the backs of his linemen before turning upfield.
+        const x=t<.74?-1.8:t<1.17?-1.25:Math.min(5.2,(t-1.17)*4.45)
+        return move(p,s.spot+x,t<.22?.8:t<1.03?-4.1:-4.6,dt,5.9,17)
+      }
+      return move(p,s.spot+Math.min(4.5,t*2),local*1.67+(local===-2?-1.9:1.04),dt,4.7,14,0)
+    }
+    if(call.fake&&t<1.25)return move(p,s.spot-.75,local*1.64+.66,dt,4,12,0)
     const depth=block?Math.min(4.5,s.time*1.95)+(local===0?1:0):-Math.min(2.4,.45+s.time*.9)
     return move(p,s.spot+depth,local*(block?1.55:1.76)+(block?(local<0?-.75:1.36):0),dt,4,12,0)
   }
   if(s.phase==='carry'&&s.carrier===p.i){
-    const dz=clamp(control.z||(p.i===5&&s.time<1.04&&calls[s.concept].run?-.3:0),-1,1)
+    if(p.i===5&&call.lane&&!control.x&&!control.z&&t<2.8){
+      // Leave space for a human cut. Releasing the stick resumes the aiming point ahead.
+      const z=call.lane===1?9.8:-3.12
+      const x=call.lane===1?s.spot+2.9:s.spot+.6
+      return move(p,Math.max(x,p.x+2.5),z,dt,p.top*.94,18)
+    }
+    const dz=clamp(control.z||(p.i===5&&s.time<1.04&&call.run&&!call.lane?-.3:0),-1,1)
     const dx=clamp(control.x??(s.time-s.catchTime<.45?.7:1),-.7,1)
     const catching=s.throw&&s.time-s.catchTime<.28
     return move(p,p.x+dx*8,p.z+dz*8,dt,catching?4.7:p.top*.935,17)
@@ -278,11 +308,18 @@ function offense(s,p,dt,control){
   if(p.i===0){
     const x=control.x||0,z=control.z||0
     if(s.phase==='carry'||s.phase==='flight')return move(p,p.x,p.z,dt,0,25,0)
-    if(calls[s.concept].run)return move(p,s.spot-5,.38,dt,3,12,0)
+    if(call.lane===1)return move(p,s.spot-4.52,.04,dt,3,12,.92)
+    if(call.lane===-1||call.fake&&t<.67)return move(p,s.spot-4.45,.14,dt,3,12,-.56)
+    if(call.run)return move(p,s.spot-4.52,.04,dt,3,12,-.92)
+    if(call.fake&&!(x||z))return move(p,s.spot-5.8,-7,dt,5.6,15,0)
     if(x||z)return move(p,p.x+x*4,p.z+z*4,dt,5.9,15,0)
     return move(p,Math.min(s.spot-6.65,p.x),p.z,dt,3.1,13,0)
   }
-  if(calls[s.concept].run&&p.i===5&&s.phase!=='carry'){
+  if(p.i===5&&s.phase!=='carry'){
+    if(call.fake&&t<.67||call.lane===-1)return move(p,s.spot-4.68,.78,dt,6.65,21,0)
+    if(call.lane===1)return move(p,s.spot-5.13,-.14,dt,5,20,0)
+  }
+  if(call.run&&p.i===5&&s.phase!=='carry'){
     return move(p,s.spot-5,.53,dt,5,20,0)
   }
   route(s,p,dt)
@@ -322,9 +359,10 @@ export function tick(s,control={}){
   if(s.phase==='snap'){
     const u=Math.min(1,s.time/.28)
     ball.x=s.spot+(qb.x-s.spot+.28)*u;ball.z=qb.z*u;ball.y=.2+u*1.14
-    if(u>=1)s.phase=calls[s.concept].run?'exchange':'read'
+    if(u>=1)s.phase=calls[s.concept].run?'exchange':calls[s.concept].fake?'fake':'read'
   }
-  if(s.phase==='exchange'&&s.time>=.55){
+  if(s.phase==='fake'&&s.time>=.8)s.phase='read'
+  if(s.phase==='exchange'&&s.time>=(calls[s.concept].lane===-1?.63:.55)){
     s.phase='carry';s.active=s.carrier=5;s.catchTime=s.time
   }
   if(s.phase==='read'&&qb.x>=s.spot){
@@ -342,6 +380,14 @@ export function tick(s,control={}){
     const reaching=s.phase==='windup'?(s.throwAt-s.time)/.18:1
     ball.x=runner.x+.32;ball.z=runner.z+(carry?.24:.12)
     ball.y=carry?1.26:1.42+.5*(1-reaching)
+    if(s.phase==='exchange'||s.phase==='fake'){
+      const handoff=calls[s.concept].lane===-1||s.phase==='fake'?.63:.55
+      const u=clamp(1-Math.abs(s.time-handoff)/.19,0,1)
+      const reach=s.phase==='fake'?.46*u:u
+      ball.x+=reach*(s.players[5].x+.32-ball.x)
+      ball.z+=reach*(s.players[5].z+.24-ball.z)
+      ball.y-=reach*.16
+    }
     if(ball.x>=100)return end(s,s.throw&&s.catchTime===s.time?'Complete':'Touchdown',100)
     if(Math.abs(runner.z)>=EDGE)return end(s,'Out of bounds',ball.x)
     const near=nearest(s,runner.i)
