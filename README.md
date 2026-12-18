@@ -11,6 +11,7 @@ Use the folder button **Manage local study → Connect study** to open a compati
 | Film room | Search with Cmd/Ctrl + K. Step through events with the left and right arrows. Choose **3D** to browse plays with sampled positions. |
 | Compare | Align two plays by phase or, when available, time from the snap. Open the comparison in a new tab to bookmark it. |
 | [Study coverage](https://football-god.vercel.app/#coverage) | Find partial reviews, missing footage and conflicting formation tags. |
+| [Rematches](https://football-god.vercel.app/#rematches) | Compare two meetings, find repeated three-play sequences and test run predictions on later games. |
 | [Pass rush](https://football-god.vercel.app/#rush) | Filter dropbacks, expand matched plays and save the selected log as JSON. |
 
 An indexed event can have a gamebook entry without any film review. The 3D study shows estimates at observed moments. Missing positions stay blank. A roster entry alone cannot establish participation, and a broadcast angle may leave assignments or intent unresolved.
@@ -47,6 +48,10 @@ Each play facing five or more rushers needs at least two four-man rushes with th
 For each qualifying play, subtract its four-man peers’ average yardage from its gain. The headline is the mean of those differences. A four-man play can serve several comparisons, so the weighted baseline can differ from the log’s simple average. The leave-one-game-out range shows sensitivity to game selection. Coverage and game context can still differ, so the comparison cannot establish cause.
 
 The charting and participation tables use FTN Data via nflverse under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
+
+## Test a rematch
+
+The **Run test** grades each later meeting using earlier games from the same season only. It reports a Brier score, the mean squared error of the predicted run probabilities. The baseline uses earlier games against other opponents. The alternative adds the earlier meetings with the same team. The test grades both on identical snaps. The on-screen method explains the smoothing and shows the counts, outcomes and predictions for each test game. Comparisons across seasons remain descriptive. A timeout can separate consecutive scrimmage plays in the sequence view.
 
 ## Run and verify
 

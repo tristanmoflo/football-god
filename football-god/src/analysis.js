@@ -51,7 +51,7 @@ function getIndex(rows) {
 }
 
 // Pointwise Wilson interval for a proportion. Plays on one drive can be correlated.
-function interval(k, n) {
+export function interval(k, n) {
   if (!n) return null
   const z = 1.959963984540054
   const center = k + z * z / 2

@@ -18,6 +18,7 @@ import {trialFrom} from './drive/series'
 import {practiceLog} from './drive/practice'
 import Coverage from './Coverage.jsx'
 import Pocket from './Pocket.jsx'
+import Rematch from './Rematch.jsx'
 import GameRoom from './drive/GameRoom.jsx'
 import Game from './Game'
 import Viewer from './Viewer'
@@ -69,10 +70,11 @@ function Finder({go,close,initial}){
  {list.length>cap&&<button className="link" onClick={()=>more(n=>n+100)}>Show {Math.min(100,list.length-cap)} more results</button>}</nav></div></dialog>
 }
 const trialKey=s=>[s.seed,s.down,s.distance,s.spot,s.concept,s.defend,s.defender,s.scheme].join('/')
+const reports={'#coverage':'Study coverage','#rush':'Pass rush','#rematches':'Rematches'}
 function readLocation(){
  const hash=location.hash
  const pair=readPair(hash)
- const tab=pair?'Compare':(hash==='#drive'||hash==='#match')?'Drive':(hash==='#coverage'||hash==='#rush')&&!demo?'Insights':'Film room'
+ const tab=pair?'Compare':(hash==='#drive'||hash==='#match')?'Drive':reports[hash]&&!demo?'Insights':'Film room'
  const saved=history.state?.route===hash&&tab!=='Film room'?history.state:null
  const play=pair?.first||byID.get(saved?.event)||byID.get(hash.slice(1))||byID.get('W01-044')||rows[0]
  let retry=hash==='#drive'&&saved?.trial?practiceLog().rows.find(s=>trialKey(s)===saved.trial):null
@@ -80,7 +82,7 @@ function readLocation(){
   const game=loadMatch()
   if(game?.over&&game.seed===saved.gameSeed)retry=trialFrom(game,saved.snap)
  }
- return {tab,pair,report:hash==='#rush'?'Pass rush':'Study coverage',game:hash==='#match',play,saved,retry}
+ return {tab,pair,report:reports[hash]||'Study coverage',game:hash==='#match',play,saved,retry}
 }
 function App(){
  const [entry,enter]=useState(readLocation)
@@ -94,8 +96,8 @@ function App(){
  const [tab,nav]=useState(entry.tab),[dialog,find]=useState(false),[drawer,open]=useState(false)
  const [report,setReport]=useState(entry.tab==='Insights'?entry.report:'Decision trends')
  useLayoutEffect(()=>{
-  if(tab===entry.tab&&(!['#coverage','#rush'].includes(location.hash)||report===entry.report))return
-  if(location.hash.startsWith('#compare/')||location.hash==='#drive'||location.hash==='#match'||location.hash==='#rush'||location.hash==='#coverage'){
+  if(tab===entry.tab&&(!reports[location.hash]||report===entry.report))return
+  if(location.hash.startsWith('#compare/')||location.hash==='#drive'||location.hash==='#match'||reports[location.hash]){
    history.replaceState(null,'','#'+r.event)
    enter({tab:'Film room',play:r})
   }
@@ -179,7 +181,7 @@ function App(){
   history.replaceState({route,event:r.event},'',route)
   enter({play:r,tab:'Drive',game})
   repeat(null)
- }} row={r} go={go} retry={retry} report={()=>{setReport('Practice');nav('Insights');window.scrollTo(0,0)}} blocked={!!dialog||folder}/>:tab==='Compare'?<Compare key={entry.pair?.hash} {...study} bookmark={entry.pair}/>:tab==='Insights'&&demo?<Practice start={practice}/>:tab==='Insights'?<><div className="reportNav">{['Decision trends','Pre-snap','Pass rush','Game report','Study coverage','Practice'].map(name=><button key={name} aria-current={report===name?'page':undefined} className={report===name?'current':''} onClick={()=>setReport(name)}>{name}</button>)}</div>{report==='Pass rush'?<Pocket {...study}/>:report==='Study coverage'?<Coverage {...study}/>:report==='Practice'?<Practice start={practice}/>:report==='Pre-snap'?<Forecast row={r} go={go} openFile={openFile}/>:report==='Game report'?<Game row={r} go={go}/>:<Insights {...{row:r,rows,go,openFile}}/>}</>:tab==='Evidence'?<Evidence {...{go,focus}}/>:<Players row={r} initial={person} go={go}/>}</div>}
+ }} row={r} go={go} retry={retry} report={()=>{setReport('Practice');nav('Insights');window.scrollTo(0,0)}} blocked={!!dialog||folder}/>:tab==='Compare'?<Compare key={entry.pair?.hash} {...study} bookmark={entry.pair}/>:tab==='Insights'&&demo?<Practice start={practice}/>:tab==='Insights'?<><div className="reportNav">{['Decision trends','Pre-snap','Pass rush','Rematches','Game report','Study coverage','Practice'].map(name=><button key={name} aria-current={report===name?'page':undefined} className={report===name?'current':''} onClick={()=>setReport(name)}>{name}</button>)}</div>{report==='Rematches'?<Rematch {...study}/>:report==='Pass rush'?<Pocket {...study}/>:report==='Study coverage'?<Coverage {...study}/>:report==='Practice'?<Practice start={practice}/>:report==='Pre-snap'?<Forecast row={r} go={go} openFile={openFile}/>:report==='Game report'?<Game row={r} go={go}/>:<Insights {...{row:r,rows,go,openFile}}/>}</>:tab==='Evidence'?<Evidence {...{go,focus}}/>:<Players row={r} initial={person} go={go}/>}</div>}
  {dialog&&<Finder initial={dialog} close={()=>find(false)} go={go}/>}</>
 }
 createRoot(document.getElementById('root')).render(<App/>)

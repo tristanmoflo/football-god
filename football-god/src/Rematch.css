@@ -1,0 +1,53 @@
+.reportNav{flex-wrap:wrap}
+.rematch{max-width:1490px;margin:auto;padding:16px clamp(12px,2.3vw,40px) 25px;line-height:1.55}
+.rematch p{color:#b4c0c8;font-size:12px;line-height:1.55;margin:9px 0}
+.rematch small{display:block;color:#aab8c2;font:500 11px var(--mono)}
+.remTitle,.remTabs,.remMeet,.remTitle label{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.remTitle{justify-content:space-between}.remTitle h1{margin-right:auto}.remTitle input{accent-color:var(--lime)}
+.remTabs{gap:2px;background:#1a2229;border:1px solid #343d46;border-radius:4px;padding:3px}
+.remTabs button{padding:5px 12px;font-weight:600;border-radius:3px}
+.remTabs button[aria-pressed=true]{color:#111b09;background:var(--lime)}
+.remMeet{margin:14px 0}.remMeet span{margin-left:auto;color:var(--muted);font:500 12px var(--mono)}
+.remBoard,.remGrade{display:grid;grid-template-columns:1.25fr 1fr;gap:14px}
+.remBoard>*,.remGrade>*,.remPatterns{min-width:0;background:#141a1e;border:1px solid #333d45;border-radius:6px;padding:16px}
+.remLine,.remTest,.remForecast,.remSnaps button{display:grid;width:100%;text-align:left;align-items:center;gap:7px;line-height:1.4;padding:11px 6px;border-bottom:1px solid #303940;font-size:13px}
+.remLine{grid-template-columns:1.1fr repeat(2,1.24fr) .72fr}
+.remLine>span:not(:first-child){position:relative;display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;gap:2px;padding:5px;background:#1c252d;isolation:isolate}
+.remLine i{position:absolute;inset:0 auto 0 0;background:#2c536f;z-index:-1}
+.remLine>span:nth-child(3) i{background:#405932}
+.remLine small{color:#d1dce2}
+.rematch .labels{color:#b3bfc9;font-size:11px;background:none}
+.rematch .labels span{background:none;padding:0}
+.remLine>b,.remLine.labels span:last-child{text-align:right;font-size:12px}
+.remLine[aria-pressed=true],.remTest[aria-pressed=true]{background:#26331f;box-shadow:inset 3px 0 var(--lime)}
+.remGroup{padding-top:10px;border-top:1px solid #374249;margin-top:12px}
+.remGroup h3{display:inline}.remGroup p{display:inline;margin-left:10px}
+.remSnaps,.remScroll{overflow:auto;max-height:204px;margin-top:5px;scrollbar-gutter:stable}
+.remSnaps button{grid-template-columns:10px 1.18fr 1fr auto;padding:8px 5px}
+.remSnaps i{width:7px;height:7px;border-radius:50%;border:1px solid #97a8b4}
+.remSnaps i.hit{background:var(--lime);border-color:var(--lime)}
+.remPatterns,.remTesting{margin-top:16px}.remPlays{margin-top:15px;padding:7px 0;border-top:1px solid #455057}
+.remSequence{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:8px}
+.remSequence button{display:grid;justify-content:start;padding:10px 14px;gap:3px;text-align:left;background:#1e2830;border:1px solid #343f4a;border-radius:4px}
+.remSequence button:last-child{border-color:#6b8655;background:#243222}
+.remSequence button:last-child b,.remTest .gain,.remForecast b,.rematch summary{color:var(--lime)}
+.remGrade{grid-template-columns:repeat(3,1fr)}.remGrade b{font:italic 700 34px var(--display)}
+.remTest{grid-template-columns:1.3fr .65fr .87fr .9fr .94fr}
+.remTest strong{color:#ffada4}.remTesting details{margin-top:14px}
+.remForecast{grid-template-columns:1.55fr .63fr .7fr .77fr}
+.remScroll{max-height:345px}
+@media(max-width:940px){.remBoard{grid-template-columns:1fr}.remMeet span{margin:0}.remTabs button{padding-inline:7px}}
+@media(max-width:600px){
+ .remBoard>*,.remPatterns,.remGrade>*{padding:10px}.remTitle h1{font-size:29px}
+ .remTabs{width:100%}.remTabs button{flex:1}
+ .remMeet{justify-content:space-between;gap:5px}.remMeet select{max-width:46%;font-size:11px;padding-inline:3px}.remMeet select:first-child{min-width:100%}.remMeet span{font-size:11px}
+ .remLine,.remTest,.remForecast,.remSnaps button{gap:4px;padding:8px 3px;font-size:11px}
+ .remLine{grid-template-columns:1.08fr repeat(2,1fr) .68fr}
+ .rematch small,.rematch .labels,.remLine>b,.remLine.labels span:last-child{font-size:10px}
+ .remLine>span:not(:first-child){display:grid;justify-content:stretch;gap:3px}
+ .remSequence button{padding:8px 4px;font-size:11px;overflow-wrap:anywhere}
+ .remSequence,.remGrade{gap:4px}.remGrade b{font-size:24px}.remGrade small{min-height:39px}
+ .remForecast{grid-template-columns:1.6fr .6fr .8fr .98fr}.remForecast small,.remSnaps small{font-size:9px}
+ .remGrade>*{padding:8px}.remSnaps button{grid-template-columns:7px 1.25fr 1fr 10px}
+}
+.rematch .remStop{color:#ffd286}.remSequence button{align-content:start}
