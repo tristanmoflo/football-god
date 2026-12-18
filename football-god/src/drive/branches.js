@@ -1,4 +1,4 @@
-import {capture,skillMove,tick} from './engine.js'
+import {capture,recordMoment,skillMove,tick} from './engine.js'
 export const moves=[['left','Cut left','J'],['burst','Burst','K'],['right','Cut right','L']]
 export const moveLabel=kind=>moves.find(row=>row[0]===kind)?.[1]||'No move'
 
@@ -13,7 +13,7 @@ export function compareMoves(origin){
    const frames=[capture(s)]
    while(!s.verdict){
      tick(s)
-     if((s.step-origin.step)%4===0||s.verdict)frames.push(capture(s))
+     if(recordMoment(s,origin.step))frames.push(capture(s))
    }
    return {name:moveLabel(kind),kind,frames,verdict:s.verdict}
  })

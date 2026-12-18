@@ -40,7 +40,10 @@ for(const [concept,delay] of [[3,1],[0,38],[1,13],[8,78],[9,13]]){
     for(let i=0;i<frames.length;i++){
       if(i){
         assert(!live.verdict)
-        for(let j=0;j<4&&!live.verdict;j++)tick(live)
+        const delta=frames[i].step-live.step
+        assert(delta>0&&delta<=4)
+        for(let j=0;j<delta&&!live.verdict;j++)tick(live)
+        assert((live.step-origin.step)%4===0||live.verdict||live.time===live.contact?.from)
       }
       assert.deepEqual(frames[i],live)
       checked++

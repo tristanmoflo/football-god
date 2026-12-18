@@ -1,7 +1,7 @@
 import React,{useEffect,useRef,useState} from 'react'
 import {ArrowRight,ArrowUpRight,Camera,Map,Moon,Pause,Play,RotateCcw,Sun,Timer,Volume2,VolumeX} from 'lucide-react'
 import {makeSnap,snap,tick,TICK,PRESSURE_YARDS,throwTo,nearest,names,calls,capture,compareThrows} from './engine'
-import {compareCoverages,skillMove} from './engine'
+import {compareCoverages,skillMove,recordMoment} from './engine'
 import Timing from './Timing.jsx'
 import {SpacingBar} from './Spacing.jsx'
 import {recordDrop} from './timing'
@@ -146,6 +146,9 @@ export default function Drive({row,go,blocked,retry,report,match,startGame,saved
     if(g.paused||g.replay>=0||g.s.phase!=='carry'||g.s.skill||g.s.defend)return
     const origin=capture(g.s)
     if(!skillMove(g.s,kind))return
+    // The input can occur between scheduled frames or on the tick of a handoff.
+    if(g.record.at(-1)?.step===g.s.step)g.record.pop()
+    g.record.push(capture(g.s))
     g.cutPoint=origin
     update()
   }
@@ -251,7 +254,7 @@ export default function Drive({row,go,blocked,retry,report,match,startGame,saved
             if(pref.current.match)pref.current.match.finish(g.s)
             else recordPractice(g.s,g.cutPoint,g.choices)
           }
-          if(g.s.step%4===0||g.s.verdict||g.s.throw?.t===g.s.time)g.record.push(capture(g.s))
+          if(recordMoment(g.s))g.record.push(capture(g.s))
         }
       }
       draw()

@@ -42,7 +42,7 @@ for(const [base,concept,scheme,spot,target,step] of trials){
         tick(expected)
       }
       assert.deepEqual(frame,expected)
-      assert(frame.step%4===0||frame.verdict||frame.time===frame.throw?.t)
+      assert(frame.step%4===0||frame.verdict||frame.time===frame.throw?.t||frame.time===frame.catchTime||frame.time===frame.contact?.from)
     }
     const last=frames.at(-1)
     assert.equal(frames.find(f=>f.throw)?.time,last.throw.t)

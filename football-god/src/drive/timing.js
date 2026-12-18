@@ -1,4 +1,4 @@
-import {capture,calls,names,snap,throwTo,tick,TICK} from './engine.js'
+import {capture,recordMoment,calls,names,snap,throwTo,tick,TICK} from './engine.js'
 
 // Index by simulation tick. The game loop can process several ticks in one
 // animation frame, and the quarterback can steer throughout the windup.
@@ -40,7 +40,7 @@ export function timedThrow(drop,row,i,record=false){
    const defender=s.players.slice(11).reduce((a,b)=>gap(a,s.players[i])<=gap(b,s.players[i])?a:b)
    marker=defender.number
   }
-  if(record&&(s.step%4===0||s.verdict||s.throw?.t===s.time))frames.push(capture(s))
+  if(record&&recordMoment(s))frames.push(capture(s))
  }
  const at=s.releaseInfo
  const result=s.verdict

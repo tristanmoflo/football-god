@@ -447,6 +447,13 @@ export function tick(s,control={}){
 
 // Routes and throw trajectories never change after construction. Copy all mutable
 // state, including catch metrics, so rewinding cannot leak a later result.
+// Preserve changes of possession, first contact and release on their
+// simulation tick, even when they fall between regular 30 Hz samples.
+export function recordMoment(s,base=0){
+  return (s.step-base)%4===0||!!s.verdict||s.throw?.t===s.time||
+    s.catchTime===s.time||s.contact?.from===s.time
+}
+
 export function capture(s){
   const r=s.releaseInfo
   return {...s,players:s.players.map(p=>({...p})),ball:{...s.ball},
@@ -465,7 +472,7 @@ export function compareThrows(atRelease){
     const frames=[capture(alt)]
     while(!alt.verdict){
       tick(alt)
-      if((alt.step-atRelease.step)%4===0||alt.verdict)frames.push(capture(alt))
+      if(recordMoment(alt,atRelease.step))frames.push(capture(alt))
     }
     return {i,frames,verdict:alt.verdict,space:alt.releaseInfo.space,flight:alt.throw.duration}
   })
@@ -491,7 +498,7 @@ export function compareCoverages(s){
     const frames=[capture(alt)]
     while(!alt.verdict){
       tick(alt)
-      if(alt.step%4===0||alt.verdict||alt.throw?.t===alt.time)frames.push(capture(alt))
+      if(recordMoment(alt))frames.push(capture(alt))
     }
     return {i:scheme,name,frames,verdict:alt.verdict,read:alt.releaseInfo?.target}
   })

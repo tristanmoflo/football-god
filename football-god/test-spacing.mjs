@@ -15,7 +15,7 @@ for(const concept of [0,1,3,7,9]){
  while(!s.verdict){
   if(s.step===149)throwTo(s,4)
   tick(s)
-  if(s.step%4===0||s.verdict||s.throw?.t===s.time)tape.push(capture(s))
+  if(s.step%4===0||s.verdict||s.throw?.t===s.time||s.catchTime===s.time||s.contact?.from===s.time)tape.push(capture(s))
  }
  let index=0,elapsed=0
  while(index<tape.length-1){

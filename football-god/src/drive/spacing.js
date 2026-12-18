@@ -84,7 +84,7 @@ export function spacingLayer(parent){
  }
 }
 
-// An exact 120 Hz release can fall between 30 Hz recording samples.
+// An exact 120 Hz event can fall between 30 Hz recording samples.
 // Preserve its location without extending playback by a full video frame.
 export function advanceReplay(frames,at,elapsed){
  const to=frames[at].time+elapsed+1e-9

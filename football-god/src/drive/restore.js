@@ -1,4 +1,4 @@
-import {capture,makeSnap,snap,throwTo,tick,TICK} from './engine.js'
+import {capture,recordMoment,makeSnap,snap,throwTo,tick,TICK} from './engine.js'
 
 // Replay the throw command, not the flight. A neutral drop may get the
 // quarterback sacked before his original release. Let the defense earn it.
@@ -17,7 +17,7 @@ export function compareRoutes(s){
     while(!alt.verdict){
       if(alt.step===commandStep)throwTo(alt,target)
       tick(alt)
-      if(alt.step%4===0||alt.verdict||alt.throw?.t===alt.time)frames.push(capture(alt))
+      if(recordMoment(alt))frames.push(capture(alt))
     }
     return {name,kind,frames,verdict:alt.verdict}
   })
