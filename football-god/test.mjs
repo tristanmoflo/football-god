@@ -3,7 +3,7 @@ import {strFromU8, unzipSync} from 'fflate'
 import assert from 'node:assert/strict'
 import {backtest,summarize} from './src/forecast.js'
 import {pairedFrames} from './src/pairing.js'
-import {lineupsFor} from './src/lineups.js'
+import {lineupsFor,unitName} from './src/lineups.js'
 import {preview} from './src/preview.js'
 import {situation,teamInsights} from './src/analysis.js'
 const fixture=JSON.parse(strFromU8(unzipSync(preview())['season.json']))
@@ -29,6 +29,9 @@ for(const kind of ['run','convert']){
  const fallback=backtest(synthetic.map(r=>({...r,chart:''})),2026,'SF',kind)
  assert(fallback.every(v=>!v.used && v.situ===v.p))
 }
+assert.equal(unitName({k:'Kickoff',t:'SF'},{team:'SEA',side:'offense'}),'return team')
+assert.equal(unitName({k:'Kickoff',t:'SF'},{team:'SF',side:'defense'}),'kick team')
+assert.equal(unitName({k:'FG',t:'LA'},{team:'LAR',side:'offense'}),'kick team')
 const sampleFTN=new Map([['test',{offense_team:'SF',offense_gamebook_numbers:'9;;47',offense_players:'a;b;c',offense_names:'A;B;C',defense_team:'LA',defense_players:'z'}]])
 const listed=lineupsFor('test',sampleFTN,new Map())
 assert.deepEqual(listed.map(v=>v.gsis_id),['a','b','c','z'])

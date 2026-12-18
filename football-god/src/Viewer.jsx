@@ -2,11 +2,18 @@ import React,{useState,useEffect,useRef} from 'react'
 import {Play,Pause,SkipBack,SkipForward,Maximize,Minimize,RotateCcw,Layers,ScanLine,Camera,Eye,Focus,Moon,Sun,Check} from 'lucide-react'
 import {setup} from './scene'
 import {startAt,club,downText,label,num,gain,participation} from './data'
+export function overlapNote(frame){
+ const points=frame?.[3]||[]
+ const pairs=points.flatMap(([t,n,d,l],i)=>points.slice(i+1).filter(p=>p[2]===d&&p[3]===l)
+  .map(p=>club(t)+' #'+n+' / '+club(p[0])+' #'+p[1]))
+ return pairs.length?'Same estimated spot · '+pairs.join(' · '):''
+}
 export function Plot({row,frame,large=false}){
  const x=startAt(row),points=frame?.[3]||[]
  const mark=(v,c,w=1)=>v!=null&&<path d={'M'+v+' 0v53.33'} stroke={c} strokeWidth={w}/>
- return <svg className={large?'flatField':'plot'} viewBox="-7 -1 114 55.33" aria-label="Field position from the offense's goal line">
- <rect x="-7" y="-1" width="114" height="55.33" fill="#24392d"/>
+ return <svg className={large?'flatField':'plot'} viewBox="-12 -2 124 57.33" aria-label="Field position from the offense's goal line">
+ <rect x="-12" y="-2" width="124" height="57.33" fill="#192a22"/>
+ <rect x="-10" width="120" height="53.33" fill="#284437" stroke="#a9cdb5" strokeWidth=".22"/>
  {Array.from({length:20},(_,i)=><rect key={i} x={5*i} y="0" width="5" height="53.33" fill={i%2?'#305637':'#355d3d'} stroke="#ccebc266" strokeWidth=".16"/>)}
  {Array.from({length:99},(_,i)=><path key={i} d={'M'+(i+1)+' .8v1M'+(i+1)+' 51.5v1M'+(i+1)+' 23v.85M'+(i+1)+' 29.4v.85'} stroke="#fff9" strokeWidth=".18"/>)}
  {[6,49].map(y=>Array.from({length:9},(_,i)=><text key={i+'-'+y} x={10*(i+1)} y={y} textAnchor="middle" fontSize="3.5" fontFamily="var(--display)" fontWeight="700" fill="#fff">{Math.min(i+1,9-i)*10}</text>))}
@@ -90,6 +97,7 @@ export default function Viewer({row:r,idx,setIdx,selected,setSelected}){
  <article className="story" key={r.event}>
  <div className="headline"><b className={'teamFlag '+((r.scoring_team||r.t)==='SF'?'sf':'')}>{club(r.scoring_team||r.t)}</b><h1>{label(r)}</h1></div>
  <div className="metas">Play {num(r)} <em/> Q{r.q} &nbsp; {r.clock} <em/> {downText(r)} <em/> {r.spot||'—'} {r.y!=null&&<><em/>{gain(r)} YD</>}</div>
+ {overlapNote(frame)&&<p className="warn">{overlapNote(frame)}</p>}
  {active&&<button className="selection" onClick={()=>setSelected('')}><Focus size={18}/><span><strong>{active[2]}</strong> · {active[3]}</span> ×</button>}
  {notes.map(([cam,a,b,txt],i)=><div key={i} className="obs"><b>{i+1}</b><p><strong>{r.view_sources?.[cam]?.startsWith('https://')?<a href={r.view_sources[cam]} target="_blank" rel="noreferrer">{cam} ↗</a>:cam} <small>{a}–{b}</small></strong> {txt}</p></div>)}
  {!practice&&!notes.length&&<p>{description}</p>}

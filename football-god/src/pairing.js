@@ -1,5 +1,5 @@
 const early = new Set(['Setup','Snap'])
-const finish = new Set(['Contact','Down','Knee down','Pylon','Boundary','Catch','Finish','Tackle','Contest','Recovery','Pursuit','Depth'])
+const finish = new Set(['Kick','Block','Contact','Down','Knee down','Pylon','Boundary','Catch','Finish','Tackle','Contest','Recovery','Pursuit','Depth'])
 function phaseGroup([name]) {
   if (early.has(name)) return 'Setup'
   if (finish.has(name)) return 'Finish'

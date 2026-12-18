@@ -118,6 +118,11 @@ const poses={
   run:[.949,31,[[.326,.102,0],[-.655,.129,.326]],[[-.261,-.224,.33,.04,-.408,.225],[.247,-.238,.302,.52,.033,.168]]],
   cover:[.88,34,[[.124,.305,0],[-.235,.285,0]],[[-.017,-.337,.432,.306,-.369,.344],[.04,-.328,.415,.33,-.291,.291]]],
   catch:[.987,7,[[.145,.153,0],[-.32,.176,.155]],[[.324,.102,.298,.589,.383,.068],[.302,.099,.306,.58,.378,.073]]],
+  // An optional fourth ankle coordinate sets cleat pitch in radians. A fifth
+  // places the trailing knee pad on the grass instead of solving a standing leg.
+  kneel:[.58,38,[[.47,.36,0],[-.60,.172,.167,1.42,true]],[[.035,-.299,.392,.216,-.334,.076],[-.052,-.312,.368,.211,-.375,.082]]],
+  hold:[.58,68,[[.425,.49,0],[-.60,.172,.167,1.42,true]],[[.249,-.196,.345,.27,-.55,.205],[.04,-.335,.28,.147,-.672,.113]]],
+  kick:[1.046,-14,[[.018,.212,0],[.84,.142,.5,1.03]],[[.083,.021,.587,.189,-.106,.905],[-.152,-.112,.552,-.225,-.352,.803]]],
 };
 function head(shell,soft,center,primary,helmet,accent,skin,yaw){
   const f=v(cos(yaw),0,sin(yaw)),s=f.clone().cross(Y),h=(x,y,z)=>at(center,f,x,Y,y,s,z);
@@ -173,14 +178,15 @@ function head(shell,soft,center,primary,helmet,accent,skin,yaw){
   }
 }
 
-function leg(mesh,center,foot,side,pants,primary,accent,bulk,seed){
-  const hip=at(center,Z,.118*side), [x,z,lift]=foot;
+function leg(mesh,center,foot,side,pants,primary,accent,bulk,seed,kneeling){
+  const hip=at(center,Z,.118*side), [x,z,lift,pitch=lift ? .79 : 0,groundedKnee]=foot;
   const ankle=v(x,.098+lift,z*side);
   const straight=hip.clone().sub(ankle);
   const span=straight.length();straight.normalize();
-  const out=v(1,0,side*.23).projectOnPlane(straight).normalize();
+  // Open the planted knee to let the reaching arm pass beside it.
+  const out=v(1,0,side*(kneeling ? .8 : .23)).projectOnPlane(straight).normalize();
   const along=(.502**2-.479**2+span**2)/(2*span);
-  const knee=at(hip,straight,-along,out,sqrt(Math.max(.003,.502**2-along**2)));
+  const knee=groundedKnee?v(-.15,.10,.155*side):at(hip,straight,-along,out,sqrt(Math.max(.003,.502**2-along**2)));
   const u=knee.clone().sub(ankle).normalize(),front=X.clone().projectOnPlane(u).normalize();
   const tape=seed%3===0?primary:pearl;
   mesh.bone(ankle,knee,[[-.06,.049],[.08,.054],[.26,.056],[.47,.077],[.65,.082],[.76,.076],[.94,.071],[1,.059]],pearl);
@@ -207,7 +213,7 @@ function leg(mesh,center,foot,side,pants,primary,accent,bulk,seed){
     },side===1);
   }
   // A lifted rear foot points down. The grounded foot stays flat to the turf.
-  const pitch=lift?.79:0, yaw=side*.13;
+  const yaw=side*.13;
   const forward=v(cos(pitch)*cos(yaw),-sin(pitch),cos(pitch)*sin(yaw));
   const up=v(sin(pitch)*cos(yaw),cos(pitch),sin(pitch)*sin(yaw)),lateral=forward.clone().cross(up);
   const shoe=(x,y=0,z=0)=>at(ankle,forward,x,up,y,lateral,z);
@@ -241,7 +247,7 @@ function arm(mesh,shoulder,elbow,hand,side,primary,secondary,skin,bulk,seed,pose
   const glove=pose==='qb'?skin:(seed%2?secondary:pearl);
   mesh.ell(hand,.056,.081,.037,glove,axis,flat,10,6);
   mesh.ell(place(-.014,.046,-.026),.022,.053,.024,glove,axis,flat,8,5);
-  const open=pose==='catch'||pose==='qb'||(pose==='line'&&side<0);
+  const open=pose==='catch'||pose==='qb'||pose==='hold'||(pose==='line'&&side<0);
   for(let i=0;i<4;i++){
     const s=(i-1.5)*.023;
     const base=place(-.038,s,0),mid=place(-.082,open?s*1.28:s,-.006),end=place(open?-.13+.007*abs(i-1):-.086,open?s*1.49:s,open?-.025:-.042);
@@ -298,7 +304,8 @@ export function createAthlete({primary=0xa51932,secondary=0xffffff,helmet=0xcab1
   const lean=degrees*Math.PI/180,up=v(sin(lean),cos(lean)),forward=v(cos(lean),-sin(lean));
   const point=(x,y,z=0)=>at(hip,forward,x,up,y,Z,z);
   const bulk=pose==='line'?1.16:.974+.012*(seed%5);
-  for(let i=0;i<2;i++)leg(lower,hip,feet[i],2*i-1,trouser,c,a,bulk,seed);
+  const kneeling=pose==='kneel'||pose==='hold';
+  for(let i=0;i<2;i++)leg(lower,hip,feet[i],2*i-1,trouser,c,a,bulk,seed,kneeling);
   lower.ell(at(hip,Y,.024),.164*bulk,.159,.214*bulk,trouser,Y,X,16,8);
   // Compression waist, belt, widening rib cage, chest pads, collar and neck.
   kit.loft([[-.129,.096,.154],[-.085,.154,.211],[-.043,.174,.229],[0,.177,.233],[.131,.149,.195],[.18,.153,.192]].map(([y,w,d])=>[point(0,y),w*bulk,d*bulk]),forward,Z,trouser,16,.78);

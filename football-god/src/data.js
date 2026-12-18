@@ -81,5 +81,8 @@ export const mediaTime=value=>String(value).split(':').reduce((sum,part)=>sum*60
 export function viewAt(r,i){
  const f=r.frames?.[i]
  if(!f)return r.views?.[i]
- return r.views?.find(([camera,start,end])=>camera===f[1]&&mediaTime(start)<=mediaTime(f[2])&&mediaTime(end)>=mediaTime(f[2]))
+ const matches=r.views?.filter(([camera,start,end])=>camera===f[1]&&mediaTime(start)<=mediaTime(f[2])&&mediaTime(end)>=mediaTime(f[2]))
+ if (!matches?.length) return
+ const [camera,start]=matches[0]
+ return [camera,start,matches.at(-1)[2],matches.map(v=>v[3]).join(' ')]
 }

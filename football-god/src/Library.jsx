@@ -1,3 +1,4 @@
+import {unitName} from './lineups'
 import React,{useState,useMemo} from 'react'
 import {ArrowUpRight,ChevronLeft,ChevronRight,Download,Files,Search,Users,ChevronDown,BookOpen} from 'lucide-react'
 import {byID,rows,readTable,readFile,files,bytes,download,club,lineup,matches,seasonWeek,downText,result,gain} from './data'
@@ -76,7 +77,7 @@ for(const r of rows){
  r.mentions?.forEach(o=>add(o[0],o[1],o[3].replaceAll('_',' ').replaceAll('|',' · '),'Record'))
  for(const player of lineup(r)){
   const p=listedPlayer(r,player)
-  if(p)add(player.team,player.jersey,'Listed on '+player.side,player.provider)
+  if(p)add(player.team,player.jersey,'Listed on '+unitName(r,player),player.provider)
  }
  for(const [p,obs] of found)p.plays.push(obs)
 }

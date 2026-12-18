@@ -1,8 +1,9 @@
+import {unitName} from './lineups'
 import React,{useEffect,useState,useRef} from 'react'
 import {ArrowUpRight,ArrowLeftRight,ChevronRight,ChevronLeft,Link2,Unlink,RotateCcw,Play,Pause,Moon,Sun} from 'lucide-react'
 import {byID,mapped,rows,lineup,club,downText,result,gain,positionOf,viewAt,demo} from './data'
 import {setup} from './scene'
-import {Plot,useLight} from './Viewer'
+import {Plot,useLight,overlapNote} from './Viewer'
 import {Link} from './Library'
 import {pairedFrames} from './pairing'
 import './Compare.css'
@@ -22,6 +23,7 @@ const presets=[
  ['Right-side spacing','W14-102','W14-105'],
  ['Third & two','W14-108','W15-032'],
  ['McCaffrey targets','W15-032','W15-079'],
+ ['Fourth-quarter field goals','2025-REG-01-126','2025-REG-01-142'],
  ['Seattle · 4th & 2','2025-REG-01-103','2025-REG-01-121'],
  ['Seattle · TD passes','2025-REG-01-023','2025-REG-01-152'],
  ['Pearsall downfield','2025-REG-01-013','2025-REG-01-145'],
@@ -42,8 +44,8 @@ function Personnel({row,other}){
    if(!team.length)return null
    const names=team.filter(p=>!compare||!against.some(v=>v.side===side&&v.gsis_id&&v.gsis_id===p.gsis_id))
    return <div key={side}>
-    <b>{club(team[0].team)} {side}</b>
-    <div>{team.map((v,i)=><span key={i} title={v.full_name} className={compare&&names.includes(v)?'changed':''}>{v.jersey||'—'} {v.position}</span>)}</div>
+    <b>{club(team[0].team)} {unitName(row,team[0])}</b>
+    <div>{team.map((v,i)=><span key={i} title={v.full_name+(v.reported_position?' · Gamebook '+v.position:'')} className={compare&&names.includes(v)?'changed':''}>{v.jersey||'—'} {v.reported_position||v.position}</span>)}</div>
     {!!compare&&<small>{names.map(p=>p.full_name).join(' · ')||'Same personnel'}</small>}
    </div>
   })}
@@ -93,6 +95,7 @@ function Panel({side,row,other,idx,choose,channel,camera,reset,go,step,locked,ni
    <div className="duoSource">{view&&<Link href={row.view_sources?.[frame[1]]}>{frame[1]} · {frame[2]}</Link>}
    <span>{counts.map(([team,n])=>team+' '+n+'/11').join('  ·  ')}</span></div>
    <p>{view?.[3]||row.note}</p>
+   {overlapNote(frame)&&<p className="warn">{overlapNote(frame)}</p>}
    {point&&<div className="duoFocus"><button onClick={()=>setKey('')}>×</button>
     <b>{club(point[0])} #{point[1]} · {pointName(row,point)}</b>
     <span>Depth {point[2]} yd · {point[3]} yd from left sideline</span>
@@ -116,7 +119,17 @@ export default function Compare({row,go}){
  const index=Math.max(0,phases.findIndex(p=>p.indices.every((v,i)=>v===cursor[i])))
  const indices=locked?phases[index].indices:cursor
  function both(a,b){
-  play(false);setPair([a,b]);seek(pairedFrames(a,b)[0].indices);refit(v=>v+1)
+  play(false);bus.current.orbit=null
+  setPair([a,b]);seek(locked?pairedFrames(a,b)[0].indices:[a,b].map(r=>r.frames?.length?0:-1));refit(v=>v+1)
+ }
+ function toggleLink(){
+  play(false);bus.current.orbit=null
+  if(locked)seek(indices.map((v,j)=>v!==-1||!pair[j].frames?v:index===0?0:pair[j].frames.length-1))
+  else{
+   const side=indices[0]>=0?0:1
+   to(Math.max(0,phases.findIndex(p=>p.indices[side]===indices[side])))
+  }
+  lock(!locked);refit(v=>v+1)
  }
  function to(i){play(false);seek(phases[i].indices)}
  function step(side,i){
@@ -135,12 +148,12 @@ export default function Compare({row,go}){
     <option value="" disabled>Custom pair</option>{presets.map(([name])=><option key={name}>{name}</option>)}
    </select>
    <button className="basic" title="Swap plays" onClick={()=>both(pair[1],pair[0])}><ArrowLeftRight size={16}/></button>
-   <div className="duoCams">{['3D view','End zone','Overhead','Low'].map(v=><button key={v} className={camera===v?'current':''} onClick={()=>view(v)}>{v}</button>)}</div>
+   <div className="duoCams">{['3D view','End zone','Overhead','Low'].map(v=><button key={v} className={camera===v?'current':''} onClick={()=>{bus.current.orbit=null;view(v);refit(n=>n+1)}}>{v}</button>)}</div>
    <button className="basic" title="Stadium lights" aria-pressed={night} onClick={toggle}>{night?<Moon size={15}/>:<Sun size={15}/>}</button>
-   <button className="basic" title="Reset both cameras" onClick={()=>refit(v=>v+1)}><RotateCcw size={15}/></button>
+   <button className="basic" title="Reset both cameras" onClick={()=>{bus.current.orbit=null;refit(v=>v+1)}}><RotateCcw size={15}/></button>
   </div>
   <div className="duoControls">
-   <button aria-pressed={locked} onClick={()=>{play(false);if(locked)seek(indices.map((v,j)=>v===-1?(index===0?0:(pair[j].frames?.length||0)-1):v));else to(Math.max(0,phases.findIndex(p=>p.indices[0]===indices[0])));lock(!locked);refit(v=>v+1)}}>{locked?<Link2 size={16}/>:<Unlink size={16}/>}{locked?'Linked':'Independent'}</button>
+   <button aria-pressed={locked} onClick={toggleLink}>{locked?<Link2 size={16}/>:<Unlink size={16}/>}{locked?'Linked':'Independent'}</button>
    {locked?<><button aria-label="Earlier phase" disabled={!index} onClick={()=>to(index-1)}><ChevronLeft size={19}/></button>
    <button aria-label="Play comparisons" className="duoPlay" disabled={phases.length===1} onClick={()=>{if(index===phases.length-1)seek(phases[0].indices);play(!run)}}>{run?<Pause size={14}/>:<Play size={14} fill="currentColor"/>}</button>
    <button aria-label="Later phase" disabled={index===phases.length-1} onClick={()=>to(index+1)}><ChevronRight size={19}/></button>
@@ -148,7 +161,8 @@ export default function Compare({row,go}){
   </div>
   <div className="duoPair">{pair.map((r,i)=><Panel key={i} row={r} side={i} other={pair[1-i]} idx={indices[i]} camera={camera} locked={locked} reset={reset} night={night} go={go}
    step={j=>step(i,j)} choose={id=>i?both(pair[0],byID.get(id)):both(byID.get(id),pair[1])}
-   channel={{attach:fn=>bus.current.senders[i]=fn,send:v=>{if(bus.current.linked)bus.current.senders[1-i]?.(v)}}}/>)}</div>
-  <p className="fine">{demo?'Practice formations only.':'Positions are estimated within roughly four yards. Times are relative to each snap, with about one second of uncertainty. Linked views pair comparable phases, even when their times differ. Only sampled players appear.'}</p>
+   channel={{attach:fn=>bus.current.senders[i]=fn,last:()=>bus.current.linked&&bus.current.orbit,
+    send:v=>{if(bus.current.linked){bus.current.orbit=v;bus.current.senders[1-i]?.(v)}}}}/>)}</div>
+  <p className="fine">{demo?'Practice formations only.':'Positions are estimated within roughly four yards. Times are relative to each snap, with about one second of uncertainty. Linked views pair comparable phases, even when their times differ. Only sampled players appear. Body poses are illustrative.'}</p>
  </div>
 }

@@ -118,7 +118,9 @@ export function setup(el,select,sync=null){
   cam.position.copy(camPos).multiplyScalar(zoom).add(focus)
   controls.target.copy(focus)
   controls.enableRotate=mode!=='Overhead'
-  controls.update()
+  const orbit=sync?.last?.()
+  if(orbit)applyOrbit(orbit)
+  else controls.update()
   draw()
  }
  function mark(x,color,width=.15){
@@ -161,7 +163,9 @@ export function setup(el,select,sync=null){
    const qb=off&&['QB','P'].includes(role)
    const trench=['C','G','T','LG','LT','RG','RT','OL','DL','DE','DT','NT','LS','C/G','T/G','G/T','G/C'].includes(role)
    const target=off&&['WR','TE','RB','FB'].includes(role)&&row.mentions?.some(m=>m[0]===team&&+m[1]===+n&&m[3].split('|').includes('receiver'))
-   const stance=qb?'qb':trench&&Math.abs(dep)<=8?'line':f==='Setup'?(off?'set':'cover'):target&&['Contest','Pylon','Catch'].includes(f)?'catch':'run'
+   const kicking=off&&row.k==='FG'
+   const down=qb&&role==='QB'&&(f==='Knee down'||(f==='Contact'&&row.frames.some(p=>p[0]==='Knee down')))
+   const stance=down?'kneel':kicking&&role==='P'?'hold':kicking&&role==='K'&&f==='Kick'?'kick':qb?'qb':trench&&Math.abs(dep)<=8?'line':f==='Setup'?(off?'set':'cover'):target&&['Contest','Pylon','Catch'].includes(f)?'catch':'run'
    let uniform=kit[club(team)]
    if(team==='SF'&&['MIA'].includes(row.opp))uniform={...uniform,primary:'#b90d25',secondary:'#fffaf5'}
    if(team==='SF'&&row.opp==='LAC')uniform={...uniform,pants:'#f9f9f9'}
@@ -180,7 +184,7 @@ export function setup(el,select,sync=null){
    const halo=new T.Mesh(new T.RingGeometry(.46,.51,64),new T.MeshBasicMaterial({color:team+n===selected?'#c1fa4b':team==='SF'?'#ff4c4e':'#75bcff',transparent:true,opacity:.69}))
    halo.rotation.x=-Math.PI/2;halo.position.copy(actor.position);halo.position.y=.022;stage.add(halo)
    const found=row.observations?.find(a=>a[0]===team&&+a[1]===+n)
-   const text=n+'  '+(found?found[2].split(' ').at(-1):team)
+   const text=n+'  '+(found?found[2].replace(/ (?:Jr|Sr|II|III|IV|V)\.?$/i,'').split(' ').at(-1):team)
    const priority=selected===team+n?0:qb||row.mentions?.some(m=>club(m[0])===club(team)&&+m[1]===n)?1:2
    priorities.push({actor,priority,text,team})
   }

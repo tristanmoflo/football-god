@@ -1,10 +1,11 @@
 import Drill from './Drill.jsx'
 import React, {useState} from 'react'
 import {ArrowUpRight, ChevronLeft, ChevronRight} from 'lucide-react'
-import {club, rows, downText, result} from './data'
+import {club, rows, downText, result, files, readTable} from './data'
 import {forecasts, summarize} from './forecast'
 import './Forecast.css'
 
+const audit = files.includes('Pre-snap-audit.csv') ? readTable('Pre-snap-audit.csv') : []
 const pct = p => (p * 100).toFixed(1) + '%'
 const week = r => r.phase === 'POST' ? (+r.w === 19 ? 'WC' : 'DIV') : 'W' + r.w.padStart(2,'0')
 const sideOf = r => r.t === 'SF' ? 'SF' : 'OPP'
@@ -26,7 +27,7 @@ export function Estimate({row, open}) {
   </div>
 }
 
-export default function Forecast({row, go}) {
+export default function Forecast({row, go, openFile}) {
   const [season, setSeason] = useState(String(row.season))
   const [side, setSide] = useState(sideOf(row))
   const [task, setTask] = useState('run')
@@ -49,6 +50,8 @@ export default function Forecast({row, go}) {
   const step = 8, start = page * step
   const change = (fn, value) => {fn(value); turn(0); band(-1); if(fn!==pick)pick('')}
   const metric = task === 'run' ? 'run' : 'conversion'
+  const record = !chosen && phase==='all' && audit.find(a=>a.season===season&&a.side===side&&a.task===task&&
+    +a.test_plays===stats?.n&&Math.abs(+a.brier_alignment_with_fallback-stats.model)<1e-6&&Math.abs(+a.brier_situation-stats.situ)<1e-6)
   const delta = stats && stats.model - stats.situ
   return <main className="fc">
     <div className="fcFilters">
@@ -75,6 +78,12 @@ export default function Forecast({row, go}) {
         <p className="fcChange">{stats.tagged===0?'No charted alignment here. Both estimates use the game situation.':
           'Adding alignment '+(Math.abs(delta)<.00005?'left error unchanged':(delta<0?'lowered':'raised')+' error by '+Math.abs(delta).toFixed(4))+' on this sample.'}</p>
         <small>{stats.n} plays tested · {stats.tagged} with alignment · first 3 games reserved for training</small>
+        {record&&<details className="fcAudit">
+          <summary>{record.games_lower_error} of {record.test_games} games improved with alignment</summary>
+          <p>Lower error in {record.games_lower_error}, higher in {record.games_higher_error}, unchanged in {record.games_equal_error}.</p>
+          <p>95% range for the change in error, with games resampled 20,000 times and estimates held fixed, is {(+record.paired_game_bootstrap_low95).toFixed(5)} to {(+record.paired_game_bootstrap_high95).toFixed(5)}. Negative values favor using alignment. Games share training data, and this range omits uncertainty in fitting the model.</p>
+          <button className="link" onClick={()=>openFile('Pre-snap-audit.csv')}>See audit table <ArrowUpRight size={14}/></button>
+        </details>}
       </section>
       <section className="fcBox">
         <div className="bar"><h2>Calibration</h2><small>Mean {metric} probability vs result</small></div>

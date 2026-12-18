@@ -13,3 +13,11 @@ export function lineupsFor(event, ftn, pro) {
     })
   })
 }
+
+export function unitName(r, v) {
+  const canon=t=>({LA:'LAR',ARZ:'ARI'})[t]||t
+  const kicking=canon(v.team)===canon(r.t)
+  if (['Kickoff','Punt'].includes(r.k)) return kicking?'kick team':'return team'
+  if (['FG','PAT','XP'].includes(r.k)) return kicking?'kick team':'block team'
+  return v.side
+}

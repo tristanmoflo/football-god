@@ -1,3 +1,4 @@
+import {unitName} from './lineups'
 import React,{useState} from 'react'
 import {ArrowUpRight,Play,ChevronRight,ChevronDown,FileText,Download} from 'lucide-react'
 import {angles,byID,club,downText,download,gain,participation,lineup,result,rows,sourceFor,stops} from './data'
@@ -22,12 +23,12 @@ function Lineup({r,players,frame,openPlayer,setSelected,data}){
  const linked=players.filter(v=>r.observations?.some(a=>club(a[0])===club(v.team)&&String(a[1])===v.jersey))
  return <div className="readout listed">
   <div className="bar"><h3>{provider} · {players.length} listed</h3><button className="link" onClick={()=>data(file)}>Source table <ArrowUpRight size={14}/></button></div>
-  <p>{linked.length} with film notes. Highlighted jerseys have a position in this moment.</p>
+  <p>{players.length!==22&&'Source list has '+players.length+' participants. '}{linked.length} with film notes. Highlighted jerseys have a position in this moment.</p>
   {['offense','defense'].map(side=>{
    const group=players.filter(v=>v.side===side)
    if(!group.length)return null
    return <section key={side}>
-    <h3>{club(group[0].team)} {side} · {group.length}</h3>
+    <h3>{club(group[0].team)} {unitName(r,group[0])} · {group.length}</h3>
     {group.map((v,i)=>{
      const person=listedPlayer(r,v)
      const point=frame?.[3].find(a=>club(a[0])===club(v.team)&&String(a[1])===v.jersey)
@@ -35,7 +36,7 @@ function Lineup({r,players,frame,openPlayer,setSelected,data}){
      return <div className="listedRow" key={i}>
       <button className="jersey" title={point?'Focus on field':'No sampled position'} disabled={!point} onClick={()=>setSelected(point[0]+point[1])}>{v.jersey||'—'}</button>
       <button className="athlink" disabled={!person} onClick={()=>openPlayer(person)}>{v.full_name||person?.name||'Unknown'}</button>
-      <small>{v.position||'—'}</small>
+      <small title={v.reported_position?'Gamebook · '+v.position:undefined}>{v.reported_position||v.position||'—'}</small>
       <span title={seen?'Film note available':'Participation list only'}>{seen?'Film':'Listed'}</span>
      </div>
     })}
@@ -84,6 +85,6 @@ export default function Analysis({openForecast,row:r,idx,go,openFile,openPlayer,
  </div>:<><Estimate row={r} open={openForecast}/><Compare r={r} go={go}/></>}
  </div>
  <div className="sources">{links.replay&&<Link className="watch" href={links.replay}><Play size={14} fill="currentColor"/> NFL+ replay</Link>}
- <div><Link href={links.book}>Gamebook {r.page?'p.'+r.page:''}</Link><Link href={links.clip}>Team clip</Link><button className="link" onClick={()=>data('Events')}>Record <ArrowUpRight size={13}/></button></div></div>
+ <div><Link href={links.book}>Gamebook {r.page?'p.'+r.page:''}</Link><Link href={links.clip}>{links.clip?.includes('nfl.com/videos/')?'NFL clip':'Team clip'}</Link><button className="link" onClick={()=>data('Events')}>Record <ArrowUpRight size={13}/></button></div></div>
  </aside>
 }
