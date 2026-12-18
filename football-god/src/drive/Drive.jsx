@@ -88,7 +88,7 @@ export default function Drive({row,go,blocked,retry,report,match,startGame,saved
   pref.current={view,night,speed,blocked,trace,match}
   function draw(){
     const a=g.replay>=0?tape(g)[g.replay]:g.s
-    if(display.current)display.current.draw(a,pref.current.view,pref.current.night,g.replay>=0&&pref.current.trace,g.replay>=0?tape(g):null)
+    if(display.current)display.current.draw(a,pref.current.view,pref.current.night,g.replay>=0&&pref.current.trace,g.replay>=0?tape(g):null,pref.current.match)
     if(canvas.current)drawMap(canvas.current,a)
   }
   function load(config){
@@ -244,7 +244,7 @@ export default function Drive({row,go,blocked,retry,report,match,startGame,saved
     window.addEventListener('blur',blur)
     return ()=>{cancelAnimationFrame(raf);window.removeEventListener('blur',blur);display.current?.dispose();display.current=null}
   },[])
-  useEffect(()=>{draw()},[view,night,fallback,trace,s.defend])
+  useEffect(()=>{draw()},[view,night,fallback,trace,s.defend,match?.m,match?.after])
   useEffect(()=>{if(blocked&&live&&!g.paused)pause()},[blocked])
   useEffect(()=>{
     const down=e=>{

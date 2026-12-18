@@ -25,6 +25,16 @@
 .coverageList{overflow:auto;max-height:515px;scrollbar-gutter:stable}.coverageList article{border-bottom:1px solid #2b353d}
 .coverageList article button{padding:10px 4px 10px 0;width:100%;text-align:left}.coverageList article b{display:block;font-weight:600;line-height:1.5}
 .coverageList article p{margin:0 12px 10px 0}.coverageList article span{margin-left:auto}
+.coverageChecks button:last-child{grid-column:1/-1}
+.coverageStrip{flex-wrap:wrap}
+.coverageList article button>div{min-width:0;overflow-wrap:anywhere}
+.coverageView{border-left:2px solid #526a79;background:#1a2229;border-radius:4px;padding:4px 11px 11px;margin:0 5px 10px 0;overflow-wrap:anywhere}
+.coverageView>div{display:flex;align-items:center;justify-content:space-between;gap:4px 10px;flex-wrap:wrap}
+.coverageView strong{font-size:12px;color:#c5d5e0}
+.coverageView a{min-height:36px;font:500 12px var(--mono)}
+.coverageList article .coverageView p{margin:0 0 6px;color:#f0f3f5}
+.coverageView small{font:400 11px/1.5 Inter,sans-serif}
+@media(max-width:720px){.coverageView a{min-height:44px}.coverage .coverageView small{font-size:12px}}
 .coverageList svg{flex-shrink:0}.covStatus{font:500 10px var(--mono);color:#a7b3bd;white-space:nowrap}.covStatus.mapped{color:var(--lime)}.covStatus.notes{color:#70c8ff}
 @media(max-width:1150px){.coverageGames{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-width:960px){.coverageGrid{grid-template-columns:1fr}.coverageTotals{grid-template-columns:repeat(4,1fr);background:transparent;gap:4px}.coverageGames{grid-template-columns:repeat(6,minmax(0,1fr))}.coverageChecks button{justify-content:start}}

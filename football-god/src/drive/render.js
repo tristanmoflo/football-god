@@ -6,6 +6,7 @@ import {lighting} from '../lighting'
 import {createAthlete} from '../athlete'
 import {calls} from './engine'
 import {movement,visualBall} from './motion.js'
+import {createBoards} from './board.js'
 import {sidelines} from './sideline.js'
 import {broadcast} from './broadcast.js'
 const colors=[
@@ -84,6 +85,7 @@ export function gameView(el,initial){
   const contactMap=new T.CanvasTexture(contact)
   const contactMat=new T.MeshBasicMaterial({map:contactMap,transparent:true,depthWrite:false})
   const layer=new T.Group()
+  const boards=createBoards(layer)
   const placeCrew=sidelines(layer,colors,contactMat)
   const shadows=actors.map(()=>plane(1.64,1.34,contactMat,.015))
   const highlight=new T.Mesh(new T.RingGeometry(.62,.705,48),mat('#c6ff4b'))
@@ -110,8 +112,8 @@ export function gameView(el,initial){
     cam.updateProjectionMatrix()
     if(lastState)draw(...lastState,true)
   }
-  function draw(s,view,night,trace=false,frames=null,reset=false){
-    lastState=[s,view,night,trace,frames]
+  function draw(s,view,night,trace=false,frames=null,match=null,reset=false){
+    lastState=[s,view,night,trace,frames,match]
     const directing=view==='Broadcast'&&frames?.length>0
     if(directing)trace=false
     const ready=s.phase==='ready'
@@ -255,6 +257,9 @@ export function gameView(el,initial){
     lights.key.target.position.set(x,0,z)
     lights.key.position.set(x-21,35,z-16)
     turf.draw(cam,actors,s)
+    const post=!frames&&s.verdict&&match?.after
+    boards(post?{...s,time:0,scoreboard:post,spot:post.spot,down:post.down,distance:post.distance,tryPlay:post.tryPlay,pendingTry:post.tryPlay,defend:post.awayBall,kick:null}:
+      {...s,scoreboard:match?.m||null})
     placeCrew(s,cam.position)
     renderer.render(scene,cam)
     lastView=view;lastTime=s.time

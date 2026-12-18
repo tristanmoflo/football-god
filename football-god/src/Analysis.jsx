@@ -74,7 +74,7 @@ export default function Analysis({openForecast,row:r,idx,go,openFile,openPlayer,
  {sidelines.length>0&&tab==='Evidence'&&<div className="card">
    <div className="bar"><h3>Sideline · {sidelines.length} {sidelines.length===1?'view':'views'}</h3>
    <button className="link" onClick={()=>choose('Calls')}>Review <ChevronRight size={14}/></button></div>
-   <p>{sidelines.map(w=>w.stage).filter((v,i,a)=>a.indexOf(v)===i).join(' · ')} · {sidelines[0].team} · {sidelines.map(w=>w.media_in+'–'+w.media_out).join(' · ')}</p>
+   <p>{[...new Set(sidelines.map(w=>w.stage))].join(' · ')} · {sidelines.map(w=>w.team+' '+(w.media_in===w.media_out?w.media_in:w.media_in+'–'+w.media_out)).join(' · ')}</p>
  </div>}
  {gap&&tab==='Evidence'&&<div className="card">
    <h3>{r.frames?.length?'Mapped from a second source':'Broadcast gap'}</h3><p>{gap.reason}</p>
@@ -103,7 +103,7 @@ export default function Analysis({openForecast,row:r,idx,go,openFile,openPlayer,
  <h3>Sideline</h3><p>{angle?.sidelines||'Unknown'} · exact call and signal meaning unknown.</p>
  {sidelines.map((v,i)=><section className="sideObservation" key={i}>
     <div className="bar"><b>{v.stage} · {v.team}</b>
-      <Link href={timedSource(v.source,v.media_in)}>{v.media_in}–{v.media_out}</Link>
+      <Link href={timedSource(v.source,v.media_in)}>{v.media_in}{v.media_in!==v.media_out&&'–'+v.media_out}</Link>
     </div>
     <p>{v.observation}</p>
     <small>{v.confidence} {v.limits}</small>

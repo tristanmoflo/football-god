@@ -59,7 +59,14 @@ const presets=[
  ['Rams · play action to both flats','W01-091','W01-097','shared'],
  ['Saints · deep left vs Green','2025-REG-02-004','2025-REG-02-017','shared'],
  ['Granderson · run stop and sack','2025-REG-02-020','2025-REG-02-022','shared'],
- ['Seattle · short right on 1st & 10','2025-REG-01-098','2025-REG-01-146','shared']
+ ['Seattle · short right on 1st & 10','2025-REG-01-098','2025-REG-01-146','shared'],
+ ['Purdy · two scrambles left','W01-107','W01-109','shared'],
+ ['Higbee · consecutive catches','W01-118','W01-119','shared'],
+ ['McCaffrey · runs at left guard','2025-REG-01-065','2025-REG-01-066','shared'],
+ ['Seattle · declined or enforced','2025-REG-01-048','2025-REG-01-133','shared'],
+ ['Saints · two runs to the right','2025-REG-02-027','2025-REG-02-030','shared'],
+ ['McCaffrey · quick out and corner','2025-REG-02-083','2025-REG-02-086','shared'],
+ ['McCaffrey · right end vs New Orleans','2025-REG-02-042','2025-REG-02-057','shared']
 ].filter(([,a,b])=>[a,b].every(id=>enabled.has(id)))
 // Some cuts start at different points in the play. Open these pairs on
 // the first sample visible on both sides, leaving earlier frames seekable.

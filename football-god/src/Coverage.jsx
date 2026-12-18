@@ -1,24 +1,42 @@
 import {useReportHistory} from './reportHistory'
 import React,{useState,useRef,useLayoutEffect} from 'react'
-import {ChevronRight,ArrowUpRight,Focus,FileSearch} from 'lucide-react'
-import {rows,games,lineup,club,seasonWeek,label,broadcastGaps,alignmentReviews,sourceFor,downText} from './data'
+import {ChevronRight,ArrowUpRight,Focus,FileSearch,Video} from 'lucide-react'
+import {rows,games,lineup,club,seasonWeek,label,broadcastGaps,alignmentReviews,sourceFor,downText,sidelineWindows} from './data'
 import {countCoverage} from './coverage'
 import {disputedAlignment} from './alignment'
 import {Link} from './Library'
-import {timedSource} from './sources'
+import {timedSource,mediaTime} from './sources'
 import './Coverage.css'
 
 const totals=countCoverage(rows,lineup)
 const summaries=[...games].map(([id,list])=>({id,list,r:list[0],...countCoverage(list,lineup)}))
 const qty=n=>n.toLocaleString('en-US')
 const status=r=>r.frames?.length?'Mapped':r.film==='Partial'?'Notes':r.exclude?'Disputed':'Unreviewed'
+// A wide frame alone does not establish a sideline observation.
+const sidelines=new Map()
+let viewCount=0
+for(const r of rows){
+ const windows=sidelineWindows.get(r.event)?.filter(w=>
+   w.observation&&w.media_in&&w.media_out&&mediaTime(w.media_in)>=0&&mediaTime(w.media_out)>=mediaTime(w.media_in)&&/^https:\/\//.test(w.source))
+ if(windows?.length){sidelines.set(r.event,windows);viewCount+=windows.length}
+}
+function SidelineViews({event}){
+ return sidelines.get(event).map((w,i)=><div className="coverageView" key={i}>
+   <div><strong>{club(w.team)} · {w.stage}</strong>
+    <Link href={timedSource(w.source,w.media_in)}>Watch {w.media_in}{w.media_out!==w.media_in&&'–'+w.media_out}</Link>
+   </div>
+   <p>{w.observation}</p>
+   <small>{w.confidence} {w.limits}</small>
+ </div>)
+}
 const filters={
   'All events':()=>true,
   'Mapped':r=>!!r.frames?.length,
   'Notes only':r=>status(r)==='Notes',
   'Unreviewed':r=>r.film==='Unreviewed',
   'Conflicting tags':disputedAlignment,
-  'Broadcast gaps':r=>broadcastGaps.has(r.event)
+  'Broadcast gaps':r=>broadcastGaps.has(r.event),
+  'Sideline views':r=>sidelines.has(r.event)
 }
 const metricList=[['Games',summaries.length],['Indexed events',totals.events],['Partly reviewed',totals.partial],
   ['Mapped plays',totals.mapped],['Sampled moments',totals.moments],['Positions',totals.positions],['Player notes',totals.notes]]
@@ -32,7 +50,8 @@ export default function Coverage({row,go,openFile,resume}){
  useReportHistory('#coverage',row,{chosen,filter},results)
  const game=summaries.find(g=>g.id===chosen)||summaries[0]
  const {list,r}=game
- const inspect=filter==='Conflicting tags'||filter==='Broadcast gaps'
+ const side=filter==='Sideline views'
+ const inspect=filter==='Conflicting tags'||filter==='Broadcast gaps'||side
  const subset=(inspect?rows:list).filter(filters[filter])
  const reveal=()=>{if(innerWidth<=960)requestAnimationFrame(()=>details.current?.scrollIntoView({block:'start'}))}
  const select=key=>{pick(key);show('All events');reveal()}
@@ -59,6 +78,7 @@ export default function Coverage({row,go,openFile,resume}){
       <div className="coverageChecks">
        <button aria-pressed={filter==='Conflicting tags'} onClick={()=>{show('Conflicting tags');reveal()}}><Focus size={17}/>Conflicting tags <b>{totals.conflicts}</b><ChevronRight size={15}/></button>
        <button aria-pressed={filter==='Broadcast gaps'} onClick={()=>{show('Broadcast gaps');reveal()}}><FileSearch size={17}/>Broadcast gaps <b>{broadcastGaps.size}</b><ChevronRight size={15}/></button>
+       <button aria-pressed={side} onClick={()=>{show('Sideline views');reveal()}}><Video size={17}/>Sideline views <b>{viewCount}</b><ChevronRight size={15}/></button>
       </div>
     </section>
     <section ref={details}>
@@ -68,22 +88,25 @@ export default function Coverage({row,go,openFile,resume}){
      {!inspect?<><div className="coverageStats">{[['Events',game.events],['Reviewed in part',game.partial],['Mapped',game.mapped],['Segments',game.segments],['All-22 wide',game.wide],['End zone',game.endZone]].map(([k,v])=>
        <div key={k}><small>{k}</small><b>{v}</b></div>)}</div>
        <p>{game.fullLineups} of {game.mapped} mapped plays have both 11-player lists. A listed player can be off camera.</p>
-     </>:<p>{filter==='Conflicting tags'?'The log mentions shotgun and FTN lists under center. The pre-snap model leaves out this tag even when a later film check supports one source.':'These specific edits skip the target play. Open the source to check the cut.'}</p>}
-     <div className="coverageStrip"><b>{subset.length} {subset.length===1?'event':'events'}</b>
+     </>:side?<p>Only timed sideline observations appear here. Each link opens the source at the recorded moment. A gesture alone cannot establish a play call or its recipient.</p>:
+       <p>{filter==='Conflicting tags'?'The log mentions shotgun and FTN lists under center. The pre-snap model leaves out this tag even when a later film check supports one source.':'These specific edits skip the target play. Open the source to check the cut.'}</p>}
+     <div className="coverageStrip"><b>{subset.length} {subset.length===1?'event':'events'}{side&&' · '+viewCount+(viewCount===1?' view':' views')}</b>
       {inspect?<button className="link" onClick={()=>show('All events')}>Back to {club(r.opp)}</button>:
       <Link href={sourceFor(r).book?.split('#')[0]}>Gamebook</Link>}</div>
      <div className="coverageList" key={tableKey} ref={results}>
-      {!subset.length&&<p>No events match this filter. Choose another game or review status.</p>}
+      {!subset.length&&<p>{side?'This study has no timed sideline observations.':'No events match this filter. Choose another game or review status.'}</p>}
       {subset.map(v=>{
         const gap=broadcastGaps.get(v.event),review=alignmentReviews.get(v.event)
         return <article key={v.event}>
          <button onClick={()=>go(v.event,'#coverage',{chosen,filter,offset:results.current.scrollTop})}><div>
+          {side&&<small>{v.season} · {seasonWeek(v)} · SF / {club(v.opp)}</small>}
           <small>{v.event} · Q{v.q} {v.clock} · {downText(v)}</small>
           <b>{label(v)}</b></div>
           <span className={'covStatus '+status(v).toLowerCase()}>{v.frames?.length?v.frames.length+' moments':status(v)}</span><ChevronRight size={14}/>
          </button>
-         {review&&<p>{review.evidence} <Link href={timedSource(review.source,review.timestamp)}>Watch {review.timestamp}</Link></p>}
-         {gap&&<p>{gap.reason} <Link href={gap.source}>Source</Link>{v.frames?.length>0&&<> · <b>Mapped from a second source</b></>}</p>}
+         {side&&<SidelineViews event={v.event}/>}
+         {!side&&review&&<p>{review.evidence} <Link href={timedSource(review.source,review.timestamp)}>Watch {review.timestamp}</Link></p>}
+         {!side&&gap&&<p>{gap.reason} <Link href={gap.source}>Source</Link>{v.frames?.length>0&&<> · <b>Mapped from a second source</b></>}</p>}
         </article>
       })}
      </div>
