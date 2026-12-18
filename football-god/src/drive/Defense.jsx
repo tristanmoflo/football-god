@@ -37,7 +37,7 @@ const yards=n=>(n>0?'+':'')+(Math.round(10*n)/10)+' yd'
 export function DefenseReview({s,choices,alternate,replay}){
  const impact=playerCredit(s)
  const play=s.verdict
- const actor=s.tackler??s.breakup??(play.turnover?s.carrier:null)
+ const actor=play.touch?null:s.tackler??s.breakup??(play.turnover?s.carrier:null)
  return <>
    <div className="kv"><span>Offense</span><strong>{calls[s.concept].name}</strong></div>
    {s.releaseInfo&&<div className="kv"><span>QB release</span><strong>{s.releaseInfo.time.toFixed(2)}s · {names[s.target]}</strong></div>}
@@ -47,7 +47,7 @@ export function DefenseReview({s,choices,alternate,replay}){
      yards(play.distance)+' to go.'}</p>
    <h3>Try another coverage</h3>
    <div className="driveAlternates">{choices.map(a=>
-     <button key={a.i} aria-label={'Replay '+a.name} aria-pressed={a===alternate} onClick={()=>replay(a)}>
+     <button key={a.i} aria-label={'Replay '+a.name} aria-description={a.verdict.title+' · '+yards(a.verdict.gain)} aria-pressed={a===alternate} onClick={()=>replay(a)}>
       <Play size={11} fill="currentColor"/><b>{a.name}</b>
       <span className={a.verdict.first?'lost':'won'}>{a.verdict.turnover?'INT':a.verdict.touch?'TD':a.verdict.safety?'Safety':yards(a.verdict.gain)}</span>
      </button>)}</div>

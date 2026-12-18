@@ -33,8 +33,8 @@ const Reference=React.memo(function Reference({row,go}){
     <h3>Film reference</h3>
     <button className="link" onClick={()=>go(row.event)}>{row.event} · {club(row.t)} at {row.spot} <ArrowUpRight size={13}/></button>
     <p>{downText(row)} · {result(row)} {row.y!=null?yardage(row.y):''}</p>
-    {test&&<p>Pre-snap run estimate <strong>{Math.round(100*test.p)}%</strong> from {test.games} earlier games.</p>}
-    {peers.n>0&&<p>{peers.scope}<br/>{peers.label} <strong>{Math.round(peers.rate*100)}%</strong> in {peers.n} other plays.</p>}
+    {test&&<p>Pre-snap run estimate <strong>{Math.round(100*test.p)}%</strong> from {test.games} earlier SF games{side==='OPP'?', all opponents pooled':''}.</p>}
+    {peers.n>0&&<p>Retrospective · {peers.scope}<br/>{peers.label} <strong>{Math.round(peers.rate*100)}%</strong> in {peers.n} other plays.</p>}
     <small>Only the starting down, distance and spot carry over. All 22 athletes and their actions are fictional.</small>
   </section>
 })
@@ -286,7 +286,7 @@ export default function Drive({row,go,blocked,retry,report}){
             {g.choices&&<>
               <p>Replay a different throw</p>
               <div className="driveAlternates">
-                {g.choices.map(a=><button key={a.i} aria-label={'Replay throw to '+names[a.i]} aria-pressed={a===alt} onClick={()=>replayAt(0,false,a)}>
+                {g.choices.map(a=><button key={a.i} aria-label={'Replay throw to '+names[a.i]} aria-description={outcome(a.verdict)} aria-pressed={a===alt} onClick={()=>replayAt(0,false,a)}>
                   <Play size={11} fill="currentColor"/><b>{names[a.i]}{a.i===s.target&&<small>Your pick</small>}</b>
                   <span className={a.verdict.turnover||a.verdict.downs?'lost':a.verdict.first?'won':''}>{outcome(a.verdict)}</span>
                 </button>)}

@@ -27,6 +27,7 @@ function Sheet({file,go,initial}){
  <button className="basic" title="Earlier rows" disabled={!pg} onClick={()=>page(pg-1)}><ChevronLeft size={15}/></button>
  <span>{pg+1}/{Math.max(1,Math.ceil(total/size))}</span>
  <button className="basic" title="More rows" disabled={(pg+1)*size>=total} onClick={()=>page(pg+1)}><ChevronRight size={15}/></button></>}</div>
+ {file==='Formation-Cross-Season.csv'&&<p className="fine" style={{padding:'0 14px 10px'}}>This source table retains raw FTN alignment labels. Insights and pre-snap forecasts omit alignment when the play log and FTN disagree. Check Alignment-conflicts for the individual events.</p>}
  <div className="sheet" key={pg+'-'+q}>{csv?<table><thead><tr>{cols.map(c=><th key={c}>{c.replaceAll('_',' ')}</th>)}</tr></thead>
  <tbody>{filtered.slice(pg*size,pg*size+size).map((r,i)=><tr key={i}>{cols.map(c=><td key={c}>{byID.has(r[c])?jump(r[c],go):r[c]?.startsWith('https://')?<Link href={r[c]}>{r[c].split('/')[2]}</Link>:r[c]||'—'}</td>)}</tr>)}</tbody></table>:file.endsWith('.json')?<pre>{filtered.join('\n').slice(0,25000)}{data.length>25000?'\n\nPreview limited to 25,000 characters. Save the file for complete JSON.':''}</pre>:<article className="doc">{filtered.map((l,i)=>l.startsWith('#')?<h3 key={i}>{l.replace(/^#+ /,'')}</h3>:<p key={i}><Rich text={l} go={go}/></p>)}</article>}
  {!filtered.length&&<p className="empty">No matches in this file.</p>}</div>

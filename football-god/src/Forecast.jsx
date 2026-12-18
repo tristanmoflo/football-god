@@ -19,8 +19,8 @@ export function Estimate({row, open}) {
   return <div className="readout">
     <h3>Pre-snap estimate</h3>
     {first ? <>
-      {tests.map((v,i)=>v && <div key={i} className="kv"><span>{i ? 'Conversion' : 'Run'}</span><b>{pct(v.p)}</b></div>)}
-      <p>{first.games} prior games · {first.used ? first.formation : 'Situation only'} · {first.n} prior plays</p>
+      {tests.map((v,i)=>v && <div key={i} className="kv"><span>{i ? 'Conversion' : 'Run'}<br/><small>{v.used ? v.formation : 'Situation only'} · {v.used ? v.tagged : v.n} training plays</small></span><b>{pct(v.p)}</b></div>)}
+      <p>{first.games} earlier SF games{sideOf(row)==='OPP'?' · all opponents pooled':''}</p>
       <p className="fine">Assumes an eligible scrimmage play. Kicks and penalties are excluded.</p>
     </> : <p>Requires three prior games in this season and an eligible run or dropback.</p>}
     <button className="link" onClick={open}>See pre-snap results <ArrowUpRight size={14}/></button>
@@ -55,7 +55,7 @@ export default function Forecast({row, go, openFile}) {
   const delta = stats && stats.model - stats.situ
   return <main className="fc">
     <div className="fcFilters">
-      <h1>Pre-snap test</h1><Drill pool={pool} task={task} go={go}/>
+      <h1>Pre-snap test</h1><Drill pool={list} task={task} go={go}/>
       <select aria-label="Prediction" value={task} onChange={e=>change(setTask,e.target.value)}>
         <option value="run">Run or dropback</option><option value="convert">3rd & 4th down conversion</option>
       </select>

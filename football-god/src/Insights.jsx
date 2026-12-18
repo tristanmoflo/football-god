@@ -193,7 +193,7 @@ function Research({ season, openFile }) {
   ]
   return <section className="ins-research">
     <div className="ins-meta"><Files size={15}/> Research</div>
-    {[...files, ['Formation-Cross-Season.csv', 'Formations by season']].map(([file, label]) =>
+    {[...files, ['Formation-Cross-Season.csv', 'Formations by season · raw FTN']].map(([file, label]) =>
       <button type="button" key={file} onClick={() => openFile(file)}>
         {file.endsWith('.md') ? <NotebookText size={15}/> : <Table2 size={15}/>}
         <span>{label}</span><ArrowUpRight size={15}/>

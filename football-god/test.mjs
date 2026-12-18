@@ -120,3 +120,4 @@ assert.deepEqual(countCoverage([tracked,{film:'Partial'},{film:'Unreviewed'}],()
  {events:3,partial:2,mapped:1,moments:1,positions:2,notes:1,segments:1,wide:1,endZone:0,conflicts:1,fullLineups:1})
 assert.equal(countCoverage([tracked],()=>[...players.slice(1),players[1]]).fullLineups,0)
 assert.equal(countCoverage([tracked],()=>players.slice(1)).fullLineups,0)
+import './test-loader.mjs'

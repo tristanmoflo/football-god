@@ -39,15 +39,15 @@ export function Radar({state:s,frames,end}){
 
 export function ReplayMoments({frames,index,jump}){
   const moments=[
-    ['Release',f=>!!f.throw],['Handoff',f=>!f.throw&&f.carrier===5],
-    ['Catch',f=>!!f.throw&&f.catchTime!=null],['Contact',f=>!!f.contact],
-    ['Whistle',f=>!!f.verdict]
+    ['Release',f=>f.throw?.t],['Handoff',f=>!f.throw&&f.carrier===5?f.catchTime:null],
+    ['Catch',f=>f.throw?f.catchTime:null],['Contact',f=>f.contact?.from],
+    ['Whistle',f=>f.verdict?.time]
   ]
   return <div className="replayMoments" role="group" aria-label="Replay moments">
     {moments.map(([name,when])=>{
-      const i=frames.findIndex(when)
+      const i=frames.findIndex(f=>when(f)!=null)
       if(i<0)return null
-      return <button key={name} onClick={()=>jump(i)} aria-pressed={i===index}>{name}<small>{frames[i].time.toFixed(2)}s</small></button>
+      return <button key={name} onClick={()=>jump(i)} aria-pressed={i===index}>{name}<small>{when(frames[i]).toFixed(2)}s</small></button>
     })}
   </div>
 }

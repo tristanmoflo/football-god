@@ -10,7 +10,7 @@ export const positions=['End','Tackle','Tackle','End','Corner','Nickel','Backer'
 export const defenderName=(p)=>positions[p.i-11]+' #'+p.number
 export const isDefender=i=>Number.isInteger(i)&&i>=11&&i<22
 export const playerCredit=s=>{
-  if(!s.defend||!s.verdict)return null
+  if(!s.defend||!s.verdict||s.verdict.touch)return null
   const i=s.defender
   if(s.verdict.turnover&&s.carrier===i)return 'Interception'
   if(s.tackler===i)return s.verdict.play==='Sack'?'Sack':'Tackle'

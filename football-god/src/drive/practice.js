@@ -41,7 +41,7 @@ export function statsFor(rows){
   const throws=rows.filter(r=>r.release!==null)
   const late=rows.filter(r=>r.down>=3)
   return {n,avg:n?rows.reduce((s,r)=>s+r.gain,0)/n:null,
-    tackles:count(r=>r.credit==='Tackle'||r.credit==='Sack'),sacks:count(r=>r.sack),
+    tackles:count(r=>!r.td&&(r.credit==='Tackle'||r.credit==='Sack')),sacks:count(r=>r.sack),
     first:count(r=>r.first),loss:count(r=>r.loss),td:count(r=>r.td),
     converted:late.filter(r=>r.first).length,attempts:late.length,
     completions:throws.filter(r=>r.caught).length,throws:throws.length,

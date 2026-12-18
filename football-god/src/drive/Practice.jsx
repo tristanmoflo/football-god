@@ -57,7 +57,7 @@ export default function Practice({start}){
     <div className="matchMatrix"><span/>{shells.map(d=><span key={d}>{d}</span>)}
      {calls.map(({name},i)=><React.Fragment key={name}><span>{name}</span>{shells.map((d,j)=>{
        const cell=statsFor(side.filter(r=>r.concept===i&&shell(r)===j))
-       return <button key={j} aria-label={name+' vs '+d} aria-pressed={call===i&&def===j} disabled={!cell.n}
+       return <button key={j} aria-label={name+' vs '+d} aria-description={cell.n?signed(cell.avg)+' yards per snap over '+cell.n+' attempts':'No snaps'} aria-pressed={call===i&&def===j} disabled={!cell.n}
         style={{background:(defending&&cell.n?-cell.avg:cell.avg)>0?'rgba(181,244,77,'+Math.min(.4,.1+Math.abs(cell.avg)/40)+')':(defending&&cell.n?-cell.avg:cell.avg)<0?'#512c30':undefined}}
         onClick={()=>call===i&&def===j?choose(-1,-1):choose(i,j)}>
          {cell.n?<>{signed(cell.avg)}<small>{cell.n} {cell.n===1?'snap':'snaps'}</small></>:'—'}
@@ -79,8 +79,8 @@ export default function Practice({start}){
      <div><b>{label(r)}</b><small>{r.spot<50?'Own ':'Opp '}{decimal(Math.min(r.spot,100-r.spot))}</small></div>
      <div>{calls[r.concept].name}<small>{shells[shell(r)]}</small></div>
      <div>{r.target?names[r.target]+' · '+r.release.toFixed(2)+'s':calls[r.concept].run?'Handoff':'QB'}<small>{r.target?decimal(r.space)+' yd open':decimal(r.elapsed)+'s to whistle'}</small></div>
-     <div><b>{r.play}</b><small>{defending&&r.credit?'You · '+r.credit:r.interception?(defending?'Takeaway':'Possession lost'):signed(r.gain)+' yd'}</small></div>
-     <button className="basic" onClick={()=>start(r)}><RotateCcw size={13}/>Retry</button>
+     <div><b>{r.play}</b><small>{defending&&!r.td&&r.credit?'You · '+r.credit:r.interception?(defending?'Takeaway':'Possession lost'):signed(r.gain)+' yd'}</small></div>
+     <button className="basic" aria-description={[label(r),calls[r.concept].name,shells[shell(r)],r.play].join(', ')} onClick={()=>start(r)}><RotateCcw size={13}/>Retry</button>
     </div>)}
     {count<shown.length&&<button className="link" onClick={()=>more(count+12)}>Show earlier snaps</button>}
    </section>
