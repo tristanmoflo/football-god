@@ -481,7 +481,7 @@ function Playbook({s,ready,load}){
      {['All','Pass','Run'].map(v=><button key={v} disabled={!ready} aria-pressed={v===group} onClick={()=>show(v)}>{v}</button>)}
    </div>
    <div className="callCue"><strong>{call.set||'Doubles'} · {call.name}</strong><p>{call.note}</p></div>
-   <div className="playCalls">{[0,1,2,3,4,5,6,10,7,8,9].map(i=>{const c=calls[i];return accepts(c)&&<button key={i} disabled={!ready} aria-label={c.name} aria-description={(c.set||'Doubles')+' · '+c.note} aria-pressed={i===s.concept} onClick={()=>load({...s,concept:i,adjustment:null})}>
+   <div className="playCalls">{[0,1,2,3,4,5,6,10,7,8,9,11,12].map(i=>{const c=calls[i];return accepts(c)&&<button key={i} disabled={!ready} aria-label={c.name} aria-description={(c.set||'Doubles')+' · '+c.note} aria-pressed={i===s.concept} onClick={()=>load({...s,concept:i,adjustment:null})}>
      <Diagram index={i}/><b>{c.name}</b><small>{c.set||'Doubles'} · {c.run?'Run':c.fake?'Fake':'Pass'}</small></button>})}</div>
  </div>
 }

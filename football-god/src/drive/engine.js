@@ -29,6 +29,11 @@ export function makeSnap({spot=25,down=1,distance=10,concept=0,seed=1,defend=fal
     // and stagger the point of the bunch to avoid stacking players.
     for(let i=1;i<=4;i++)defense[i+3][1]=offense[i][1]*.94
     if(call.set==='Bunch')defense[7][0]=6.4
+    if(call.under){
+      defense[5]=[3.5,5.75]
+      // Show outside leverage toward the TE before either play is selected.
+      if(shell==='Two deep'||shell==='Man free')defense[6]=[1.65,-7.2]
+    }
   }
   if(shell==='Man free'){defense[4][0]=1.7;defense[7][0]=1.9;defense[9]=[deep,0];defense[10]=[5,-3]}
   if(shell==='Slot pressure'){
@@ -215,6 +220,15 @@ function cover(s,p,dt){
   const call=calls[s.concept],rushing=call.run
   const zero=s.shell==='Zero blitz'
   const blitz=(s.shell==='Slot pressure'&&i===16)||(zero&&(i===16||i===19))
+  // A defender already outside the wing can carry the flat through the
+  // mesh. He keys the release and turns upfield if the receiver goes deep.
+  if(call.under&&i===17&&p.homeZ<-6&&!call.run&&s.phase!=='carry'&&
+    (s.phase!=='flight'||s.time-s.throw.t<=.16)){
+    const tight=all[3]
+    const press=tight.z<p.homeZ+2
+    const width=press?tight.z+Math.min(-.4,tight.vz*.2):p.homeZ
+    return move(p,tight.x+(press?.68:1.55),width,dt,p.top*1.04,18,Math.PI)
+  }
   if(call.fake&&s.time<.88&&i>=16&&i<=19&&i!==18&&!blitz){
     const bite=(s.seed+i)%4===0?.12:1
     return move(p,p.homeX-1.6*bite,p.homeZ+(2.2-p.homeZ)*.28*bite,dt,4,12,Math.PI)
@@ -339,6 +353,9 @@ function offense(s,p,dt,control){
   if(p.i===0){
     const x=control.x||0,z=control.z||0
     if(s.phase==='carry'||s.phase==='flight')return move(p,p.x,p.z,dt,0,25,0)
+    // The under-center pair shares the snap, pivot and mesh. Continue
+    // left only after the back has cleared the quarterback's hands.
+    if(call.under&&(call.run||t<.67))return move(p,s.spot-3.52,-.04,dt,4.65,17,-1.34)
     if(call.lane===1)return move(p,s.spot-4.24,-.04,dt,3,12,.92)
     if(call.lane===-1||call.fake&&t<.67)return move(p,s.spot-4.45,.14,dt,3,12,-.56)
     if(call.run)return move(p,s.spot-4.52,.04,dt,3,12,-.92)
@@ -347,6 +364,7 @@ function offense(s,p,dt,control){
     return move(p,Math.min(s.spot-6.65,p.x),p.z,dt,3.1,13,0)
   }
   if(p.i===5&&s.phase!=='carry'){
+    if(call.under&&(t<.67||call.run))return move(p,s.spot-3.71,.85,dt,7.15,21,0)
     if(call.fake&&t<.67||call.lane===-1)return move(p,s.spot-4.68,.78,dt,6.65,21,0)
     if(call.lane===1)return move(p,s.spot-5.13,-.14,dt,5,20,0)
   }
@@ -404,11 +422,11 @@ export function tick(s,control={}){
   }
   const qb=s.players[0],ball=s.ball
   if(s.phase==='snap'){
-    const u=Math.min(1,s.time/.28)
+    const u=Math.min(1,s.time/(calls[s.concept].under?.14:.28))
     ball.x=s.spot+(qb.x-s.spot+.28)*u;ball.z=qb.z*u;ball.y=.2+u*1.14
     if(u>=1)s.phase=calls[s.concept].run?'exchange':calls[s.concept].fake?'fake':'read'
   }
-  if(s.phase==='exchange'&&s.time>=(calls[s.concept].lane===-1?.63:.55)){
+  if(s.phase==='exchange'&&s.time>=(calls[s.concept].under||calls[s.concept].lane===-1?.63:.55)){
     s.phase='carry';s.active=s.carrier=5;s.catchTime=s.time
   }
   if(s.phase==='read'&&qb.x>=s.spot){
@@ -427,7 +445,7 @@ export function tick(s,control={}){
     ball.x=runner.x+.32;ball.z=runner.z+(carry?.24:.12)
     ball.y=carry?1.26:1.42+.5*(1-reaching)
     if(s.phase==='exchange'||s.phase==='fake'){
-      const handoff=calls[s.concept].lane===-1||s.phase==='fake'?.63:.55
+      const handoff=calls[s.concept].under||calls[s.concept].lane===-1||s.phase==='fake'?.63:.55
       const u=clamp(1-Math.abs(s.time-handoff)/.19,0,1)
       const reach=s.phase==='fake'?.46*u:u
       ball.x+=reach*(s.players[5].x+.32-ball.x)

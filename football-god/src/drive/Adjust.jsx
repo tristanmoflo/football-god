@@ -22,7 +22,7 @@ function SymbolRoute({code,left}){
  </svg>
 }
 function FrontRead({s,box}){
- const formation=calls[s.concept].set==='Pistol'?'Pistol':'Shotgun'
+ const formation=calls[s.concept].under?'Under center':calls[s.concept].set==='Pistol'?'Pistol':'Shotgun'
  const band=distanceBand(Math.ceil(s.distance-1e-6))
  const tagged=demo?[]:fronts().filter(v=>v.unit==='SF'&&+v.r.down===s.down&&v.formation===formation&&v.band===band)
  const same=splitBox(tagged.filter(v=>v.count===box))

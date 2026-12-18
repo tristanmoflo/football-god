@@ -37,7 +37,7 @@ Practice either side in [Drive Lab](https://football-god.vercel.app/#drive) or t
 | P / C / M | Pause or resume / change camera / toggle the field map |
 | Stadium sound | Enable optional crowd and play sounds. Sound starts off and pauses during replay. |
 
-Eleven plays use Doubles, Trips, Bunch and Pistol alignments. The pre-snap count shows defenders in the box and at least ten yards deep. Those positions can suggest pressure or coverage but cannot establish a call. Orange lines mark your route changes. A new play call replaces those changes. The reset arrow restores the original huddle call. Practice retries keep the routes you ran.
+Thirteen plays use Doubles, Trips, Bunch, Pistol and Wing alignments. Wing puts the quarterback under center. Lead right and Fake flat start from the same look, so you can switch at the line. The pre-snap count shows defenders in the box and at least ten yards deep. Those positions can suggest pressure or coverage but cannot establish a call. Orange lines mark your route changes. A new play call replaces those changes. The reset arrow restores the original huddle call. Practice retries keep the routes you ran.
 
 In Drive Lab, **Practice against** holds a defensive call fixed or rotates through six coverages. The practice report shows each call against its actual coverage. After a defensive snap, replay other coverages to see how the quarterback responds.
 
