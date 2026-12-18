@@ -44,7 +44,12 @@ const presets=[
  ['Seattle · 4th & 2','2025-REG-01-103','2025-REG-01-121'],
  ['Seattle · TD passes','2025-REG-01-023','2025-REG-01-152'],
  ['Pearsall downfield','2025-REG-01-013','2025-REG-01-145'],
- ['Seattle opening drive','2025-REG-01-008','2025-REG-01-010']
+ ['Seattle opening drive','2025-REG-01-008','2025-REG-01-010'],
+ ['Evans · 2nd & 10','W01-040','W11-039'],
+ ['2nd & goal · run or pass','W01-036','W03-113'],
+ ['Corum · first-down lanes','W01-022','W01-045'],
+ ['Seattle · runs behind Ouzts','2025-REG-01-135','2025-REG-01-138'],
+ ['Tonges in the red zone','2025-REG-01-147','2025-REG-01-152']
 ].filter(([,a,b])=>[a,b].every(id=>enabled.has(id)))
 const info=r=>[r.event,club(r.t)+' · '+result(r),r.y!=null?gain(r)+' yd':null].filter(Boolean).join('    ')
 const pointName=(r,[team,n])=>r.observations?.find(a=>a[0]===team&&a[1]===n)?.[2]||team

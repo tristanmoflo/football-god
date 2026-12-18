@@ -52,39 +52,45 @@ export const dimensions={
  motion:{name:'Motion',labels:['In motion','No motion','Missing'],group:x=>x.motion==null?2:x.motion?0:1}
 }
 const usable=x=>x.rush>0&&x.yards!=null&&x.passer!=='Unknown'&&x.zone!=='unknown'
-const matchKey=x=>[x.r.season,x.r.t,x.passer,x.r.down,x.band,x.zone].join('|')
+const matchKey=(x,exact)=>[x.r.season,x.r.t,x.passer,x.r.down,exact?+x.r.dist:x.band,x.zone].join('|')
 
 // Standardize the four-man comparison to the mix of situations faced with
 // five or more. An eligible play only gets peers that share all six inputs.
-export function matchRush(rows){
+export function matchRush(rows,exact=false){
  const groups=new Map()
  for(const x of rows){
   if(!usable(x)||x.rush<4)continue
-  const k=matchKey(x)
+  const k=matchKey(x,exact)
   if(!groups.has(k))groups.set(k,{four:[],extra:[]})
   groups.get(k)[x.rush===4?'four':'extra'].push(x)
  }
  let possible=0
- const pairs=[],controls=[]
+ const pairs=[],controls=[],references=new Map()
  for(const {four,extra} of groups.values()){
   possible+=extra.length
   if(four.length<2||!extra.length)continue
   controls.push(...four)
   const base=average(four,x=>x.yards)
-  for(const x of extra)pairs.push({x,four,base,delta:x.yards-base})
+  for(const x of extra){
+   const pair={x,four,base,delta:x.yards-base}
+   pairs.push(pair)
+   references.set(x,pair)
+  }
+  for(const x of four)references.set(x,{extra,base,weight:extra.length/four.length})
  }
- return {possible,pairs,controls,extra:average(pairs,p=>p.x.yards),baseline:average(pairs,p=>p.base),
+ for(const x of controls)references.get(x).weight/=pairs.length
+ return {possible,pairs,controls,references,extra:average(pairs,p=>p.x.yards),baseline:average(pairs,p=>p.base),
   diff:average(pairs,p=>p.delta),games:new Set(pairs.map(p=>p.x.r.game_id)).size}
 }
 
 // Rebuild the eligible strata after dropping each game. These are sensitivity
 // bounds, not a confidence interval. A small subset can lose all matches.
-export function gameSensitivity(rows){
+export function gameSensitivity(rows,exact=false){
  const ids=new Set(rows.filter(usable).map(x=>x.r.game_id))
  if(ids.size<4)return null
  const estimates=[]
  for(const id of ids){
-  const reduced=matchRush(rows.filter(x=>x.r.game_id!==id))
+  const reduced=matchRush(rows.filter(x=>x.r.game_id!==id),exact)
   if(reduced.diff==null)return null
   estimates.push(reduced.diff)
  }
