@@ -1,0 +1,57 @@
+import assert from 'node:assert/strict'
+import {Box3} from 'three'
+import {makeSnap,snap,tick,throwTo,EDGE,calls} from './src/drive/engine.js'
+import {createAthlete} from './src/athlete.js'
+
+function run(config,at=1,target=3,steer={}){
+  const s=makeSnap(config)
+  assert.equal(s.players.length,22)
+  assert.equal(throwTo(s,target),false)
+  tick(s)
+  assert.equal(s.time,0)
+  assert(snap(s))
+  assert(!snap(s))
+  let released=false
+  while(!s.verdict&&s.time<18){
+    tick(s,steer)
+    if(s.time>=at&&!released)released=throwTo(s,target)
+    if(s.step%24===0){
+      assert(s.players.every(p=>Number.isFinite(p.x+p.z+p.stride+p.heading)&&Math.abs(p.z)<EDGE+.2))
+      assert(Number.isFinite(s.ball.x+s.ball.y+s.ball.z))
+    }
+    if(s.phase==='flight')assert(s.ball.y>=1.42)
+    if(released)assert(!throwTo(s,5))
+  }
+  assert(s.verdict)
+  assert(s.verdict.spot>=0&&s.verdict.spot<=100)
+  if(!s.verdict.over){
+    assert(s.verdict.down<=4&&s.verdict.distance>0)
+    if(s.verdict.first)assert.equal(s.verdict.down,1)
+  }
+  const done=JSON.stringify(s)
+  tick(s)
+  assert.equal(JSON.stringify(s),done)
+  return s
+}
+const samples=new Set()
+for(let seed=1;seed<=4;seed++)for(let concept=0;concept<calls.length;concept++)for(let target=1;target<=5;target++){
+  const cfg={seed,concept,down:seed,distance:seed+1,spot:seed===4?97:25}
+  const s=run(cfg,1.35,target)
+  samples.add(s.verdict.play)
+  assert.deepEqual(run(cfg,1.35,target).verdict,s.verdict)
+  if(calls[concept].run)assert(!s.throw)
+  if(s.releaseInfo)assert.equal(s.releaseInfo.windows.length,5)
+}
+assert(run({spot:2},99).verdict.safety)
+assert(run({down:4},99).verdict.downs)
+assert(run({spot:96,down:3,distance:4},1.2,2).distance===4)
+assert(run({},99,1,{x:1}).carrier===0)
+assert(samples.has('Complete')&&samples.has('Run')&&samples.has('Intercepted'))
+const model=createAthlete({number:84,pose:'live'})
+for(const pace of [0,3,6,9])for(let n=0;n<16;n++){
+  model.userData.move({t:n/10,stride:n*Math.PI/8,pace,receiving:0})
+  model.updateMatrixWorld()
+  const b=new Box3().setFromObject(model,true)
+  assert(b.min.y>-.025&&b.min.y<.22&&b.max.y>1.5&&b.max.y<2.35)
+}
+console.log('Drive checks passed',Array.from(samples))

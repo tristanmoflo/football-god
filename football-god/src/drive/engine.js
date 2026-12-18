@@ -1,0 +1,296 @@
+// An original, fictional scrimmage. Units are yards and seconds.
+// The only study inputs are the situation (spot, down and distance).
+const clamp = (x,a,b) => Math.max(a,Math.min(x,b))
+const dist = (a,b) => Math.hypot(a.x-b.x,a.z-b.z)
+const sign = v => v < 0 ? -1 : 1
+export const TICK=1/120
+export const EDGE=80/3
+export const names=['QB','X','Slot','TE','Z','Back']
+export const calls=[
+  {name:'Mesh',note:'Two underneath crossers. Look for an open runner past the opposite hash.',
+    routes:[[[7,-15],[15,-21],[34,-22]],[[4,-7],[6,14],[9,23]],[[3,4],[4,-16],[7,-22]],[[9,14],[12,18],[12,23]],[[-2,5],[1,11],[9,11]]]},
+  {name:'Flood',note:'Read the right sideline from deep to shallow. Take the flat against soft coverage.',
+    routes:[[[8,-15],[16,-6],[27,6]],[[6,-7],[8,-13],[9,-22]],[[8,5],[11,12],[12,23]],[[6,16],[32,19]],[[-1,8],[2,14],[3,23]]]},
+  {name:'Verticals',note:'Watch the safeties. Attack the seam or check down to the back.',
+    routes:[[[8,-17],[38,-17]],[[10,-7],[24,-5],[38,-4]],[[6,5],[36,8]],[[7,16],[38,16]],[[-2,7],[4,9],[5,4]]]},
+  {name:'Inside zone',note:'Follow the handoff. Cut through the crease with the arrow keys or steer by dragging.',
+    run:true,routes:[[[6,-16],[10,-12]],[[4,-8],[9,-5]],[[3,4],[7,4]],[[6,16],[10,12]],[[-5,.5],[-1,-1.3],[6,-2],[18,-3]]]}
+]
+const jersey=[12,81,17,89,16,28,72,61,55,66,74,93,91,97,90,29,24,52,21,54,30,31]
+const speed=[6.7,9.3,9,8.1,9.4,8.5,5,5,5,5,5,6.8,5.9,6.4,6.9,9,8.8,7.8,9.1,7.7,8.7,8.8]
+export function makeSnap({spot=25,down=1,distance=10,concept=0,seed=1}={}){
+  const call=calls[concept]
+  const shell=['Split zone','Man free','Two deep','Slot pressure'][seed%4]
+  const deep=Math.min(13,100-spot+3)
+  const offense=[[-5,0],[-.35,-16],[-1,-8],[-1,4],[-.35,16],[-5.5,2.4],[-.6,-2.8],[-.5,-1.4],[-.25,0],[-.5,1.4],[-.6,2.8]]
+  const defense=[[.7,-3.6],[.6,-1.6],[.6,1],[.7,3.55],[4,-15.6],[4,-7],[3,5],[5,16],[4,1.2],[deep,-8],[deep,8]]
+  if(shell==='Man free'){defense[4][0]=1.7;defense[7][0]=1.9;defense[9]=[deep,0];defense[10]=[5,-3]}
+  if(shell==='Slot pressure'){defense[5]=[1,-5];defense[9]=[6,-9];defense[10]=[deep,3]}
+  const players=[...offense,...defense].map(([d,z],i)=>{
+    const x=spot+(i<11?d:Math.min(d,107-spot))
+    return {i,x,z,homeX:x,homeZ:z,vx:0,vz:0,heading:i>=11?Math.PI:0,stride:i*.94,number:jersey[i],top:speed[i],routeIndex:0}
+  })
+  const paths=call.routes.map((route,i)=>{
+    const start=players[i+1]
+    let length=0
+    const points=[{x:start.x,z:start.z,s:0}]
+    for(const [d,z] of route){
+      const p={x:Math.min(107,spot+d),z}
+      const step=dist(p,points.at(-1))
+      if (step<.05)continue
+      length+=step
+      points.push({...p,s:length})
+    }
+    return points
+  })
+  return {spot,down,distance:Math.min(distance,100-spot),concept,seed,shell,players,paths,
+    time:0,phase:'ready',ball:{x:spot,y:.14,z:0},carrier:0,throw:null,target:0,verdict:null,
+    catchTime:null,drop:0,releaseInfo:null,active:0,step:0}
+}
+export function snap(s){
+  if(s.phase!=='ready')return false
+  s.phase='snap'
+  return true
+}
+export function throwTo(s,n){
+  if(s.phase!=='read'||!Number.isInteger(n)||n<1||n>5)return false
+  s.target=n
+  s.phase='windup'
+  s.throwAt=s.time+.18
+  return true
+}
+export function nearest(s,n){
+  const p=s.players[n]
+  let best=Infinity, marker=null
+  for(let i=11;i<22;i++){
+    const d=dist(s.players[i],p)
+    if(d<best){best=d;marker=i}
+  }
+  return {distance:best,marker}
+}
+function end(s,label,x,turnover=false){
+  if(s.verdict)return
+  const touch=x>=100&&!turnover
+  const safety=x<=0&&!turnover
+  const to=clamp(x,0,100)
+  const gain=to-s.spot
+  const first=gain>=s.distance-1e-6&&!turnover&&!safety
+  const downs=s.down===4&&!first&&!turnover&&!safety&&!touch
+  const over=touch||turnover||downs||safety
+  s.verdict={title:touch?'Touchdown':safety?'Safety':downs?'Turnover on downs':label,
+    play:label,turnover,touch,safety,downs,first,over,gain,spot:to,time:s.time,
+    down:first?1:s.down+1,distance:first?Math.min(10,100-to):s.distance-gain}
+  s.phase='dead'
+}
+function move(p,x,z,dt,pace=p.top,acceleration=15,face){
+  const dx=x-p.x,dz=z-p.z,len=Math.hypot(dx,dz)
+  const k=len>0?Math.min(pace/len,10):0
+  const ax=dx*k-p.vx,az=dz*k-p.vz
+  const mix=Math.min(1,acceleration*dt/(Math.hypot(ax,az)||1))
+  p.vx+=ax*mix;p.vz+=az*mix
+  const v=Math.hypot(p.vx,p.vz)
+  p.x+=dt*p.vx;p.z+=dt*p.vz
+  p.z=clamp(p.z,-EDGE-.05,EDGE+.05)
+  p.x=clamp(p.x,-9.6,109.6)
+  const wanted=face??(v>.58?Math.atan2(-p.vz,p.vx):p.heading)
+  const angle=wanted-p.heading
+  p.heading+=clamp(Math.atan2(Math.sin(angle),Math.cos(angle)),-dt*9,dt*9)
+  p.stride+=dt*v*2*Math.PI/(2.2+.22*v)
+}
+function route(s,p,dt){
+  const path=s.paths[p.i-1]
+  const aim=path[Math.min(path.length-1,p.routeIndex+1)]
+  if(dist(aim,p)<1.1&&p.routeIndex<path.length-2)p.routeIndex++
+  const target=path[p.routeIndex+1]
+  move(p,target.x,target.z,dt,p.top,p.i===5?17:19)
+}
+function predict(s,p,flight){
+  const copy={...p}
+  const steps=Math.ceil(flight*60)
+  for(let i=0;i<steps;i++)route(s,copy,flight/steps)
+  return copy
+}
+function release(s){
+  const qb=s.players[0],receiver=s.players[s.target]
+  const a={x:qb.x+.54,z:qb.z+.28,y:1.9}
+  const velocity=25.8
+  let flight=dist(a,receiver)/velocity,aim
+  for(let i=0;i<5;i++){
+    aim=predict(s,receiver,flight)
+    flight=clamp(dist(a,aim)/velocity,.22,2.15)
+  }
+  const b={x:aim.x,y:1.43,z:aim.z}
+  const pressure=nearest(s,0).distance
+  const error=Math.max(0,2.5-pressure)*.95+Math.hypot(qb.vx,qb.vz)*.072
+  const side=Math.sin(s.seed*16.36+s.target*2.7+s.time*3)
+  b.z+=side*error
+  b.x-=Math.abs(side)*error*.44
+  s.throw={a,b,t:s.time,duration:flight}
+  s.releaseInfo={time:s.time,pressure,space:nearest(s,s.target).distance,
+    target:s.target,windows:[1,2,3,4,5].map(i=>({i,space:nearest(s,i).distance,depth:s.players[i].x-s.spot}))}
+  s.phase='flight';s.carrier=-1
+}
+function pass(s){
+  const {a,b,t,duration}=s.throw
+  const u=Math.min(1,(s.time-t)/duration)
+  const ball=s.ball
+  ball.x=a.x+(b.x-a.x)*u
+  ball.z=a.z+(b.z-a.z)*u
+  ball.y=a.y+(b.y-a.y)*u+5.364*duration*duration*u*(1-u)
+  const p=s.players[s.target]
+  if(Math.abs(ball.z)>EDGE||ball.x>110)return end(s,'Incomplete',s.spot)
+  const gap=dist(p,ball)
+  if(u>.22&&ball.y<2.2){
+    for(let i=11;i<22;i++){
+      const d=dist(s.players[i],ball)
+      if(d<.58&&d+.1<gap){
+        s.carrier=i
+        return end(s,'Intercepted',ball.x,true)
+      }
+    }
+  }
+  if(u<1)return
+  const space=nearest(s,s.target).distance
+  s.releaseInfo.atCatch=space
+  if(gap>1.12||Math.abs(p.z)>=EDGE)return end(s,'Incomplete',s.spot)
+  if(space<.72)return end(s,'Broken up',s.spot)
+  s.carrier=s.target;s.active=s.target;s.phase='carry';s.catchTime=s.time
+  if(p.x>=100)end(s,'Complete',100)
+}
+function cover(s,p,dt){
+  const i=p.i,all=s.players,carrier=all[s.carrier]||all[0]
+  const rushing=calls[s.concept].run
+  const releaseBlock=1.28+((s.seed*19+i*11)%10)*.087
+  if(rushing&&(i===16||i===17)&&!(i===16&&s.shell==='Slot pressure')&&s.time<1.32+(s.seed%5)*.11){
+    const block=all[i===16?2:3]
+    return move(p,block.x+.86,block.z,dt,p.top,14,Math.PI)
+  }
+  const engaged=rushing&&s.time<releaseBlock&&(i<=14||i===19)
+  if(engaged){
+    const blocker=all[i===19?8:[6,7,9,10][i-11]]
+    return move(p,blocker.x+.89,blocker.z+(i===19?.5:sign(blocker.z)*.18),dt,5,14,Math.PI)
+  }
+  const run=s.phase==='carry'
+  const airborne=s.phase==='flight'
+  const afterThrow=airborne&&s.time-s.throw.t>.16
+  const blitz=s.shell==='Slot pressure'&&i===16
+  if(run){
+    const lead=Math.min(1.48,dist(p,carrier)/(p.top+1.6))
+    return move(p,carrier.x+carrier.vx*lead,carrier.z+carrier.vz*lead,dt,p.top*(i>=15?1.046:1),17)
+  }
+  if(i<15||blitz){
+    const rusher=blitz?0:i-11
+    const win=blitz?1.18:1.8+((s.seed*23+rusher*17)%9)*.145
+    const blocker=all[[6,7,9,10][rusher]]
+    if(s.time<win&&!blitz){
+      const wide=(rusher===0||rusher===3)
+      return move(p,blocker.x+.68,blocker.z+(wide?sign(p.z)*.62:.1),dt,5.4,11,Math.PI)
+    }
+    return move(p,carrier.x,carrier.z,dt,p.top,17)
+  }
+  const safety=i>19
+  const zone=s.shell==='Split zone'||s.shell==='Two deep'
+  if(afterThrow&&(safety||i-14===s.target||dist(p,s.throw.b)<11)){
+    const aim=s.throw.b
+    return move(p,aim.x,aim.z,dt,p.top,12)
+  }
+  if(safety){
+    if(s.shell==='Slot pressure'&&i===20){
+      const target=all[2]
+      return move(p,target.x+1.5,target.z-.7,dt,8.5,12)
+    }
+    let deep=all[1],best=-Infinity
+    for(const v of all.slice(1,6)){
+      const rank=v.x-Math.abs(p.homeZ-v.z)*.66
+      if(rank>best){best=rank;deep=v}
+    }
+    const depth=s.shell==='Man free'&&i===21?5:12
+    return move(p,Math.min(108,Math.max(s.spot+depth,deep.x+3)),p.homeZ*.55+deep.z*.45,dt,6.8,11,Math.PI)
+  }
+  const target=all[i-14]
+  if(zone){
+    const depth=i===15||i===18?(s.shell==='Two deep'?6:11):5
+    const x=Math.min(105,s.spot+depth)
+    const close=Math.abs(target.z-p.homeZ)<5&&Math.abs(target.x-x)<4
+    return move(p,close?target.x+1:x,close?target.z:p.homeZ,dt,p.top*.87,12,Math.PI)
+  }
+  const cushion=target.x<s.spot+4?1.6:.6
+  return move(p,target.x+cushion,target.z+Math.sin(i)*.6,dt,p.top*.96,12,target.x<p.x-1.6?Math.PI:undefined)
+}
+function offense(s,p,dt,control){
+  if(p.i>=6){
+    const local=p.i-8, block=calls[s.concept].run
+    const depth=block?Math.min(4.5,s.time*1.95)+(local===0?1:0):-Math.min(2.4,.45+s.time*.9)
+    return move(p,s.spot+depth,local*(block?1.55:1.76)+(block?(local<0?-.75:1.36):0),dt,4,12,0)
+  }
+  if(s.phase==='carry'&&s.carrier===p.i){
+    const dz=clamp(control.z||(p.i===5&&s.time<1.04&&calls[s.concept].run?-.3:0),-1,1)
+    const dx=clamp(control.x??(s.time-s.catchTime<.45?.7:1),-.7,1)
+    const catching=s.throw&&s.time-s.catchTime<.28
+    return move(p,p.x+dx*8,p.z+dz*8,dt,catching?4.7:p.top*.935,17)
+  }
+  if(p.i===0){
+    const x=control.x||0,z=control.z||0
+    if(s.phase==='carry'||s.phase==='flight')return move(p,p.x,p.z,dt,0,25,0)
+    if(calls[s.concept].run)return move(p,s.spot-5,.38,dt,3,12,0)
+    if(x||z)return move(p,p.x+x*4,p.z+z*4,dt,5.9,15,0)
+    return move(p,Math.min(s.spot-6.65,p.x),p.z,dt,3.1,13,0)
+  }
+  if(calls[s.concept].run&&p.i===5&&s.phase!=='carry'){
+    return move(p,s.spot-5,.53,dt,5,20,0)
+  }
+  route(s,p,dt)
+}
+export function tick(s,control={}){
+  if(s.phase==='ready'||s.verdict)return
+  const dt=TICK
+  s.time=++s.step*dt
+  for(let i=0;i<11;i++)offense(s,s.players[i],dt,control)
+  for(let i=11;i<22;i++)cover(s,s.players[i],dt)
+  // Resolve overlapping blocks along the contact normal without moving the ball carrier.
+  for(let i=6;i<11;i++)for(let j=11;j<22;j++){
+    const a=s.players[i],b=s.players[j],d=dist(a,b)
+    if(d>=.87||d<1e-5)continue
+    const nx=(b.x-a.x)/d,nz=(b.z-a.z)/d
+    const weight=s.time<1.65?.73:.45
+    a.x-=nx*(.87-d)*(1-weight);a.z-=nz*(.87-d)*(1-weight)
+    b.x+=nx*(.87-d)*weight;b.z+=nz*(.87-d)*weight
+    const impulse=Math.min(0,(b.vx-a.vx)*nx+(b.vz-a.vz)*nz)
+    a.vx+=impulse*nx*(1-weight);a.vz+=impulse*nz*(1-weight)
+    b.vx-=impulse*nx*weight;b.vz-=impulse*nz*weight
+  }
+  const qb=s.players[0],ball=s.ball
+  if(s.phase==='snap'){
+    const u=Math.min(1,s.time/.28)
+    ball.x=s.spot+(qb.x-s.spot+.28)*u;ball.z=qb.z*u;ball.y=.2+u*1.14
+    if(u>=1)s.phase=calls[s.concept].run?'exchange':'read'
+  }
+  if(s.phase==='exchange'&&s.time>=.55){
+    s.phase='carry';s.active=s.carrier=5;s.catchTime=s.time
+  }
+  if(s.phase==='read'&&qb.x>=s.spot){
+    s.phase='carry';s.catchTime=s.time
+  }
+  if(s.phase==='windup'&&s.time>=s.throwAt){
+    if(qb.x>s.spot){s.phase='carry';s.target=0;s.catchTime=s.time}
+    else release(s)
+  }
+  if(s.phase==='flight')pass(s)
+  if(s.verdict)return
+  if(s.phase!=='flight'&&s.phase!=='snap'){
+    const runner=s.players[s.carrier]
+    const carry=s.phase==='carry'
+    const reaching=s.phase==='windup'?(s.throwAt-s.time)/.18:1
+    ball.x=runner.x+.32;ball.z=runner.z+(carry?.24:.12)
+    ball.y=carry?1.26:1.42+.5*(1-reaching)
+    if(runner.x>=100)return end(s,'Touchdown',100)
+    if(Math.abs(runner.z)>=EDGE)return end(s,'Out of bounds',runner.x)
+    const near=nearest(s,runner.i)
+    if(near.distance<(carry?1.08:.89)&&s.time>.48){
+      s.tackler=near.marker
+      return end(s,carry?s.throw?'Complete':s.carrier?'Run':'Scramble':'Sack',runner.x)
+    }
+    if(!carry&&s.time>5.5)return end(s,'Throw clock expired',runner.x)
+    if(carry&&s.time>17)return end(s,'Whistle',runner.x)
+  }
+}

@@ -1,0 +1,78 @@
+import * as T from 'three'
+const {sin,cos,PI,atan2,acos,hypot}=Math
+const mix=T.MathUtils.lerp
+const clamp=T.MathUtils.clamp
+
+// The mesh sections are built once. Solve each planted foot from the hip
+// using the actual segment lengths, then blend arm swing into the action.
+export function makeRig(group,pivot,root,torso,helmet,legs,arms,hip,section,cloth,enamel){
+  const pelvis = new T.Group()
+  pelvis.position.copy(hip)
+  group.add(pelvis)
+  section(root,pelvis,hip,cloth,'Waist')
+  section(torso,pivot,hip,cloth,'Pads')
+  section(helmet,pivot,hip,enamel,'Helmet')
+  function joint(mesh,parent,center,base,name){
+    const obj=section(mesh,parent,center,cloth,name)
+    obj.position.copy(center).sub(base)
+    return obj
+  }
+  const bones=legs.map((l,i)=>{
+    const a=arms[i]
+    const upper=joint(l.thigh,pelvis,l.hip,hip,'Upper leg')
+    const shin=joint(l.shin,upper,l.knee,l.hip,'Lower leg')
+    const boot=joint(l.boot,shin,l.ankle,l.knee,'Cleat')
+    const shoulder=joint(a.upper,pivot,a.shoulder,hip,'Sleeve')
+    const forearm=joint(a.lower,shoulder,a.elbow,a.shoulder,'Glove')
+    const hipAngle=atan2(l.knee.x-l.hip.x,l.hip.y-l.knee.y)
+    const kneeAngle=atan2(l.ankle.x-l.knee.x,l.knee.y-l.ankle.y)-hipAngle
+    return {upper,shin,boot,shoulder,forearm,hipAngle,kneeAngle}
+  })
+  group.userData.move=(state)=>{
+    const {stride,pace,blocking,receiving,passing,carrying,throwing,ready,t}=state
+    const speed=clamp(pace/7.6,0,1)
+    const set=ready?1:1-clamp(pace/1.6,0,1)
+    const bob=Math.cos(2*stride)
+    const height=blocking?.77:.95-.053*set+(.035+.026*bob)*speed
+    pivot.position.y=pelvis.position.y=height
+    pivot.rotation.z=blocking?-.72:passing?-.07:ready?-.35:-.13-speed*.12+.013*sin(t*4)
+    pivot.rotation.y=throwing ? .65*Math.sin(throwing*2*PI) : -.15*speed*sin(stride)
+    const reach=receiving
+    bones.forEach(({upper,shin,boot,hipAngle,kneeAngle,shoulder,forearm},i)=>{
+      const side=i*2-1
+      const u=(stride/(2*PI)+.5*i)%1
+      const plant=.43-.16*speed
+      const flight=clamp((u-plant)/(1-plant),0,1)
+      const reachX=(.24+.32*speed)*Math.min(1,pace/1.25)
+      const x=u<plant ? reachX*(1-2*u/plant) : -reachX*cos(flight*PI)-.14*speed*sin(flight*2*PI)
+      const flex=Math.max(0,sin(flight*PI))
+      const pitch=-speed*flex*(1.15-.95*flight)
+      const dx=mix(x,.15*side,set)
+      const dz=(.025+.075*set+(blocking?.1:0))*side
+      const lift=flex*(.085+.43*speed)*(1.57-1.08*flight)*Math.min(1,pace/1.25)
+      const dy=height-.098-lift
+      const length=clamp(hypot(dx,dy,dz),.18,.98)
+      const angle=atan2(dx,dy)+acos(clamp((.502**2+length**2-.479**2)/(1.004*length),-1,1))
+      const knee=-acos(clamp((length**2-.502**2-.479**2)/(2*.502*.479),-1,1))
+      upper.rotation.set(-atan2(dz,dy),0,angle-hipAngle,'XYZ')
+      shin.rotation.z=knee-kneeAngle
+      boot.rotation.z=pitch-upper.rotation.z-shin.rotation.z
+      boot.rotation.x=-upper.rotation.x
+      let arm=-side*.86*sin(stride+.3)*speed+.12
+      let bend=.21+.38*speed
+      if(blocking){arm=1.5;bend=-.18}
+      if(ready){arm=.1;bend=-.36}
+      if(passing){arm=.49;bend=.7}
+      if(carrying&&i===1){arm=.05;bend=1.25}
+      if(throwing&&i===1){
+        arm=mix(-1.3,1.31,throwing)
+        bend=mix(2.35,-.67,throwing)
+      }
+      shoulder.rotation.z=mix(arm,1.39,reach)
+      shoulder.rotation.x=side*mix(-.12-.12*speed,.3,reach)
+      forearm.rotation.z=mix(bend,-.79,reach)
+      forearm.rotation.y=side*(passing?.7:carrying?.38:.12)
+    })
+  }
+  return group
+}

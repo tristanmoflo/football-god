@@ -1,6 +1,7 @@
 // Original equipment and anatomical silhouettes. All measurements are in yards.
 // Pose presets describe a rendering stance. They are not tracked player movement.
 import * as T from 'three';
+import {makeRig} from './drive/stride.js'
 
 const v = (x=0,y=0,z=0) => new T.Vector3(x,y,z);
 const X=v(1), Y=v(0,1), Z=v(0,0,1);
@@ -110,6 +111,7 @@ function marking(mesh,num,apply,w,h,foreground,border){
 }
 
 const poses={
+  live:[1.03,0,[[0,.118,0],[0,.118,0]],[[0,-.335,.33,.31,-.48,.29],[0,-.335,.33,.31,-.48,.29]]],
   // hip height, forward lean, ankles (x,width,lift), then elbows and
   // glove centers relative to each shoulder. First entry is the near arm at -Z.
   set:[.904,31,[[-.334,.21,0],[.14,.222,0]],[[-.04,-.317,.355,.246,-.418,.224],[-.161,-.282,.37,.068,-.516,.283]]],
@@ -178,7 +180,7 @@ function head(shell,soft,center,primary,helmet,accent,skin,yaw){
   }
 }
 
-function leg(mesh,center,foot,side,pants,primary,accent,bulk,seed,kneeling){
+function leg(mesh,center,foot,side,pants,primary,accent,bulk,seed,kneeling,parts){
   const hip=at(center,Z,.118*side), [x,z,lift,pitch=lift ? .79 : 0,groundedKnee]=foot;
   const ankle=v(x,.098+lift,z*side);
   const straight=hip.clone().sub(ankle);
@@ -187,6 +189,10 @@ function leg(mesh,center,foot,side,pants,primary,accent,bulk,seed,kneeling){
   const out=v(1,0,side*(kneeling ? .8 : .23)).projectOnPlane(straight).normalize();
   const along=(.502**2-.479**2+span**2)/(2*span);
   const knee=groundedKnee?v(-.15,.10,.155*side):at(hip,straight,-along,out,sqrt(Math.max(.003,.502**2-along**2)));
+  if(parts){
+    parts.push({hip,knee,ankle,shin:new Surface(),boot:new Surface(),thigh:new Surface()})
+    mesh=parts.at(-1).shin
+  }
   const u=knee.clone().sub(ankle).normalize(),front=X.clone().projectOnPlane(u).normalize();
   const tape=seed%3===0?primary:pearl;
   mesh.bone(ankle,knee,[[-.06,.049],[.08,.054],[.26,.056],[.47,.077],[.65,.082],[.76,.076],[.94,.071],[1,.059]],pearl);
@@ -194,24 +200,26 @@ function leg(mesh,center,foot,side,pants,primary,accent,bulk,seed,kneeling){
   mesh.bone(ankle,knee,[[.68,.085],[.72,.081]],accent);
   mesh.bone(ankle,knee,[[.72,.082],[.84,.079],[.96,.075]],primary);
   mesh.ell(knee,.097,.112,.091,pants,u,front);
+  if(parts)mesh=parts.at(-1).thigh
   const thigh=hip.clone().sub(knee).normalize();
   const fore=X.clone().projectOnPlane(thigh).normalize(),wide=fore.clone().cross(thigh);
   const sections=[[0,.092,.087],[.18,.101,.092],[.36,.12,.112],[.54,.136,.121],[.74,.143,.127],[.88,.149,.125],[1,.124,.109],[1.1,.075,.071]];
-  const parts=sections.map(([t,w,d])=>[knee.clone().lerp(hip,t),bulk*w,bulk*d]);
-  mesh.loft(parts,fore,wide,pants,16);
+  const panels=sections.map(([t,w,d])=>[knee.clone().lerp(hip,t),bulk*w,bulk*d]);
+  mesh.loft(panels,fore,wide,pants,16);
   // Quilted reinforcement across the thigh and the seam above the knee pad.
   for (const [k,j] of [[1,2],[3,4]]) {
     mesh.grid(1,6,false,(ii,jj)=>{
-      const [pos,w,d]=parts[ii?k:j],a=(jj-3)*.245;
+      const [pos,w,d]=panels[ii?k:j],a=(jj-3)*.245;
       return [at(pos,fore,(w+.004)*cos(a),wide,(d+.002)*sin(a)),shade(pants,ii?.9:1.025)];
     },true);
   }
   for(let [a,b,c] of [[-.039,-.023,primary],[-.023,.023,accent],[.023,.039,primary]]){
-    mesh.grid(parts.length-1,1,false,(i,j)=>{
-      let [center,w,d]=parts[i],off=j?b:a;
+    mesh.grid(panels.length-1,1,false,(i,j)=>{
+      let [center,w,d]=panels[i],off=j?b:a;
       return [at(center,fore,off,wide,side*(.004+d*sqrt(1-(off/w)**2))),c];
     },side===1);
   }
+  if(parts)mesh=parts.at(-1).boot
   // A lifted rear foot points down. The grounded foot stays flat to the turf.
   const yaw=side*.13;
   const forward=v(cos(pitch)*cos(yaw),-sin(pitch),cos(pitch)*sin(yaw));
@@ -226,13 +234,19 @@ function leg(mesh,center,foot,side,pants,primary,accent,bulk,seed,kneeling){
   for(let j of [-1,1])mesh.cord([shoe(-.05,-.04,.06*j),shoe(.055,-.057,.067*j),shoe(.166,-.05,.061*j)],.009,primary);
 }
 
-function arm(mesh,shoulder,elbow,hand,side,primary,secondary,skin,bulk,seed,pose){
+function arm(mesh,shoulder,elbow,hand,side,primary,secondary,skin,bulk,seed,pose,parts){
+  if(parts){
+    parts.push({shoulder,elbow,upper:new Surface(),lower:new Surface()})
+    mesh=parts.at(-1).upper
+  }
   const axis=elbow.clone().sub(hand).normalize();
   const shirt=seed%4===2?pearl:skin;
   mesh.bone(elbow,shoulder,[[-.085,.052],[0,.075],[.33,.087*bulk],[.6,.094*bulk],[.84,.098*bulk],[1,.08]],shirt);
+  if(parts)mesh=parts.at(-1).lower
   mesh.bone(hand,elbow,[[.1,.044],[.29,.049],[.48,.061],[.66,.076],[.75,.079],[.95,.07],[1.07,.057],[1.14,.031],[1.15,0]],shirt);
   mesh.bone(hand,elbow,[[.2,.053],[.34,.058]],seed%2?pearl:primary);
   mesh.bone(hand,elbow,[[.216,.054],[.25,.056]],secondary);
+  if(parts)mesh=parts.at(-1).upper
   const span=elbow.distanceTo(shoulder);
   const d=(x)=>1-x/span;
   const rib=shade(primary,.8);
@@ -242,6 +256,7 @@ function arm(mesh,shoulder,elbow,hand,side,primary,secondary,skin,bulk,seed,pose
   for(let [start,end,r1,r2,col] of [[.182,.171,.094,.106,rib],[.152,.134,.118,.126,trim],[.124,.107,.129,.133,trim]]){
     mesh.bone(elbow,shoulder,[[d(start),r1*bulk],[d(end),r2*bulk]],col,16);
   }
+  if(parts)mesh=parts.at(-1).lower
   const handOut=Z.clone().projectOnPlane(axis).normalize(),flat=axis.clone().cross(handOut);
   const place=(a,b,c)=>at(hand,axis,a,flat,b,handOut,side*c);
   const glove=pose==='qb'?skin:(seed%2?secondary:pearl);
@@ -304,8 +319,9 @@ export function createAthlete({primary=0xa51932,secondary=0xffffff,helmet=0xcab1
   const lean=degrees*Math.PI/180,up=v(sin(lean),cos(lean)),forward=v(cos(lean),-sin(lean));
   const point=(x,y,z=0)=>at(hip,forward,x,up,y,Z,z);
   const bulk=pose==='line'?1.16:.974+.012*(seed%5);
+  const legs=pose==='live'?[]:null,limbs=legs?[]:null;
   const kneeling=pose==='kneel'||pose==='hold';
-  for(let i=0;i<2;i++)leg(lower,hip,feet[i],2*i-1,trouser,c,a,bulk,seed,kneeling);
+  for(let i=0;i<2;i++)leg(lower,hip,feet[i],2*i-1,trouser,c,a,bulk,seed,kneeling,legs);
   lower.ell(at(hip,Y,.024),.164*bulk,.159,.214*bulk,trouser,Y,X,16,8);
   // Compression waist, belt, widening rib cage, chest pads, collar and neck.
   kit.loft([[-.129,.096,.154],[-.085,.154,.211],[-.043,.174,.229],[0,.177,.233],[.131,.149,.195],[.18,.153,.192]].map(([y,w,d])=>[point(0,y),w*bulk,d*bulk]),forward,Z,trouser,16,.78);
@@ -356,7 +372,7 @@ export function createAthlete({primary=0xa51932,secondary=0xffffff,helmet=0xcab1
     const shoulder=point(-.003,.593,.259*bulk*side);
     const [ex,ey,ez,hx,hy,hz]=arms[i];
     const elbow=at(shoulder,X,ex,Y,ey,Z,side*(ez-.259)*bulk),hand=at(shoulder,X,hx,Y,hy,Z,side*(hz-.259)*bulk);
-    arm(kit,shoulder,elbow,hand,side,c,a,complexion,bulk,seed,pose);
+    arm(kit,shoulder,elbow,hand,side,c,a,complexion,bulk,seed,pose,limbs);
   }
   head(shell,kit,at(neck,Y,.133,X,.049+.06*sin(lean)),c,hat,a,complexion,((seed%5)-2)*.034);
   const pivot=new T.Group();pivot.position.copy(hip);group.add(pivot);
@@ -365,6 +381,7 @@ export function createAthlete({primary=0xa51932,secondary=0xffffff,helmet=0xcab1
     mesh.castShadow=mesh.receiveShadow=true;mesh.name=name;parent.add(mesh);
     return mesh;
   }
+  if(legs)return makeRig(group,pivot,lower,kit,shell,legs,limbs,hip,section,cloth,enamel)
   section(lower,group,v(),cloth,'Pants and cleats');
   section(kit,pivot,hip,cloth,'Uniform and upper body');
   section(shell,pivot,hip,enamel,'Helmet and cage');

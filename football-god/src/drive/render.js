@@ -1,0 +1,203 @@
+import * as T from 'three'
+import {buildStadium} from '../stadium'
+import {lighting} from '../lighting'
+import {createAthlete} from '../athlete'
+import {calls} from './engine'
+const colors=[
+  {primary:'#c51a37',secondary:'#fff5da',helmet:'#bda064',pants:'#e5bf74'},
+  {primary:'#f7f8ff',secondary:'#102842',helmet:'#192b4b',pants:'#162d53'}
+]
+const {clamp}=T.MathUtils
+const up=new T.Vector3(0,1,0)
+const xAxis=new T.Vector3(1,0,0)
+const mat=(color,opacity=1)=>new T.MeshBasicMaterial({color,opacity,transparent:opacity<1,depthWrite:opacity===1})
+function plane(width,height,material,y){
+  const mesh=new T.Mesh(new T.PlaneGeometry(width,height),material)
+  mesh.rotation.x=-Math.PI*.5;mesh.position.y=y
+  return mesh
+}
+function football(){
+  const group=new T.Group()
+  const ball=new T.Mesh(new T.SphereGeometry(.102,24,16),new T.MeshStandardMaterial({color:'#843a1c',roughness:.5}))
+  ball.scale.x=1.69;ball.castShadow=true
+  group.add(ball)
+  const white=mat('#fff2d6')
+  for(let i=-3;i<=3;i++){
+    const lace=new T.Mesh(new T.BoxGeometry(.008,.009,.048),white)
+    lace.position.set(.017*i,.1-.00055*i*i,0);group.add(lace)
+  }
+  return group
+}
+function routeArt(s){
+  const group=new T.Group()
+  const routes=calls[s.concept].run?[s.paths[4]]:s.paths
+  for(const path of routes){
+    for(let i=1;i<path.length;i++){
+      const a=path[i-1],b=path[i]
+      const dx=b.x-a.x,dz=b.z-a.z
+      const length=Math.hypot(dx,dz)
+      const yaw=Math.atan2(-dz,dx)
+      const m=plane(length+.05,.125,mat('#e5ff83',.87),.049)
+      m.rotation.order='YXZ';m.rotation.y=yaw
+      m.position.x=(a.x+b.x)/2;m.position.z=(a.z+b.z)/2
+      group.add(m)
+      if(i===path.length-1){
+        const point=new T.Mesh(new T.ConeGeometry(.37,1.08,4),mat('#d1ff57'))
+        point.rotation.order='YXZ';point.rotation.z=-Math.PI/2;point.rotation.y=yaw
+        point.position.set(b.x,.055,b.z);point.scale.z=.12
+        group.add(point)
+      }
+    }
+  }
+  return group
+}
+function free(group,materials=true){
+  group.traverse(o=>{
+    o.geometry?.dispose()
+    if(materials){
+      o.material?.map?.dispose();o.material?.alphaMap?.dispose();o.material?.dispose()
+    }
+    if(o.isInstancedMesh)o.dispose()
+  })
+}
+export function gameView(el,initial){
+  const renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'})
+  const canvas=renderer.domElement
+  renderer.shadowMap.enabled=true
+  renderer.shadowMap.type=T.PCFShadowMap
+  const scene=new T.Scene()
+  scene.background=new T.Color(0xb6d7ef);scene.fog=new T.FogExp2(0xd3e2ee,.006)
+  const cam=new T.PerspectiveCamera(43,1,.12,380)
+  const field=buildStadium(scene),lights=lighting(scene,field)
+  lights.key.shadow.mapSize.set(1024,1024)
+  const actors=initial.players.map(p=>{
+    const actor=createAthlete({...colors[+(p.i>=11)],number:p.number,seed:7+p.i,pose:'live'})
+    if(p.i>=6&&p.i<15)actor.scale.set(1.13,1.025,1.13)
+    scene.add(actor)
+    return actor
+  })
+  const contact=document.createElement('canvas')
+  contact.width=contact.height=96
+  const pen=contact.getContext('2d')
+  const shade=pen.createRadialGradient(48,48,1,48,48,48)
+  shade.addColorStop(0,'rgba(2,7,10,.63)')
+  shade.addColorStop(.46,'rgba(4,9,10,.38)')
+  shade.addColorStop(1,'rgba(4,9,10,0)')
+  pen.fillStyle=shade;pen.fillRect(0,0,96,96)
+  const contactMap=new T.CanvasTexture(contact)
+  const contactMat=new T.MeshBasicMaterial({map:contactMap,transparent:true,depthWrite:false})
+  const layer=new T.Group()
+  const shadows=actors.map(()=>plane(1.64,1.34,contactMat,.015))
+  const highlight=new T.Mesh(new T.RingGeometry(.62,.705,48),mat('#c6ff4b'))
+  highlight.rotation.x=-Math.PI*.5
+  const los=plane(.105,53.33,mat('#4edbfb',.8),.025),gain=plane(.145,53.33,mat('#ffda3e',.96),.029)
+  const ball=football(),shadow=plane(.65,.47,contactMat,.022)
+  layer.add(los,gain,...shadows,highlight,ball,shadow)
+  scene.add(layer)
+  const aim=new T.Vector3(),eye=new T.Vector3(),temp=new T.Vector3(),target=new T.Vector3()
+  let w=1,h=1,lastNight,paths,showing,lastTime=0,lastView,lastState
+  const badges=[...el.querySelectorAll('[data-player]')]
+  function resize(){
+    w=el.clientWidth||1;h=el.clientHeight||1
+    renderer.setPixelRatio(Math.min(1.5,devicePixelRatio,Math.sqrt(2350000/(w*h))))
+    renderer.setSize(w,h,false);cam.aspect=w/h
+    cam.updateProjectionMatrix()
+    if(lastState)draw(...lastState,true)
+  }
+  function draw(s,view,night,reset=false){
+    lastState=[s,view,night]
+    const ready=s.phase==='ready'
+    if(lastNight!==night){lights.set(night);lastNight=night}
+    if(showing!==s.paths){
+      if(paths){scene.remove(paths);free(paths)}
+      paths=routeArt(s)
+      scene.add(paths);showing=s.paths
+      reset=true
+    }
+    paths.visible=ready
+    los.position.x=s.spot;gain.position.x=s.spot+s.distance
+    for(const p of s.players){
+      const actor=actors[p.i]
+      const speed=Math.hypot(p.vx,p.vz)
+      const catchDelta=s.throw?s.time-s.throw.t-s.throw.duration:-10
+      const reaching=p.i===s.target?clamp(1-Math.abs(catchDelta)/.29,0,1):0
+      const throwing=p.i===0&&s.throwAt?clamp((s.time-s.throwAt+.18)/.4,0,1):0
+      const block=p.i>=6&&p.i<15&&speed<4.2&&s.time<3.12
+      actor.position.set(p.x,0,p.z)
+      actor.rotation.y=p.heading
+      actor.userData.move({t:s.time,pace:speed,stride:p.stride,ready,blocking:block,
+        receiving:reaching,passing:p.i===0&&s.carrier===0&&s.phase!=='carry',
+        carrying:s.carrier===p.i&&s.phase==='carry',throwing:throwing===1?0:throwing})
+      shadows[p.i].position.set(p.x,.015,p.z)
+    }
+    const tracked=s.players[s.carrier>=0?s.carrier:s.target]
+    highlight.position.set(tracked.x,.046,tracked.z)
+    ball.position.set(s.ball.x,s.ball.y,s.ball.z)
+    shadow.position.set(s.ball.x,.022,s.ball.z)
+    if(s.throw){
+      const {a,b,t,duration}=s.throw
+      temp.set(b.x-a.x,b.y-a.y+5.364*duration*(duration-2*(s.time-t)),b.z-a.z).normalize()
+      ball.quaternion.setFromUnitVectors(xAxis,temp);ball.rotateX((s.time-t)*44)
+    }else ball.rotation.set(.1,.22,-.1)
+    const flight=s.phase==='flight'
+    const follow=(s.phase==='carry'||s.phase==='dead')&&s.carrier>=0
+    const qb=s.players[0]
+    const x=flight?s.ball.x:follow?tracked.x:qb.x+4
+    const z=flight?s.ball.z:follow?tracked.z:qb.z*.55
+    const inPlay=flight||follow
+    const offset=Math.min(1.8,Math.max(1,1.76/cam.aspect))
+    const close=view==='Pocket'
+    const distance=(inPlay?10:close?10.9:19.2)*offset
+    const look=follow?3.2:flight?2.2:3.85
+    target.set(x+look,inPlay&&flight?s.ball.y*.53:.58,z)
+    eye.set(x-distance,(inPlay?5.25:close?3.8:8.25)*offset,z)
+    if(view==='Wide'&&!inPlay){
+      // Keep both outside targets in frame. Near our goal or in portrait,
+      // gain distance vertically so the camera never crosses the back wall.
+      const need=Math.max(21,46/cam.aspect)
+      const behind=Math.min(need*.925,31,Math.max(7,x+8.7))
+      eye.set(x-behind,Math.sqrt(Math.max(8.5**2,need**2-behind**2))+1.35,z)
+    }
+    if(view==='Sky'){
+      target.set(x+4,0,z);eye.set(x+3.99,Math.max(40,52/cam.aspect),z)
+    }
+    if(view==='Sideline'){
+      target.set(x+3,1,z);eye.set(x-4,10,z+23*offset)
+    }
+    if(eye.x< -9.4){eye.y+=-9.4-eye.x;eye.x=-9.4}
+    const jump=reset||lastView!==view||ready||s.time<lastTime||Math.abs(lastTime-s.time)>.16
+    const alpha=jump?1:1-Math.exp(-9*Math.abs(lastTime-s.time))
+    cam.position.lerp(eye,alpha);aim.lerp(target,alpha)
+    cam.up.copy(up)
+    cam.lookAt(aim)
+    lights.key.target.position.set(x,0,z)
+    lights.key.position.set(x-21,35,z-16)
+    renderer.render(scene,cam)
+    lastView=view;lastTime=s.time
+    const marks=[]
+    for(const badge of badges){
+      const i=+badge.dataset.player,p=s.players[i]
+      const visible=!calls[s.concept].run&&['ready','snap','read'].includes(s.phase)
+      badge.hidden=!visible
+      if(!visible)continue
+      temp.set(p.x,2.38,p.z).project(cam)
+      const left=clamp(w*(temp.x+1)/2,23,w-23)
+      let top=clamp(h*(1-temp.y)/2,57,h-55)
+      for(let j=0;j<4&&marks.some(([x,y])=>Math.abs(x-left)<42&&Math.abs(y-top)<39);j++)top+=41
+      badge.style.left=left+'px';badge.style.top=top+'px'
+      marks.push([left,top])
+    }
+  }
+  el.prepend(canvas)
+  const observer=new ResizeObserver(resize);observer.observe(el)
+  resize()
+  return {draw,dispose(){
+    observer.disconnect()
+    if(paths)free(paths)
+    free(field);free(layer)
+    actors.forEach(a=>free(a,false))
+    lights.key.shadow.dispose()
+    renderer.dispose()
+    canvas.remove()
+  }}
+}

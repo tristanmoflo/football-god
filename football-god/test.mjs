@@ -93,3 +93,5 @@ if(existsSync(path)){
  console.log(all.length,'plays,',cards,'comparisons,',positions,'positions')
 }
 console.log('Public build and sample isolation passed')
+
+import './test-drive.mjs'

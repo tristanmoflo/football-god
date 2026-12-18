@@ -1,0 +1,247 @@
+import React,{useEffect,useRef,useState} from 'react'
+import {ArrowRight,ArrowUpRight,Camera,Moon,Pause,Play,RotateCcw,Sun,Timer} from 'lucide-react'
+import {makeSnap,snap,tick,TICK,throwTo,nearest,names,calls} from './engine'
+import {gameView} from './render'
+import {demo,startAt,rows,club,downText,result} from '../data'
+import {forecasts} from '../forecast'
+import './drive.css'
+
+const yardage=y=>(y>0?'+':'')+(Math.round(y*10)/10)+' yd'
+const field=x=>Math.abs(x-50)<.05?'Midfield':(x<50?'Own ':'Opp ')+Number(Math.min(x,100-x).toFixed(1))
+const line=s=>['','1st','2nd','3rd','4th'][s.down]+' & '+(s.spot+s.distance>=99.999?'goal':Math.max(1,Math.ceil(s.distance-1e-6)))
+const choices=[{name:'Own 25',spot:25,down:1,distance:10},{name:'Third & long',spot:42,down:3,distance:9},
+ {name:'Red zone',spot:84,down:1,distance:10},{name:'Goal line',spot:97,down:3,distance:3}]
+const views=['Wide','Pocket','Sky','Sideline']
+const capture=s=>({...s,players:s.players.map(p=>({...p})),ball:{...s.ball}})
+const heading={ready:'Pre-snap',snap:'Snap',read:'Find a target',windup:'Releasing',flight:'In flight',exchange:'Handoff',carry:'Run',dead:'Play over'}
+const valid=r=>!demo&&!r.exclude&&+r.down>0&&+r.down<=4&&+r.dist>0&&startAt(r)>0&&startAt(r)<100
+function Reference({row,go}){
+  if(!valid(row))return null
+  const side=row.t==='SF'?'SF':'OPP'
+  const test=forecasts(rows,row.season,side,'run').find(v=>v.r.event===row.event)
+  return <section className="driveRef">
+    <h3>Film reference</h3>
+    <button className="link" onClick={()=>go(row.event)}>{row.event} · {club(row.t)} at {row.spot} <ArrowUpRight size={13}/></button>
+    <p>{downText(row)} · {result(row)} {row.y!=null?yardage(row.y):''}</p>
+    {test&&<p>Pre-snap run estimate <strong>{Math.round(100*test.p)}%</strong> from {test.games} earlier games.</p>}
+    <small>Only the starting down, distance and spot carry over. All 22 athletes and their actions are fictional.</small>
+  </section>
+}
+
+export default function Drive({row,go,blocked}){
+  const starts=valid(row)?[{name:'From '+row.event,spot:startAt(row),down:+row.down,distance:+row.dist},...choices]:choices
+  const [start,choose]=useState(0),[night,lights]=useState(true),[view,setView]=useState('Wide')
+  const [speed,tempo]=useState(.75),[log,history]=useState([]),[fallback,flat]=useState(false)
+  const [,paint]=useState(0)
+  const game=useRef(null),mount=useRef(null),display=useRef(null),controls=useRef({}),keyboard=useRef(new Set())
+  const canvas=useRef(null)
+  const pref=useRef(null),lastKey=useRef(0)
+  if(!game.current)game.current={s:makeSnap({...starts[0],seed:2}),record:[],paused:false,replay:-1}
+  const g=game.current,s=g.s,review=g.replay>=0,shown=review?g.record[g.replay]:s
+  const ready=s.phase==='ready',dead=!!s.verdict,live=!dead&&!ready&&!review
+  const update=()=>paint(n=>n+1)
+  pref.current={view,night,speed,blocked}
+  function draw(){
+    const a=g.replay>=0?g.record[g.replay]:g.s
+    if(display.current)display.current.draw(a,pref.current.view,pref.current.night)
+    if(canvas.current)drawMap(canvas.current,a)
+  }
+  function load(config){
+    g.s=makeSnap(config);g.replay=-1;g.record=[];g.paused=false;g.remainder=0;g.queued=0
+    keyboard.current.clear();controls.current={};draw();update()
+  }
+  function reset(i=start){choose(i);history([]);load({...starts[i],seed:2,concept:s.concept})}
+  function advance(){
+    if(!s.verdict)return
+    if(s.verdict.over){reset();return}
+    const {down,distance,spot}=s.verdict
+    history(v=>v.concat([{...s.verdict,call:calls[s.concept].name,downAtSnap:line(s)}]))
+    load({down,distance,spot,seed:s.seed+1,concept:s.concept})
+  }
+  function hike(){
+    if(!snap(g.s))return
+    g.last=performance.now();g.remainder=0;g.record=[capture(g.s)];g.paused=false
+    update()
+  }
+  function target(i){
+    if(calls[g.s.concept].run||g.paused||g.replay>=0)return
+    if(g.s.phase==='snap')g.queued=i
+    else throwTo(g.s,i)
+    update()
+  }
+  function replayAt(i,paused=true){
+    g.replay=i;g.paused=paused;g.remainder=0;g.last=performance.now();draw();update()
+  }
+  function pause(){
+    if(g.s.phase==='ready'||(g.s.verdict&&g.replay<0))return
+    g.paused=!g.paused;g.last=performance.now();update()
+  }
+  useEffect(()=>{
+    try{display.current=gameView(mount.current,g.s)}
+    catch(e){console.warn('Switching to tactical map',e);flat(true)}
+    let raf=0,lastPaint=0
+    function step(t){
+      raf=requestAnimationFrame(step)
+      if(g.paused||pref.current.blocked||(g.replay<0&&(g.s.phase==='ready'||g.s.verdict)))return
+      const elapsed=Math.min(.09,Math.max(0,(t-g.last)/1000))
+      g.last=t
+      g.remainder+=elapsed*pref.current.speed
+      if(g.replay>=0){
+        const delta=Math.floor(g.remainder*30)
+        g.remainder-=delta/30
+        g.replay=Math.min(g.record.length-1,g.replay+delta)
+        if(g.replay===g.record.length-1)g.paused=true
+      }else{
+        const keys=keyboard.current
+        const has=(a,b)=>+(keys.has(a)||keys.has(b))
+        const x=has('w','arrowup')-has('s','arrowdown')
+        const z=has('d','arrowright')-has('a','arrowleft')
+        const stick=x||z?{x:x||(g.s.phase==='carry'?.75:0),z}:controls.current
+        while(g.remainder>=TICK&&!g.s.verdict){
+          if(g.queued&&throwTo(g.s,g.queued))g.queued=0
+          tick(g.s,stick);g.remainder-=TICK
+          if(g.s.step%4===0||g.s.verdict)g.record.push(capture(g.s))
+        }
+      }
+      draw()
+      if(t-lastPaint>55||g.s.verdict||g.paused){update();lastPaint=t}
+    }
+    function blur(){
+      keyboard.current.clear();controls.current={}
+      if((!g.s.verdict&&g.s.phase!=='ready')||g.replay>=0){g.paused=true;update()}
+    }
+    raf=requestAnimationFrame(step)
+    window.addEventListener('blur',blur)
+    return ()=>{cancelAnimationFrame(raf);window.removeEventListener('blur',blur);display.current?.dispose();display.current=null}
+  },[])
+  useEffect(()=>{draw()},[view,night,fallback])
+  useEffect(()=>{if(blocked&&live&&!g.paused)pause()},[blocked])
+  useEffect(()=>{
+    const down=e=>{
+      if(blocked||e.metaKey||e.ctrlKey||e.altKey||e.target.closest('input,select,dialog,textarea'))return
+      const k=e.key.toLowerCase()
+      if(['arrowup','arrowdown','arrowright','arrowleft','w','a','s','d'].includes(k)){
+        e.preventDefault();keyboard.current.add(k);return
+      }
+      if(e.repeat)return
+      if(k===' '){
+        if(e.target.closest('button')&&e.target.matches(':focus-visible'))return
+        e.preventDefault()
+        if(ready)hike();else if(dead&&!review)advance();else pause()
+      }
+      if(k==='p'||k==='escape')pause()
+      if(k==='c')setView(v=>views[(views.indexOf(v)+1)%views.length])
+      if(/^[1-5]$/.test(k))target(Number(k))
+    }
+    const up=e=>keyboard.current.delete(e.key.toLowerCase())
+    window.addEventListener('keydown',down);window.addEventListener('keyup',up)
+    return ()=>{window.removeEventListener('keydown',down);window.removeEventListener('keyup',up)}
+  })
+  function steer(e){
+    if(!e.currentTarget.hasPointerCapture(e.pointerId))return
+    const {x,y}=lastKey.current
+    const side=Math.max(-1,Math.min(1,(e.clientX-x)/60))
+    const depth=Math.max(-1,Math.min(1,(y-e.clientY)/60))
+    controls.current={x:g.s.phase==='carry'?Math.max(.35,depth):depth,z:side}
+  }
+  const action=calls[s.concept],finished=s.verdict
+  const pass=!action.run&&(s.phase==='read'||s.phase==='snap')
+  const now=review?'Replay':g.paused&&live?'Paused':heading[shown.phase]
+  const attempts=log.length+(dead?1:0)
+  const pressure=shown.phase==='read'?nearest(shown,0).distance:null
+  const fromFilm=start===0&&valid(row)
+  return <div className="drive">
+    <div className="driveHeader">
+      <h1>Drive lab</h1>
+      <select aria-label="Start situation" disabled={live} value={start} onChange={e=>reset(+e.target.value)}>
+        {starts.map((cfg,i)=><option key={i} value={i}>{cfg.name}</option>)}
+      </select>
+      <button className="basic" title="Reset drive" onClick={()=>reset()}><RotateCcw size={15}/></button>
+      <span className="driveMode">Simulation · 11 on 11</span>
+      <div className="driveOptions">
+        <Camera size={16}/>
+        <select aria-label="Game camera" value={view} onChange={e=>setView(e.target.value)}>{views.map(v=><option key={v}>{v}</option>)}</select>
+        <select aria-label="Simulation speed" value={speed} onChange={e=>tempo(+e.target.value)}>{[.35,.5,.75,1,1.25].map(v=><option value={v} key={v}>{v}×</option>)}</select>
+        <button className="basic" title="Change game lighting" onClick={()=>lights(!night)}>{night?<Moon size={16}/>:<Sun size={16}/>}</button>
+      </div>
+    </div>
+    <div className="driveBody">
+      <div className="driveMain">
+        <div ref={mount} className="driveField" onPointerDown={e=>{
+          if(e.target.closest('button')||!live)return
+          e.currentTarget.setPointerCapture(e.pointerId);lastKey.current={x:e.clientX,y:e.clientY}
+        }} onPointerMove={steer} onLostPointerCapture={()=>{controls.current={}}}>
+          {fallback&&<canvas width="1140" height="620" ref={canvas}/>}
+          <div className="driveHud"><span>{line(s)}</span><b>{field(s.spot)}</b><span>{action.name}</span>
+            <em><Timer size={14}/>{shown.time.toFixed(2)}s</em>
+          </div>
+          {[1,2,3,4,5].map(i=><button key={i} className="routePin" data-player={i} aria-label={'Throw to '+names[i]} hidden={fallback||action.run||(!ready&&!pass)} disabled={!pass||review||g.paused} onClick={()=>target(i)}>{i}</button>)}
+          <div className="driveStatus"><i/>{now}{pressure!=null&&pressure<3&&<b>Pressure</b>}</div>
+          {dead&&!review&&<div className="driveResult">
+            <small>{line(s)} · {s.shell}</small>
+            <h2>{finished.title}</h2><strong>{finished.turnover?'Possession lost':yardage(finished.gain)}{finished.first&&!finished.over?' · First down':''}</strong>
+            <button onClick={()=>replayAt(0,false)}><Play size={14} fill="currentColor"/>Replay</button>
+          </div>}
+          {live&&g.paused&&<button className="driveResume" onClick={pause}><Play size={18} fill="currentColor"/> Resume</button>}
+        </div>
+        <div className="driveControls">
+          {review?<><button aria-label="Play or pause replay" onClick={()=>g.replay===g.record.length-1?replayAt(0,false):pause()}>{g.paused?<Play size={18}/>:<Pause size={18}/>}</button>
+            <input aria-label="Replay time" type="range" min="0" max={g.record.length-1} value={g.replay} onChange={e=>replayAt(+e.target.value)}/>
+            <button className="basic" onClick={()=>replayAt(-1,false)}>End replay</button></>:<>
+            {ready?<button className="driveSnap" onClick={hike}><Play size={16} fill="currentColor"/>Snap ball <kbd>Space</kbd></button>
+              :dead?<button className="driveSnap" onClick={advance}>{finished.over?'New drive':'Next down'}<ArrowRight size={16}/></button>
+              :<button className="basic" title="Pause or resume play" onClick={pause}>{g.paused?<Play size={16}/>:<Pause size={16}/>}</button>}
+            {!action.run&&(pass||ready)?<div className="driveTargets">{names.slice(1).map((name,i)=>
+              <button key={name} disabled={!pass||g.paused} onClick={()=>target(i+1)}><b>{i+1}</b>{name}</button>)}</div>
+            :<span>{dead?(finished.over?'Drive complete':line(finished)+' · '+field(finished.spot)):ready?'Inside handoff · steer through the opening':heading[s.phase]}</span>}
+          </>}
+        </div>
+        <p className="driveHelp">Snap with Space. Pass with 1–5 or tap a target. Steer with WASD, arrows or a drag on the field. The runner advances automatically. Press P to pause.</p>
+      </div>
+      <aside className="driveSide">
+        <div className="driveHead"><h2>Play call</h2><span>Snap {log.length+1}</span></div>
+        <div className="playCalls">{calls.map((c,i)=><button key={i} disabled={!ready} aria-pressed={i===s.concept} onClick={()=>load({...s,concept:i})}>
+          <Diagram index={i}/><b>{c.name}</b></button>)}</div>
+        <p>{action.note}</p>
+        {finished&&<section className="driveDebrief">
+          <h3>Decision review</h3>
+          <div className="kv"><span>Defense</span><strong>{s.shell}</strong></div>
+          {s.releaseInfo?<><div className="kv"><span>Release</span><strong>{s.releaseInfo.time.toFixed(2)}s · {names[s.target]}</strong></div>
+            <div className="kv"><span>Nearest rusher</span><strong>{s.releaseInfo.pressure.toFixed(1)} yd</strong></div>
+            <p>Separation at release</p>
+            {s.releaseInfo.windows.map(w=><div key={w.i} className={'driveGap'+(s.target===w.i?' picked':'')}><span>{names[w.i]}</span><div><i style={{width:Math.min(100,w.space*10)+'%'}}/></div><b>{w.space.toFixed(1)} yd</b></div>)}
+            <small>Space to the nearest defender. A clear throwing lane also depends on depth and timing.</small></>:<p>{finished.play==='Sack'?'Pressure reached the pocket in '+finished.time.toFixed(2)+'s. Try a quicker release.':'Ball carried for '+yardage(finished.gain)+'.'}</p>}
+        </section>}
+        <section><div className="driveHead"><h3>Drive log</h3><span>{attempts} {attempts===1?'snap':'snaps'}</span></div>
+          {attempts===0?<small>Score before you turn the ball over or run out of downs.</small>:
+          [...log,...(dead?[{...finished,call:action.name,downAtSnap:line(s)}]:[])].map((p,i)=>
+           <div key={i} className="driveLog"><span>{p.downAtSnap}<small>{p.call}</small></span><b>{p.play}<small>{p.turnover?'Turnover':yardage(p.gain)}</small></b></div>)}
+        </section>
+        {fromFilm&&<Reference row={row} go={go}/>}
+      </aside>
+    </div>
+  </div>
+}
+
+function Diagram({index}){
+ const c=calls[index]
+ return <svg viewBox="-25 -17 50 24" aria-hidden="true">
+   <path d="M-25 0H25" stroke="#698a9a" strokeWidth=".29"/>
+   {[-3,-1.5,0,1.5,3].map(x=><circle key={x} cx={x} r=".55" fill="#e1edee"/>)}
+   {c.routes.map((path,i)=>{
+     const x=[-16,-8,4,16,2.4][i],y=i===4?5.5:1
+     return <g key={i}><circle cx={x} cy={y} r=".82" fill="currentColor"/>
+       <polyline points={[[x,y],...path.map(([d,z])=>[z,-Math.min(16,d)])].map(a=>a.join(',')).join(' ')} stroke="currentColor" fill="none" strokeWidth={c.run&&i===4?1.2:.49}/></g>
+   })}
+ </svg>
+}
+
+function drawMap(c,s){
+  const ctx=c.getContext('2d')
+  ctx.fillStyle='#153629';ctx.fillRect(0,0,c.width,c.height)
+  const x=v=>(v+10)*9.5,z=v=>310+v*10
+  for(let i=0;i<=100;i+=5){ctx.fillStyle='#708c7a';ctx.fillRect(x(i),43,1,534)}
+  for(const [d,color] of [[s.spot,'#63d5fc'],[s.spot+s.distance,'#ffd651']]){ctx.fillStyle=color;ctx.fillRect(x(d),43,3,534)}
+  for(const p of s.players){ctx.fillStyle=p.i<11?'#e93355':'white';ctx.beginPath();ctx.arc(x(p.x),z(p.z),6,0,6.29);ctx.fill()}
+  ctx.fillStyle='#fac669';ctx.beginPath();ctx.arc(x(s.ball.x),z(s.ball.z),5,0,6.29);ctx.fill()
+}
