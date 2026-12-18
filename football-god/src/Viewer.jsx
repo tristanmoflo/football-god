@@ -31,23 +31,31 @@ export function useLight(){
  const [night,change]=useState(defaultLight)
  return [night,()=>{try{localStorage.setItem('fg-light',night?'day':'night')}catch{}change(!night)}]
 }
-export default function Viewer({row:r,idx,setIdx,selected,setSelected}){
+export default function Viewer({row:r,idx,setIdx,selected,setSelected,opponents}){
  const [camera,setCam]=useState('3D view'), [lines,setLines]=useState(true),[fallback,setFallback]=useState(false)
  const [playing,run]=useState(false),[speed,setSpeed]=useState(1),[expand,expandTo]=useState(false)
  const [night,toggleLight]=useLight(),[layers,setLayers]=useState(false),[tags,setTags]=useState(true)
  const ref=useRef(),scene=useRef(),player=useRef()
  const practice=r.phase==='LAB'
  const frames=r.frames||[],frame=frames[idx],view=r.views?.[idx]
+ const common=opponents?.moments.filter(m=>m.r===r)
+ const at=common?.find(m=>m.index===idx)
  const phases=frames.length?frames.map(f=>f[0]):r.views?.map((v,i)=>v[0]+' '+v[1])||[]
  const n=phases.length, canPlay=n>1,dt=r.frame_times?.[idx]
  const step=i=>{setIdx(i);if(practice)setSelected('')}
  const pick=i=>{step(i);run(false)}
+ const focusMoment=i=>{
+  setSelected('');pick(i)
+  if(innerWidth<900||innerHeight<600)requestAnimationFrame(()=>{
+    player.current?.querySelector('.screen')?.scrollIntoView({block:'nearest'})
+  })
+ }
  useEffect(()=>{
   try{scene.current=setup(ref.current,key=>setSelected(old=>old===key?'':key))}
   catch(err){console.warn('Using diagram view',err);setFallback(true)}
   return ()=>{scene.current?.dispose()}
  },[])
- useEffect(()=>{scene.current?.load(r,frame,camera,selected,lines)},[r,frame,camera,selected,lines])
+ useEffect(()=>{scene.current?.load(r,frame,camera,selected,lines,at)},[r,frame,camera,selected,lines,at])
  useEffect(()=>{scene.current?.settings(night,tags)},[night,tags])
  useEffect(()=>{run(false);player.current?.scrollTo(0,0)},[r])
  useEffect(()=>{
@@ -100,6 +108,12 @@ export default function Viewer({row:r,idx,setIdx,selected,setSelected}){
  <button title={expand?'Exit expanded view':'Expand viewer'} onClick={()=>expandTo(!expand)}>{expand?<Minimize size={18}/>:<Maximize size={18}/>}</button>
  </div>
  <article className="story" key={r.event}>
+ {!!common?.length&&<div className="pairFocus">
+   <div><strong>{opponents.sf.name}</strong> · <strong>{opponents.opp.name}</strong>
+    <small>{at?'~'+Math.round(at.gap)+' yd apart · ±4 yd per marker':'No shared position estimate for this frame'}</small>
+   </div>
+   {common.map(m=><button key={m.index} aria-pressed={m===at&&!selected} onClick={()=>focusMoment(m.index)}>{m.phase} · {m.stamp}</button>)}
+  </div>}
  <div className="headline"><b className={'teamFlag '+((r.scoring_team||r.t)==='SF'?'sf':'')}>{club(r.scoring_team||r.t)}</b><h1>{label(r)}</h1></div>
  <div className="metas">Play {num(r)} <em/> Q{r.q} &nbsp; {r.clock} <em/> {downText(r)} <em/> {r.spot||'—'} {r.y!=null&&<><em/>{gain(r)} YD</>}</div>
  {overlapNote(frame)&&<p className="warn">{overlapNote(frame)}</p>}

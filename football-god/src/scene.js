@@ -1,3 +1,4 @@
+import {pairLabels} from './pairLabels.js'
 import * as T from 'three'
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
 import {createAthlete} from './athlete'
@@ -68,7 +69,7 @@ export function setup(el,select,sync=null){
  let showLabels=true
  const stage=new T.Group()
  scene.add(stage)
- let tags=[],focus,mode,camPos,selection,ptr,landmarks=[]
+ let tags=[],focus,mode,camPos,selection,ptr,landmarks=[],framingPair=false
  let applying=false,orbiting=false,baseDistance=1
  function applyOrbit({direction,zoom}){
   if(!focus)return
@@ -86,6 +87,25 @@ export function setup(el,select,sync=null){
    sync.send({zoom:v.length()/baseDistance,direction:v.normalize()})
   }
   renderer.render(scene,cam)
+  if(framingPair){
+   const w=el.clientWidth,h=el.clientHeight
+   const visible=[]
+   for(const {point,element} of tags){
+    const p=point.clone().project(cam)
+    const x=(1+p.x)*w/2,y=(1-p.y)*h/2
+    element.hidden=!showLabels||Math.abs(p.z)>1||x<0||x>w||y<0||y>h
+    if(!element.hidden)visible.push({element,x,y,w:element.offsetWidth})
+   }
+   const boxes=pairLabels(visible,w,h)
+   visible.forEach(({element,x,y},i)=>{
+    const anchor=boxes[i],dx=x-anchor.x,dy=y-anchor.y
+    element.style.left=anchor.x+'px'
+    element.style.top=anchor.y+'px'
+    element.style.setProperty('--leader',Math.hypot(dx,dy)+'px')
+    element.style.setProperty('--tilt',Math.atan2(-dx,dy)+'rad')
+   })
+   return
+  }
   const occupied=[]
   for(const t of tags){
    const p=t.point.clone().project(cam)
@@ -109,7 +129,7 @@ export function setup(el,select,sync=null){
  controls.addEventListener('change',draw)
  function align(){
   let zoom=Math.max(1,1.35/cam.aspect)
-  if(!selection&&landmarks.length&&mode!=='Low'){
+  if(!selection&&landmarks.length&&(framingPair||mode!=='Low')){
    // Fit the top and bottom of each visible figure in camera space.
    const axis=camPos.clone().normalize()
    const right=new T.Vector3().crossVectors(cam.up,axis).normalize()
@@ -117,7 +137,7 @@ export function setup(el,select,sync=null){
    const lens=Math.tan(T.MathUtils.degToRad(cam.fov/2))
    const distance=Math.max(...landmarks.map(pt=>{
     const v=pt.clone().sub(focus)
-    return v.dot(axis)+Math.max((Math.abs(v.dot(right))+.6)/(.93*cam.aspect),(Math.abs(v.dot(up))+.5)/.79)/lens
+    return v.dot(axis)+Math.max((Math.abs(v.dot(right))+.6)/(.93*cam.aspect),(Math.abs(v.dot(up))+(framingPair?.79:.5))/(framingPair?.65:.79))/lens
    }))
    zoom=Math.max(1,distance/camPos.length())
   }
@@ -134,14 +154,16 @@ export function setup(el,select,sync=null){
   const m=new T.Mesh(new T.PlaneGeometry(width,53.3),new T.MeshBasicMaterial({color,transparent:true,opacity:.91}))
   m.rotation.x=-Math.PI/2;m.position.set(x,.018,0);stage.add(m)
  }
- function load(row,frame,view,selected,lines){
+ function load(row,frame,view,selected,lines,shared){
   for(const tag of tags)tag.element.remove()
   tags=[]
   clearActors()
   mode=view;selection=selected
   const start=startAt(row)
   const points=frame?.[3]||[]
-  const xs=points.map(p=>p[2]),zs=points.map(p=>p[3]-80/3)
+  framingPair=!!shared&&!selected
+  const subjects=framingPair?[shared.a.point,shared.b.point]:points
+  const xs=subjects.map(p=>p[2]),zs=subjects.map(p=>p[3]-80/3)
   const center=list=>(Math.max(...list)+Math.min(...list))/2
   let d=xs.length?center(xs):0,z=zs.length?center(zs):0
   const subject=points.find(p=>p[0]+p[1]===selected)
@@ -184,22 +206,30 @@ export function setup(el,select,sync=null){
    if(!off||returning)actor.rotation.y=Math.PI
    actor.userData.key=team+n
    stage.add(actor)
-   landmarks.push(actor.position.clone(),actor.position.clone().add(new T.Vector3(0,2,0)))
+   const paired=framingPair&&subjects.some(p=>p[0]===team&&p[1]===n)
+   const ink=paired?(team==='SF'?'#c3fc49':'#71dffb'):null
+   if(!framingPair||paired)landmarks.push(actor.position.clone(),actor.position.clone().add(new T.Vector3(0,2,0)))
    const contact=new T.Mesh(shoeShadow,shadeMaterial)
    contact.position.set(actor.position.x,.016,actor.position.z)
    contact.rotation.x=-Math.PI/2
    contact.renderOrder=-1
    stage.add(contact)
-   const halo=new T.Mesh(new T.RingGeometry(.46,.51,64),new T.MeshBasicMaterial({color:team+n===selected?'#c1fa4b':team==='SF'?'#ff4c4e':'#75bcff',transparent:true,opacity:.69}))
+   const halo=new T.Mesh(new T.RingGeometry(.46,paired?.61:.51,64),new T.MeshBasicMaterial({color:ink||(team+n===selected?'#c1fa4b':team==='SF'?'#ff4c4e':'#75bcff'),transparent:true,opacity:paired?1:.69}))
    halo.rotation.x=-Math.PI/2;halo.position.copy(actor.position);halo.position.y=.022;stage.add(halo)
    const found=row.observations?.find(a=>a[0]===team&&+a[1]===+n)
    const text=n+'  '+(found?found[2].replace(/ (?:Jr|Sr|II|III|IV|V)\.?$/i,'').split(' ').at(-1):team)
-   const priority=selected===team+n?0:qb||row.mentions?.some(m=>club(m[0])===club(team)&&+m[1]===n)?1:2
-   priorities.push({actor,priority,text,team})
+   if(framingPair&&!paired)continue
+   const priority=paired||selected===team+n?0:qb||row.mentions?.some(m=>club(m[0])===club(team)&&+m[1]===n)?1:2
+   priorities.push({actor,priority,text,team,ink})
   }
-  for(const {actor,priority,text,team} of priorities.sort((a,b)=>a.priority-b.priority)){
+  for(const {actor,priority,text,team,ink} of priorities.sort((a,b)=>a.priority-b.priority)){
    if(priority===2&&mode!=='Overhead'&&tags.length>=2)continue
    const element=badge(text,team,0,0)
+   if(ink){
+    element.classList.add('paired')
+    element.style.borderColor=ink
+    element.style.color=ink
+   }
    element.onclick=()=>select(actor.userData.key)
    el.appendChild(element)
    tags.push({point:actor.position.clone().add(new T.Vector3(0,2.28,0)),element})

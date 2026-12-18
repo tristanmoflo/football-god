@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import {existsSync,readFileSync} from 'node:fs'
 import {strFromU8,unzipSync} from 'fflate'
-import {pairedFrames,pairedTimes} from './src/pairing.js'
+import {pairedFrames,pairedTimes,isSnap} from './src/pairing.js'
 
 const play=(names,frame_times)=>({frames:names.split(' ').map(n=>[n]),frame_times})
 const indices=sequence=>sequence.map(p=>p.indices)
@@ -51,7 +51,7 @@ if(existsSync(archive)){
        if(align===pairedTimes)assert.equal(a.frame_times[i],b.frame_times[j])
        else{
          assert(a.frame_times[i]*b.frame_times[j]>=0,'Pre-snap sample paired with post-snap action')
-         assert.equal(a.frames[i][0]==='Snap',b.frames[j][0]==='Snap')
+         assert.equal(isSnap(a.frames[i][0]),isSnap(b.frames[j][0]))
        }
      }
    }

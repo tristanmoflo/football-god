@@ -11,7 +11,7 @@ import '@fontsource/inter/latin-600.css'
 import '@fontsource/inter/latin-700.css'
 import './style.css'
 import {rows,byID,club,seasons,seasonWeek,games,gain,num,downText,result,label,matches,hosted,demo,mapped} from './data'
-import SharedFilm from './SharedFilm.jsx'
+import SharedFilm,{sharedPairs} from './SharedFilm.jsx'
 import ShortStudy from './ShortStudy.jsx'
 import {shortSpot} from './shortStudy.js'
 import Compare,{readPair,initialComparison} from './Compare'
@@ -151,13 +151,15 @@ function App(){
   if(selected&&tab==='Film room'&&innerWidth<900)document.querySelector('.screen')?.scrollIntoView({block:'nearest'})
  },[selected,tab])
  const game=games.get(r.game_id),i=game.indexOf(r)
- function go(id,save=true,moment){
+ function go(id,save=true,moment,opponents){
   if(!byID.has(id))return
   const frame=Number.isInteger(moment)&&byID.get(id).frames?.[moment]?moment:0
   if(save){
    const route='#'+id
-   if(location.hash!==route)history.pushState({route,event:id,frame},'',route)
-   enter({tab:'Film room',play:byID.get(id),frame})
+   const next={route,event:id,frame,opponents}
+   if(location.hash!==route)history.pushState(next,'',route)
+   else history.replaceState(next,'',route)
+   enter({tab:'Film room',play:byID.get(id),frame,saved:next})
   }
   set(byID.get(id));nav('Film room');setIdx(frame);setSelected('');find(false);open(false)
   document.querySelector('.viewer')?.scrollTo(0,0)
@@ -170,7 +172,7 @@ function App(){
   const state={route,filters,event:r.event,scroll:window.scrollY,workspace:document.querySelector('.workspace')?.scrollTop}
   if(location.hash===route||route.startsWith('#compare/')&&location.hash.startsWith('#compare/'))history.replaceState(state,'',route)
   else history.pushState(state,'',route)
-  go(id,true,frame)
+  go(id,true,frame,route==='#shared'?filters.pair:undefined)
  }
  function openCompare(){
   const route=initialComparison(r)
@@ -241,7 +243,7 @@ function App(){
  </section>}
  {tab==='Film room'?<div className={'dashboard'+(drawer?' drawer':'')}>
  <Index row={r} key={r.game_id} pick={go} close={()=>open(false)}/>
- <Viewer {...{row:r,idx,setIdx,selected,setSelected}}/>
+ <Viewer {...{row:r,idx,setIdx,selected,setSelected}} opponents={saved?.opponents&&sharedPairs().find(pair=>pair.identity===saved.opponents)}/>
  <Analysis openForecast={()=>openReport('Pre-snap')} key={r.event} {...{row:r,idx,go,openFile,openPlayer,selected,setSelected}}/>
  </div>:<div className="workspace" key={tab}>{tab==='Drive'?<GameRoom trial={(m,i)=>practice(trialFrom(m,i),{gameSeed:m.seed,snap:i})} key={entry.short?'short/'+(entry.scenario?.event||''):entry.game?'game':'lab'} short={entry.short} scenario={entry.scenario} game={entry.game} setGame={game=>{
   const route=game?'#match':'#drive'
