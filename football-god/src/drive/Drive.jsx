@@ -1,6 +1,7 @@
 import React,{useEffect,useRef,useState} from 'react'
 import {ArrowRight,ArrowUpRight,Camera,Moon,Pause,Play,RotateCcw,Sun,Timer} from 'lucide-react'
 import {makeSnap,snap,tick,TICK,throwTo,nearest,names,calls,capture,compareThrows} from './engine'
+import {recordPractice} from './practice'
 import {gameView} from './render'
 import {demo,startAt,rows,club,downText,result} from '../data'
 import {situation} from '../analysis'
@@ -33,15 +34,16 @@ const Reference=React.memo(function Reference({row,go}){
   </section>
 })
 
-export default function Drive({row,go,blocked}){
-  const starts=valid(row)?[{name:'From '+row.event,spot:startAt(row),down:+row.down,distance:+row.dist},...choices]:choices
+export default function Drive({row,go,blocked,retry,report}){
+  const presets=valid(row)?[{name:'From '+row.event,spot:startAt(row),down:+row.down,distance:+row.dist},...choices]:choices
+  const starts=retry?[{...retry,name:'Retry snap'},...presets]:presets
   const [start,choose]=useState(0),[night,lights]=useState(true),[view,setView]=useState('Wide')
   const [speed,tempo]=useState(.75),[log,history]=useState([]),[fallback,flat]=useState(false)
   const [,paint]=useState(0)
   const game=useRef(null),mount=useRef(null),display=useRef(null),controls=useRef({}),keyboard=useRef(new Set())
   const canvas=useRef(null)
   const pref=useRef(null),lastKey=useRef(0)
-  if(!game.current)game.current={s:makeSnap({...starts[0],seed:2}),record:[],paused:false,replay:-1}
+  if(!game.current)game.current={s:makeSnap({seed:2,...starts[0]}),record:[],paused:false,replay:-1}
   const g=game.current,s=g.s,review=g.replay>=0,shown=review?tape(g)[g.replay]:s
   const ready=s.phase==='ready',dead=!!s.verdict,live=!dead&&!ready&&!review
   const update=()=>paint(n=>n+1)
@@ -55,7 +57,7 @@ export default function Drive({row,go,blocked}){
     g.s=makeSnap(config);g.alt=null;g.choices=null;g.release=null;g.replay=-1;g.record=[];g.paused=false;g.remainder=0;g.queued=0
     keyboard.current.clear();controls.current={};draw();update()
   }
-  function reset(i=start){choose(i);history([]);load({...starts[i],seed:s.seed+1,concept:s.concept})}
+  function reset(i=start){choose(i);history([]);load({...starts[i],seed:starts[i].seed??s.seed+1,concept:i===0&&retry?retry.concept:s.concept})}
   function advance(){
     if(!s.verdict)return
     if(s.verdict.over){reset();return}
@@ -107,7 +109,10 @@ export default function Drive({row,go,blocked}){
           if(g.queued&&throwTo(g.s,g.queued))g.queued=0
           tick(g.s,stick);g.remainder-=TICK
           if(g.s.throw?.t===g.s.time)g.release=capture(g.s)
-          if(g.s.verdict&&g.release)g.choices=compareThrows(g.release)
+          if(g.s.verdict){
+            if(g.release)g.choices=compareThrows(g.release)
+            recordPractice(g.s)
+          }
           if(g.s.step%4===0||g.s.verdict)g.record.push(capture(g.s))
         }
       }
@@ -158,7 +163,7 @@ export default function Drive({row,go,blocked}){
   const now=alt?'What if · '+names[alt.i]:review?'Replay':g.paused&&live?'Paused':heading[shown.phase]
   const attempts=log.length+(dead?1:0)
   const pressure=shown.phase==='read'?nearest(shown,0).distance:null
-  const fromFilm=start===0&&valid(row)
+  const fromFilm=start===(retry?1:0)&&valid(row)
   return <div className="drive">
     <div className="driveHeader">
       <h1>Drive lab</h1>
@@ -239,6 +244,7 @@ export default function Drive({row,go,blocked}){
           [...log,...(dead?[{...finished,call:action.name,downAtSnap:line(s)}]:[])].map((p,i)=>
            <div key={i} className="driveLog"><span>{p.downAtSnap}<small>{p.call}</small></span><b>{p.play}<small>{p.turnover?'Turnover':yardage(p.gain)}</small></b></div>)}
         </section>
+        <button className="link" style={{marginTop:14}} onClick={report} disabled={live}>Practice report <ArrowRight size={14}/></button>
         {fromFilm&&<Reference row={row} go={go}/>}
       </aside>
     </div>

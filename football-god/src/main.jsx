@@ -12,6 +12,7 @@ import '@fontsource/inter/latin-700.css'
 import './style.css'
 import {rows,byID,club,seasons,seasonWeek,games,gain,num,downText,result,label,matches,hosted,demo,mapped} from './data'
 import Compare from './Compare'
+import Practice from './drive/Practice.jsx'
 import Drive from './drive/Drive.jsx'
 import Game from './Game'
 import Viewer from './Viewer'
@@ -64,6 +65,8 @@ function Finder({go,close,initial}){
 }
 function App(){
  const [r,set]=useState(()=>byID.get(location.hash.slice(1))||byID.get('W01-044')||rows[0])
+ const [retry,repeat]=useState(null)
+ function practice(snap){repeat(snap||null);nav('Drive');window.scrollTo(0,0)}
  const [tab,nav]=useState('Film room'),[dialog,find]=useState(false),[drawer,open]=useState(false)
  const [report,setReport]=useState('Decision trends')
  const [folder,setFolder]=useState(false)
@@ -102,7 +105,7 @@ function App(){
  <header>
  <button className="brand" onClick={()=>go(demo?rows[0].event:'W01-044')} aria-label="Football God home">
  <svg viewBox="0 0 58 36" fill="currentColor" width="45"><path d="M0 34 14 2h28l-3.4 7H20l-2.5 6H30l-3.2 7H14.5L9 34zM33 12h24l-3 7H38l-4 9h8l1.5-3H39l2-4.5h12L46.5 35H21.8z"/></svg><b>Football God</b></button>
- <nav>{[['Film room',Clapperboard],...(mapped.length>=2?[['Compare',Columns2]]:[]),['Drive',Gamepad2],['Insights',ChartNoAxesColumnIncreasing],['Players',Users],['Evidence',Files]].map(([k,Icon])=><button key={k} className={tab===k?'active':''} onClick={()=>{nav(k);open(false);if(k==='Players')who(null);if(k==='Evidence')file(null)}}><Icon size={19}/>{k}</button>)}</nav>
+ <nav>{[['Film room',Clapperboard],...(mapped.length>=2?[['Compare',Columns2]]:[]),['Drive',Gamepad2],['Insights',ChartNoAxesColumnIncreasing],['Players',Users],['Evidence',Files]].map(([k,Icon])=><button key={k} className={tab===k?'active':''} onClick={()=>{if(k==='Drive'&&tab!=='Drive')repeat(null);nav(k);open(false);if(k==='Players')who(null);if(k==='Evidence')file(null)}}><Icon size={19}/>{k}</button>)}</nav>
  <button className="global" title="Search both seasons" onClick={()=>find(true)}><Search size={16}/><span>Search plays, players…</span><kbd>⌘ K</kbd></button>
  {hosted&&<button className="switchStudy" onClick={()=>setFolder(!folder)} title="Manage local study"><FolderOpen size={18}/></button>}
  {folder&&<section className="studyMenu"><div className="bar"><h3>Device library</h3><button onClick={()=>setFolder(false)}><X size={16}/></button></div><p>{demo?'Practice mode':rows.length.toLocaleString('en-US')+' events · '+mapped.length+' plays in 3D'}</p><p className="sub">Your study stays on this device and opens automatically here.</p>
@@ -120,7 +123,7 @@ function App(){
  <Index row={r} key={r.game_id} pick={go} close={()=>open(false)}/>
  <Viewer {...{row:r,idx,setIdx,selected,setSelected}}/>
  <Analysis openForecast={()=>{nav('Insights');setReport('Pre-snap')}} key={r.event} {...{row:r,idx,go,openFile,openPlayer,selected,setSelected}}/>
- </div>:<div className="workspace" key={tab}>{tab==='Drive'?<Drive row={r} go={go} blocked={!!dialog||folder}/>:tab==='Compare'?<Compare row={r} go={go}/>:tab==='Insights'&&demo?<div className="empty">Practice formations have no recorded results. Open a study to compare decisions and outcomes.</div>:tab==='Insights'?<><div className="reportNav">{['Decision trends','Pre-snap','Game report'].map(name=><button key={name} className={report===name?'current':''} onClick={()=>setReport(name)}>{name}</button>)}</div>{report==='Pre-snap'?<Forecast row={r} go={go} openFile={openFile}/>:report==='Game report'?<Game row={r} go={go}/>:<Insights {...{row:r,rows,go,openFile}}/>}</>:tab==='Evidence'?<Evidence {...{go,focus}}/>:<Players row={r} initial={person} go={go}/>}</div>}
+ </div>:<div className="workspace" key={tab}>{tab==='Drive'?<Drive row={r} go={go} retry={retry} report={()=>{setReport('Practice');nav('Insights');window.scrollTo(0,0)}} blocked={!!dialog||folder}/>:tab==='Compare'?<Compare row={r} go={go}/>:tab==='Insights'&&demo?<Practice start={practice}/>:tab==='Insights'?<><div className="reportNav">{['Decision trends','Pre-snap','Game report','Practice'].map(name=><button key={name} className={report===name?'current':''} onClick={()=>setReport(name)}>{name}</button>)}</div>{report==='Practice'?<Practice start={practice}/>:report==='Pre-snap'?<Forecast row={r} go={go} openFile={openFile}/>:report==='Game report'?<Game row={r} go={go}/>:<Insights {...{row:r,rows,go,openFile}}/>}</>:tab==='Evidence'?<Evidence {...{go,focus}}/>:<Players row={r} initial={person} go={go}/>}</div>}
  {dialog&&<Finder initial={dialog} close={()=>find(false)} go={go}/>}</>
 }
 createRoot(document.getElementById('root')).render(<App/>)

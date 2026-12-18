@@ -85,3 +85,35 @@ for(let seed=0;seed<8;seed++){
 }
 assert(distinct.size>=3)
 console.log('Same-release comparison checks passed', Array.from(distinct))
+
+import {practiceLog,statsFor,clearLog,recordPractice} from './src/drive/practice.js'
+const store=new Map()
+Object.defineProperty(globalThis,'localStorage',{configurable:true,value:{
+  getItem:k=>store.get(k),setItem:(k,v)=>store.set(k,v)
+}})
+assert.equal(practiceLog().rows.length,0)
+const pass=run({seed:2,down:3,distance:6,spot:23},1.3,1)
+const rush=run({seed:3,concept:3,down:4,distance:1,spot:58})
+for(const s of [pass,rush]){
+ recordPractice(s)
+ assert.equal(storedFields(s),true)
+}
+function storedFields(s){
+ const r=practiceLog().rows.at(-1)
+ const retry=makeSnap(r)
+ return !('players' in r)&&!('event' in r)&&['down','distance','seed','spot','shell','concept'].every(k=>retry[k]===s[k])
+}
+const report=statsFor(practiceLog().rows)
+assert.equal(report.n,2)
+assert.equal(report.throws,1)
+assert.equal(report.attempts,2)
+assert.equal(report.release,pass.releaseInfo.time)
+for(let i=0;i<202;i++)recordPractice(pass)
+assert.equal(practiceLog().rows.length,200)
+assert.equal(clearLog().rows.length,0)
+assert.equal(practiceLog().rows.length,0)
+delete globalThis.localStorage
+recordPractice(rush)
+assert.equal(practiceLog().volatile,true)
+assert.equal(practiceLog().rows.length,1)
+console.log('Practice retry, retention and storage fallback checks passed')
