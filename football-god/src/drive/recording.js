@@ -40,7 +40,7 @@ export function encodeSnap(g,mode,now=Date.now()){
  const {s}=g
  if(!hasDecisions(g,mode==='Drill')||!g.actual?.length||!g.controls?.length)return null
  const {seed,concept,scheme,down,spot,distance,defend,startDefender,adjustment,game,tryPlay}=s
- const cfg={seed,concept,scheme,down,spot,distance,defend,defender:startDefender,adjustment,game,tryPlay:!!tryPlay,finish:s.legacyGaps?2:3}
+ const cfg={seed,concept,scheme,down,spot,distance,defend,defender:startDefender,adjustment,game,tryPlay:!!tryPlay,finish:s.legacyGaps?2:s.legacyEdge?3:4}
  if(g.lanes&&Number.isInteger(g.laneChoice)){
   cfg.laneChoice=g.laneChoice
   if(g.read?.version===2)cfg.guide=2
@@ -72,7 +72,9 @@ export function validClip(data){
 export function reconstruct(data,example=false){
  if(!example&&(!validClip(data)||('inputs' in data&&inputDigest(data)!==data.inputs)))return null
  const {cfg,controls,move,command}=data
- const s=makeSnap({...cfg,legacyGaps:!example&&cfg.finish!==3})
+ // Finish 3 added backfield collisions. Finish 4 extends those
+ // constraints to the perimeter on designed runs.
+ const s=makeSnap({...cfg,legacyGaps:!example&&![3,4].includes(cfg.finish),legacyEdge:!example&&cfg.finish!==4})
  // Archived clips from the first two releases used a two-body finish.
  if(!example&&!cfg.finish)s.classicWrap=true
  if(cfg.tryPlay)s.tryPlay=true

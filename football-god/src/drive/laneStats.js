@@ -13,7 +13,7 @@ export function recordLanes(s,g){
     !Number.isFinite(v?.gain)||typeof v.first!=='boolean'||typeof v.touch!=='boolean')return
   trials.push({gain:v.gain,converted:v.first||v.touch})
  }
- return {pick,trials,manual:!!g.manual,version:g.read.version}
+ return {pick,trials,manual:!!g.manual,version:g.read.version,perimeter:!!s.perimeter}
 }
 export function hasLanes(r){
  const a=r?.lanes

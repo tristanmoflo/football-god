@@ -4,10 +4,11 @@ const {hypot,cos,sin,abs,min,max,atan2}=Math
 const clamp=(x,lo=0,hi=1)=>max(lo,min(hi,x))
 const smooth=x=>clamp(x)**2*(3-2*clamp(x))
 export function engagement(s,p){
- if(s.kick||p.i<6||p.i===s.carrier||p.i===s.tackler||p.i===s.breakup)return null
+ if(s.kick||p.i<6&&(!s.perimeter||p.i===0||p.i===5)||p.i===s.carrier||p.i===s.tackler||p.i===s.breakup)return null
  const off=p.i<11,c=cos(p.heading),v=sin(p.heading)
  let candidate=null,best=0
- for(let i=off?11:6;i<(off?22:11);i++){
+ for(let i=off?11:s.perimeter?1:6;i<(off?22:11);i++){
+  if(i===5)continue
   if(i===s.tackler||i===s.carrier||i===s.breakup)continue
   const q=s.players[i]
   const dx=q.x-p.x,dz=q.z-p.z
@@ -29,7 +30,7 @@ export function linePose(s,p,pose){
  const {t}=pose,off=p.i<11,center=p.i===8
  const hit=engagement(s,p)
  const snap=smooth((t-(center?.08:.01))/(center?.13:.16))
- const entry=p.i<15?(1-smooth((t-.35)/.48))*(1-smooth((pose.pace-2.7)/2.5)):0
+ const entry=p.i>=6&&p.i<15?(1-smooth((t-.35)/.48))*(1-smooth((pose.pace-2.7)/2.5)):0
  const load=hit?hit.score*snap:0
  const brace=max(entry,load)
  if(!brace)return

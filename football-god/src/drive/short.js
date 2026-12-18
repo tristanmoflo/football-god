@@ -42,7 +42,7 @@ export const converts=v=>!!v&&!v.turnover&&!v.safety&&(v.first||v.touch)
 export function compareCalls(s){
  if(!s?.verdict||s.defend||s.kick||s.adjustment||!options.includes(s.concept))return []
  return options.map(concept=>{
-   const alt=makeSnap({concept,spot:s.spot,distance:s.distance,down:s.down,scheme:s.scheme,seed:s.seed,classicWrap:s.classicWrap,legacyGaps:s.legacyGaps})
+   const alt=makeSnap({concept,spot:s.spot,distance:s.distance,down:s.down,scheme:s.scheme,seed:s.seed,classicWrap:s.classicWrap,legacyGaps:s.legacyGaps,legacyEdge:s.legacyEdge})
    snap(alt)
    const frames=[capture(alt)]
    while(!alt.verdict){

@@ -57,6 +57,8 @@ export function practiceLog(){
     if(Array.isArray(rows))memory=rows.filter(valid).slice(-200).map(r=>{
       if(!hasComparison(r))delete r.firstDownTargets
       if(!hasLanes(r)){delete r.lanes;delete r.readBlocks}
+      // Keep older moving-gap retries on the front they were scored on.
+      if(r.lanes?.version===2&&!r.lanes.perimeter)r.legacyEdge=true
       if(r.adjustment)r.adjustment=r.defend?null:normalize(r.concept,r.adjustment)
       return r
     })

@@ -100,7 +100,7 @@ export function movement(s,p,ball){
    }
    return state
  }
- if(!wrap&&!runner&&!helping&&i>=6)linePose(s,p,state)
+ if(!wrap&&!runner&&!helping&&(i>=6||s.perimeter&&i>=1&&i<=4))linePose(s,p,state)
  if(helping){
    // The assist comes from the free side, above the lead tackler's grip.
    const other=s.players[s.carrier],dx=other.x-p.x,dz=other.z-p.z
