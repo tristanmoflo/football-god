@@ -35,7 +35,10 @@ Practice either side in [Drive Lab](https://football-god.vercel.app/#drive) or t
 | J / K / L or tap a move | Cut to the offense’s left, burst forward or cut right. One move per carry. |
 | Q / E | Switch defenders / attack the ball |
 | P / C / M | Pause or resume / change camera / toggle the field map |
+| [ and ] in Helmet view | Look left or right. Press the same key again or tap your number to return to center. |
 | Stadium sound | Enable optional crowd and play sounds. Sound starts off and pauses during replay. |
+
+Choose **Helmet** in the camera menu for an eye-level view in live play and replay. On offense, you stay with the quarterback until possession changes. On defense, you see through the selected defender’s helmet. Looking around leaves the steering controls unchanged.
 
 Thirteen plays use Doubles, Trips, Bunch, Pistol and Wing alignments. Wing puts the quarterback under center. Lead right and Fake flat start from the same look, so you can switch at the line. The pre-snap count shows defenders in the box and at least ten yards deep. Those positions can suggest pressure or coverage but cannot establish a call. Orange lines mark your route changes. A new play call replaces those changes. The reset arrow restores the original huddle call. Practice retries keep the routes you ran.
 

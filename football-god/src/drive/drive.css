@@ -136,3 +136,9 @@
 }
 .routePin[data-edge=left]::after{right:100%;margin-right:1px;transform:translateY(-50%) rotate(-45deg)}
 .routePin[data-edge=right]::after{left:100%;margin-left:1px;transform:translateY(-50%) rotate(135deg)}
+.visorPan{position:absolute;z-index:4;display:flex;gap:2px;left:50%;bottom:15px;transform:translateX(-50%);border-radius:4px;background:#0a1015df;border:1px solid #72849182;overflow:hidden}
+.visorPan button{font:500 24px/1 var(--sans,Inter,sans-serif);height:34px;width:37px;color:#cbd9e4}
+.visorPan button:nth-child(2){font:600 13px var(--mono);width:45px}
+.visorPan button[aria-pressed=true]{background:#373f2a;color:var(--lime)}
+.visorPan button:hover{background:#364751}
+@media(max-width:700px){.visorPan{bottom:9px;left:auto;right:9px;transform:none}.driveField:has(.visorPan) .driveRadar{bottom:53px}.driveField:has(.visorPan) .driveStatus{max-width:calc(100% - 151px)}}

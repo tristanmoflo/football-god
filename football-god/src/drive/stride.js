@@ -14,6 +14,7 @@ export function makeRig(group,pivot,root,torso,helmet,legs,arms,hip,section,clot
   section(torso,pivot,hip,cloth,'Pads')
   const head=section(helmet,pivot,neck,enamel,'Helmet')
   head.position.copy(neck).sub(hip)
+  group.userData.helmet=head
   function joint(mesh,parent,center,base,name){
     const obj=section(mesh,parent,center,cloth,name)
     obj.position.copy(center).sub(base)

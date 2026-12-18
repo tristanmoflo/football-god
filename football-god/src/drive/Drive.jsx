@@ -20,6 +20,7 @@ import {prepareKick} from './kick'
 import {MatchHeader,MatchReview,MatchOptions,MatchLog,KickPanel} from './Match.jsx'
 import {stadiumAudio} from './audio'
 import {gameView} from './render'
+import {wearer} from './helmet'
 import {driveInput} from './input'
 import {Radar,ReplayMoments} from './Radar.jsx'
 import {demo,startAt,rows,club,downText,result} from '../data'
@@ -32,7 +33,7 @@ const field=x=>Math.abs(x-50)<.05?'Midfield':(x<50?'Own ':'Opp ')+Number(Math.mi
 const line=s=>['','1st','2nd','3rd','4th'][s.down]+' & '+(s.spot+s.distance>=99.999?'goal':Math.max(1,Math.ceil(s.distance-1e-6)))
 const choices=[{name:'Own 25',spot:25,down:1,distance:10},{name:'Third & long',spot:42,down:3,distance:9},
  {name:'Red zone',spot:84,down:1,distance:10},{name:'Goal line',spot:97,down:3,distance:3}]
-const views=['Wide','Pocket','Sky','Sideline','Field level']
+const views=['Wide','Pocket','Sky','Sideline','Field level','Helmet']
 const tape=g=>g.alt?.frames||g.record
 const outcome=(v,tryPlay)=>tryPlay?(v.touch?'Two points':'Try failed'):v.touch?'TD':v.turnover?'INT':v.safety?'Safety':
   v.play==='Incomplete'||v.play==='Broken up'?v.play:yardage(v.gain)+(v.first?' · 1st':'')
@@ -67,6 +68,7 @@ export default function Drive({row,go,blocked,retry,report,match,startGame,saved
   const presets=valid(row)?[{name:'From '+row.event,spot:startAt(row),down:+row.down,distance:+row.dist},...choices]:choices
   // Practice records from before explicit shells used the original four-call cycle.
   const starts=retry?[{...retry,scheme:retry.scheme??retry.seed%4,name:'Retry snap'},...presets]:presets
+  const [pan,lookSide]=useState(0)
   const [chosen,selectCall]=useState(false)
   const [start,choose]=useState(0),[night,lights]=useState(true),[view,setView]=useState('Wide')
   const [trace,setTrace]=useState(true),[speed,tempo]=useState(.75),[log,history]=useState([]),[fallback,flat]=useState(false)
@@ -95,14 +97,14 @@ export default function Drive({row,go,blocked,retry,report,match,startGame,saved
     setAudible(!!sound.current)
   }
   const measuring=view==='Spacing'&&review&&!fallback&&!s.kick
-  pref.current={view,night,speed,blocked,trace,match,focus,drill,chosen}
+  pref.current={view,night,speed,blocked,trace,match,focus,drill,chosen,pan}
   function draw(){
     const a=g.replay>=0?tape(g)[g.replay]:g.s
-    if(display.current)display.current.draw(a,pref.current.view,pref.current.night,g.replay>=0&&pref.current.trace,g.replay>=0?tape(g):null,pref.current.match,pref.current.focus,false,!!pref.current.drill&&!pref.current.chosen)
+    if(display.current)display.current.draw(a,pref.current.view,pref.current.night,g.replay>=0&&pref.current.trace,g.replay>=0?tape(g):null,pref.current.match,pref.current.focus,false,{pending:!!pref.current.drill&&!pref.current.chosen,pan:pref.current.pan})
     if(canvas.current)drawMap(canvas.current,a)
   }
   function load(config){
-    openMenu(null)
+    openMenu(null);lookSide(0)
     if(!g.beforeHit&&(view==='Ball cam'||view==='Broadcast'||view==='Spacing'))setView('Wide')
     if(g.beforeHit){setView(g.beforeHit.view);tempo(g.beforeHit.speed);g.beforeHit=null}
     g.s=startSnap(config,match);g.drop=null;g.alt=null;g.choices=null;g.release=null;g.cutPoint=null;g.moves=null;g.routeChoices=null;g.replay=-1;g.record=[];g.paused=false;g.remainder=0;g.queued=0
@@ -278,7 +280,8 @@ export default function Drive({row,go,blocked,retry,report,match,startGame,saved
     window.addEventListener('blur',blur)
     return ()=>{cancelAnimationFrame(raf);window.removeEventListener('blur',blur);display.current?.dispose();display.current=null}
   },[])
-  useEffect(()=>{draw()},[view,night,fallback,trace,radar,focus,chosen,s.defend,match?.m,match?.after])
+  useEffect(()=>{if(view!=='Helmet')lookSide(0)},[view])
+  useEffect(()=>{draw()},[pan,view,night,fallback,trace,radar,focus,chosen,s.defend,match?.m,match?.after])
   useEffect(()=>{if(blocked&&live&&!g.paused)pause()},[blocked])
   useEffect(()=>{
     const down=e=>{
@@ -288,6 +291,10 @@ export default function Drive({row,go,blocked,retry,report,match,startGame,saved
         e.preventDefault();keyboard.current.add(k);return
       }
       if(e.repeat)return
+      if(view==='Helmet'&&['[',']','\\'].includes(k)){
+        const side=k==='['?-1:k===']'?1:0
+        lookSide(v=>v===side?0:side);return
+      }
       if(ready&&drill&&/^[1-5y]$/.test(k)){pickShort(shortCalls[Number(k)-1]);return}
       if(ready&&!drill&&!s.defend&&!s.kick){
         if(k==='y'){openMenu(menu===0?null:0);return}
@@ -366,6 +373,11 @@ export default function Drive({row,go,blocked,retry,report,match,startGame,saved
           e.currentTarget.setPointerCapture(e.pointerId);lastKey.current={x:e.clientX,y:e.clientY}
         }} onPointerMove={steer} onLostPointerCapture={()=>{controls.current={}}}>
           {radar&&!fallback&&!measuring&&view!=='Broadcast'&&(!dead||review)&&<Radar state={shown} frames={tape(g)} end={review?g.replay:g.record.length-1}/>}
+          {view==='Helmet'&&!fallback&&(!dead||review)&&<div className="visorPan" role="group" aria-label="Helmet view">
+            <button type="button" aria-label="Look left" aria-pressed={pan===-1} title="Look left  [" onClick={()=>lookSide(v=>v===-1?0:-1)}>‹</button>
+            <button type="button" aria-label="Center helmet" aria-pressed={pan===0} onClick={()=>lookSide(0)}>#{shown.players[wearer(shown)].number}</button>
+            <button type="button" aria-label="Look right" aria-pressed={pan===1} title="Look right  ]" onClick={()=>lookSide(v=>v===1?0:1)}>›</button>
+          </div>}
           {fallback&&<canvas width="1140" height="620" ref={canvas}/>}
           <div className="driveHud"><span>{match?.m.tryPlay?'Try':line(s)}</span><b>{field(s.spot)}</b><span>{shown.kick?.kind||(drill&&ready&&!chosen?'Wing':shown.defend?shown.shell:calls[shown.concept].name)}</span>
             <em><Timer size={14}/>{shown.time.toFixed(2)}s</em>
@@ -406,7 +418,7 @@ export default function Drive({row,go,blocked,retry,report,match,startGame,saved
           </>}
         </div>
         {review&&<ReplayMoments branch={moveReplay?alt.name:null} frames={tape(g)} index={g.replay} jump={i=>replayAt(i)}/>}
-        <p className="driveHelp">{drill&&ready?'1 · Lead right     2 · Fake flat     Space · Snap':drill&&dead&&!review?'Compare both calls in the review. Only your first attempt counts.':alt?.kind==='call'?'Automatic replay. End replay to return to your live result.':measuring?'Select an offensive player to measure the nearest defender in yards. Trails show recent movement. Proximity alone cannot establish an assignment.':alt?.kind==='timing'?'Timing replay from the snap. End replay to return to the original result.':routeReplay?'Same play, target and throw timing from the snap. Both replays use automatic movement.':moveReplay?'Same decision point with automatic steering. End replay to return to the original result.':alt&&s.defend?'The offense reads the new coverage from the snap. End replay to return to your drive.':alt?'Simulated from the original release. End replay to return to your drive.':review?'Scrub through the snap or press P to pause. Change your angle with C.':
+        <p className="driveHelp">{view==='Helmet'&&!fallback&&!dead?'Tap ‹ or › to look to either side. Tap the number to face forward. Keys [ and ] turn your view. Steering stays relative to the field.':drill&&ready?'1 · Lead right     2 · Fake flat     Space · Snap':drill&&dead&&!review?'Compare both calls in the review. Only your first attempt counts.':alt?.kind==='call'?'Automatic replay. End replay to return to your live result.':measuring?'Select an offensive player to measure the nearest defender in yards. Trails show recent movement. Proximity alone cannot establish an assignment.':alt?.kind==='timing'?'Timing replay from the snap. End replay to return to the original result.':routeReplay?'Same play, target and throw timing from the snap. Both replays use automatic movement.':moveReplay?'Same decision point with automatic steering. End replay to return to the original result.':alt&&s.defend?'The offense reads the new coverage from the snap. End replay to return to your drive.':alt?'Simulated from the original release. End replay to return to your drive.':review?'Scrub through the snap or press P to pause. Change your angle with C.':
           s.kick?'A kick ends at the posts, the returner or the turf. Press P to pause and C to change your angle.':
           s.defend?dead?'Replay any coverage to see how the quarterback responds. The original result stands.':'Steer with WASD, arrows or a drag. Q switches defenders. E attacks the ball. Release to return to assignment.':
           ready&&!action.run?'Select a receiver to change his route. Y opens audibles. After the snap, use 1–5 or tap to throw.':
