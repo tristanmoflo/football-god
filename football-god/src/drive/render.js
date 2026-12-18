@@ -1,3 +1,5 @@
+import {blockCamera} from './blockStudy.js'
+import {blockArt} from './blockArt.js'
 import {readCamera,drawLanes} from './laneCamera.js'
 import {impactCamera,impactPlan} from './impact.js'
 import {splitCamera} from './splitCamera.js'
@@ -120,7 +122,7 @@ export function gameView(el,initial){
   catchMarker.rotation.x=-Math.PI*.5
   layer.add(trail,catchMarker)
   scene.add(layer)
-  const spacing=spacingLayer(layer),overlay=rushOverlay(layer)
+  const spacing=spacingLayer(layer),overlay=rushOverlay(layer),markBlocks=blockArt(layer)
   const aim=new T.Vector3(),eye=new T.Vector3(),temp=new T.Vector3(),target=new T.Vector3()
   let w=1,h=1,lastNight,paths,showing,lastTime=0,lastView,lastState
   const badges=[...el.querySelectorAll('[data-player]')]
@@ -140,7 +142,10 @@ export function gameView(el,initial){
       if(paired)return
     }
     const read=options.read
-    if(read)view='Read'
+    const study=options.block
+    if(study)view='Inspect'
+    else if(read)view='Read'
+    markBlocks(s,study,options.leadIn)
     const first=view==='Helmet'
     const mounted=first?wearer(s):-1
     const measuring=view==='Spacing'&&!!frames&&!s.kick
@@ -167,7 +172,7 @@ export function gameView(el,initial){
     }
     if(paths)paths.visible=ready&&!pending&&!s.defend&&!s.kick&&!directing
     los.visible=gain.visible=!s.kick&&!directing&&!isolated
-    highlight.visible=los.visible&&!passRush&&!measuring&&!isolated
+    highlight.visible=los.visible&&!study&&!passRush&&!measuring&&!isolated
     los.position.x=s.spot;gain.position.x=s.spot+s.distance
     progress.visible=!!(hit&&s.contact)
     firstTouch.visible=progress.visible&&s.progress-s.contact.x>.075
@@ -294,6 +299,7 @@ export function gameView(el,initial){
     }
     if(view==='Follow'||view==='Locked')splitCamera(s,view==='Locked'?options.other:null,cam.aspect,eye,target)
     if(read)readCamera(s,read,cam.aspect,eye,target)
+    if(study)blockCamera(s,study,cam.aspect,eye,target)
     if(measuring)overhead(s,cam.aspect,eye,target)
     if(!measuring&&eye.x< -9.4){eye.y+=-9.4-eye.x;eye.x=-9.4}
     const fov=hit?impactCamera(s,hit,cam.aspect,eye,target,options.angle):passRush?lineView(s,rush,options.rushAspect??cam.aspect,eye,target,options.other,options.otherRush):first?helmetPose(s,actors[mounted].userData.helmet,cam.aspect,eye,target,pan):
@@ -302,7 +308,7 @@ export function gameView(el,initial){
     if(cam.fov!==fov||cam.near!==near){cam.fov=fov;cam.near=near;cam.updateProjectionMatrix()}
     mask.visible=first
     if(first)fitCage(mask,cam)
-    const jump=!!read||passRush||first||!!isolated||measuring||directing||view==='Ball cam'||reset||lastView!==view||ready||s.time<lastTime||Math.abs(lastTime-s.time)>.16
+    const jump=!!study||!!read||passRush||first||!!isolated||measuring||directing||view==='Ball cam'||reset||lastView!==view||ready||s.time<lastTime||Math.abs(lastTime-s.time)>.16
     const alpha=jump?1:1-Math.exp(-(view==='Field level'?18:9)*Math.abs(lastTime-s.time))
     cam.position.lerp(eye,alpha);aim.lerp(target,alpha)
     cam.up.copy(up)
@@ -310,7 +316,7 @@ export function gameView(el,initial){
     // Project the edge marker with this frame's view after a phone rotates.
     cam.updateMatrixWorld()
     if(read)drawLanes(s,read,el.querySelector('.readPaths'),cam,temp,w,h)
-    const focusX=isolated||passRush||hit?target.x:x,focusZ=isolated||passRush||hit?target.z:z
+    const focusX=study||isolated||passRush||hit?target.x:x,focusZ=study||isolated||passRush||hit?target.z:z
     lights.key.target.position.set(focusX,0,focusZ)
     lights.key.position.set(focusX-21,35,focusZ-16)
     turf.draw(cam,actors,s)

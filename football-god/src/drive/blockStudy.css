@@ -1,0 +1,37 @@
+.inspectBlock,.blockBadge{position:absolute;bottom:12px;z-index:4;display:flex;align-items:center;gap:8px;border-radius:4px;background:#0a1013f5;border:1px solid #536167;font-size:13px;font-weight:650;line-height:1;height:37px;padding:0 12px}
+.inspectBlock{right:12px;color:var(--lime);border-color:#859c50}
+.driveField .inspectBlock:hover:not(:disabled),.driveField .inspectBlock:focus-visible{background:var(--lime);color:#121e10}
+.blockBadge{left:12px;font:12px var(--mono);pointer-events:none}
+.blockBadge strong,.blockNames b{color:var(--lime)}
+.blockBadge strong:last-of-type,.blockNames b:last-child{color:#ffae59}
+.blockSide h2{margin:6px 0}
+.blockSide small{color:var(--lime);font:11px var(--mono);text-transform:uppercase}
+.blockSide p{color:#bfced3;font-size:13px;line-height:1.55;margin:9px 0 15px}
+.blockSide dl{margin:10px 0}
+.blockNames,.blockSide dl div{display:flex;align-items:center;gap:6px;justify-content:space-between;font-size:12px;padding:9px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.blockSide dt{color:#b5c3cb}
+.blockSide dd{margin:0;font:11px var(--mono)}
+.blockSide button{display:flex;align-items:center;gap:10px;width:100%;margin-top:7px;padding:9px 11px;background:#1a2224;border-radius:4px;border:1px solid #485257;font-size:13px;font-weight:600}
+.blockSide button span{margin-left:auto;font:12px var(--mono)}
+.blockSide button[aria-pressed=true]{border-color:var(--lime);color:var(--lime);background:#26301d}
+.studyTransport{width:100%;display:flex;align-items:center;gap:10px}
+.studyTransport button{background:#242d32;padding:0 10px;font-weight:600;border-radius:4px;height:36px;font-size:12px;display:grid;place-items:center}
+.studyTransport button[aria-pressed=true]{color:var(--lime)}
+.studyTransport select{max-width:min(212px,35%);height:36px;font-size:12px}
+.studyTransport>span{font:12px var(--mono);min-width:49px;text-align:right}
+@media(max-width:680px){
+ .studyTransport{gap:5px;flex-wrap:wrap}
+ .studyTransport button,.studyTransport select{font-size:11px;padding-inline:5px;height:32px}
+ .inspectBlock,.blockBadge{bottom:8px;font-size:11px;padding:0 7px;height:32px;gap:5px}
+ .inspectBlock{right:8px}.blockBadge{left:8px}
+ .studyTransport>span{display:none}
+}
+@media(max-width:500px){
+ .blockBadge span:last-child{display:none}
+ .studyTransport select{max-width:48%}
+ .studyTransport input[type=range]{order:4;flex-basis:100%}
+ .studyTransport button:last-child{margin-left:auto}
+}
+@media(max-height:430px) and (orientation:landscape){
+ .inspectBlock,.blockBadge{height:30px;font-size:11px;bottom:6px}
+}
