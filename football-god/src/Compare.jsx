@@ -1,6 +1,7 @@
 import {unitName} from './lineups'
 import React,{useEffect,useState,useRef} from 'react'
 import {ArrowUpRight,ArrowLeftRight,ChevronRight,ChevronLeft,Link2,Unlink,RotateCcw,Play,Pause,Moon,Sun} from 'lucide-react'
+import FilmMatches from './FilmMatches.jsx'
 import PairReport from './PairReport'
 import {byID,mapped,rows,lineup,club,downText,result,gain,positionOf,viewAt,demo} from './data'
 import {timedSource} from './sources'
@@ -67,7 +68,16 @@ const presets=[
  ['Seattle · declined or enforced','2025-REG-01-048','2025-REG-01-133','shared'],
  ['Saints · two runs to the right','2025-REG-02-027','2025-REG-02-030','shared'],
  ['McCaffrey · quick out and corner','2025-REG-02-083','2025-REG-02-086','shared'],
- ['McCaffrey · right end vs New Orleans','2025-REG-02-042','2025-REG-02-057','shared']
+ ['McCaffrey · right end vs New Orleans','2025-REG-02-042','2025-REG-02-057','shared'],
+ ['Melbourne · two field goals','W01-123','W01-137','shared'],
+ ['Melbourne · third down to the right','W01-129','W01-136','shared'],
+ ['Rivers · closing carries','W01-143','W01-147','shared'],
+ ['Seattle · same 22 up the middle','2025-REG-01-094','2025-REG-01-095','shared'],
+ ['Robinson · consecutive carries','2025-REG-01-096','2025-REG-01-097','shared'],
+ ['Seattle · two yards to go','2025-REG-01-099','2025-REG-01-102','shared'],
+ ['Saints · same 22, pass and run','2025-REG-02-124','2025-REG-02-125','shared'],
+ ['Saints · same 22 at right tackle','2025-REG-02-112','2025-REG-02-129','shared'],
+ ['Saints · either side of the timeout','2025-REG-02-160','2025-REG-02-162','shared']
 ].filter(([,a,b])=>[a,b].every(id=>enabled.has(id)))
 // Some cuts start at different points in the play. Open these pairs on
 // the first sample visible on both sides, leaving earlier frames seekable.
@@ -252,6 +262,7 @@ export default function Compare({row,go,bookmark,resume}){
    <button aria-label="Later phase" disabled={index===phases.length-1} onClick={()=>to(index+1)}><ChevronRight size={19}/></button>
    <div className="duoRail">{phases.map((p,i)=><button key={i} className={i===index?'current':''} onClick={()=>to(i)}>{demo?['Formation','Front','Depth'][i]:phases.length>3?p.phase.replace('Development','Mid'):p.phase}</button>)}</div></>:<span>Choose each moment separately. Drag either camera to orbit.</span>}
   </div>
+  {!demo&&<FilmMatches key={pair[0].event} source={pair[0]} other={pair[1]} compare={both}/>}
   {!demo&&<PairReport pair={pair}/>}
   <div className="duoPair">{pair.map((r,i)=><Panel key={i} stamp={locked&&timed?phases[index].phase:null} row={r} side={i} other={pair[1-i]} idx={indices[i]} camera={camera} locked={locked} reset={reset} night={night} go={inspect}
    step={j=>step(i,j)} choose={id=>i?both(pair[0],byID.get(id)):both(byID.get(id),pair[1])}

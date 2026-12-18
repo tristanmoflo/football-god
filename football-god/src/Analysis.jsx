@@ -1,3 +1,4 @@
+import FilmMatches from './FilmMatches.jsx'
 import {disputedAlignment} from './alignment.js'
 import {unitName} from './lineups'
 import React,{useState} from 'react'
@@ -84,6 +85,7 @@ export default function Analysis({openForecast,row:r,idx,go,openFile,openPlayer,
  <div className="card"><div className="bar"><h3>Field plot</h3><span>{club(r.t)} →</span></div>
  <Plot row={r} frame={frame}/>
  <div className="legend"><b/>Line of scrimmage <b/>To gain {r.y!=null&&r.y!==0&&!frame&&<><b/>Credit</>}</div></div>
+ <FilmMatches source={r}/>
  {people.length>0?<section className="card"><div className="bar"><h3>{r.phase==='LAB'?'Positions':obs.length?'On film':'Credited roles'} · {people.length}</h3>{people.length>4&&<button className="link" onClick={()=>show(!all)}>{all?'Less':'View all'}</button>}</div>
  <div className="roster">{people.slice(0,all?undefined:4).map(([t,n,name,note])=>{
  const found=lookup(r,t,n)
