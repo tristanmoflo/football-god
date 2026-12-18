@@ -3,7 +3,7 @@ import {Gamepad2,RotateCcw} from 'lucide-react'
 import {practiceLog,clearLog,statsFor,moveStats,readStats,alternateTargets,shells} from './practice'
 import {useReportHistory} from '../reportHistory'
 import {adjustmentText} from './audible.js'
-import {laneStats,pickedName} from './laneStats.js'
+import {laneStats,motionStats,pickedName} from './laneStats.js'
 import {laneLabels} from './laneRead.js'
 import {moveLabel} from './branches'
 import {calls,names,PRESSURE_YARDS} from './engine'
@@ -71,6 +71,21 @@ function AdjustmentReport({rows}){
    <small>Small samples and different game situations can skew these comparisons.</small>
  </div>
 }
+function MotionReport({rows}){
+ const stats=motionStats(rows)
+ if(!stats)return null
+ return <div className="practiceMoves">
+  <h2>Defender movement</h2>
+  <p>All three guided lanes from {stats.n} distinct {stats.n===1?'handoff':'handoffs'}. A retry replaces your pick for that situation.</p>
+  <table aria-label="Defender movement">
+   <thead><tr><th scope="col">Distance</th><th scope="col">Picked</th><th scope="col">Avg yd</th><th scope="col">1st or TD</th></tr></thead>
+   <tbody>{stats.bins.map(({label,n,picked,sum,converted})=><tr key={label}>
+    <th scope="row">{label}</th><td>{ratio(picked,n)}</td><td>{n?signed(sum/n):'—'}</td><td>{ratio(converted,n)}</td>
+   </tr>)}</tbody>
+  </table>
+  <small>Distance tracks the nearest defender at handoff against the moving lane center over the last 0.20 s. Steady means less than 0.10 yd change. Calls and fronts can skew these averages.</small>
+ </div>
+}
 function LaneReport({rows,start}){
  const report=laneStats(rows)
  if(!report.n)return null
@@ -90,6 +105,7 @@ function LaneReport({rows,start}){
     <strong>{ratio(call.top,call.n)}</strong>
    </div>)}
    <p>Each choice uses three guided runs from one handoff. A conversion counts here only if at least one lane earned it. Your live results include later cuts and steering.</p>
+   <MotionReport rows={rows}/>
   </div>
   <div className="nextRead">
    {next?<><small>{next.miss?'Missed first down':'Another lane gained more'}</small>

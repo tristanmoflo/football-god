@@ -35,3 +35,9 @@
 @media(max-height:430px) and (orientation:landscape){
  .inspectBlock,.blockBadge{height:30px;font-size:11px;bottom:6px}
 }
+.laneTrace{padding:9px 10px 8px;border:1px solid var(--line);border-radius:4px;background:#0e171c}
+.laneTrace header,.laneTrace footer{display:flex;align-items:center;justify-content:space-between;font-size:12px;gap:4px;flex-wrap:wrap;color:#b5c3cb}
+.laneTrace svg{display:block;width:100%;margin:7px 0 2px;overflow:visible}
+.laneTrace b,.laneTrace strong{font:500 11px var(--mono);color:var(--lime)}
+.laneTrace strong{color:#91d8ff}
+.readScout small.readChange,.readReview small.readChange{letter-spacing:-.03em}

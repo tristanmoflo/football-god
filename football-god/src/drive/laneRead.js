@@ -19,12 +19,15 @@ export const laneLabels=(concept,version=2)=>(version===2?movingLanes:lanes)[con
 export const canRead=s=>!!(s&&!s.kick&&!s.defend&&lanes[s.concept]&&calls[s.concept].run)
 export const atMesh=s=>canRead(s)&&s.carrier===5&&s.phase==='carry'&&s.time===s.catchTime&&!s.contact&&!s.verdict
 export const lessonRun={concept:8,scheme:2,seed:2,spot:41,down:3,distance:4,readBlocks:true}
+export function laneCenter(a,b){
+ return a&&b?(a.z+b.z)/2:a?a.z+2.55:b.z-2.55
+}
 export function readFront(s,version=2){
  if(!atMesh(s))return null
  const p=s.players
  const gates=(version===2?movingLanes:lanes)[s.concept].map(([label,left,right],index)=>{
   const a=p[left],b=p[right]
-  const z=a&&b?(a.z+b.z)/2:a?a.z+2.55:b.z-2.55
+  const z=laneCenter(a,b)
   const x=s.spot+.6
   const defender=p.slice(11).reduce((best,d)=>{
    const distance=Math.hypot(d.x-x,d.z-z)

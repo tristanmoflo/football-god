@@ -1,6 +1,8 @@
 import {canRead,laneLabels} from './laneRead.js'
 
-// Store only three simulation outcomes and the selected lane. The live
+import {traceLane,trend} from './laneMotion.js'
+
+// Save the three guided outcomes and a distance change for each. The live
 // result already lives on the row and can include a late user override.
 export function recordLanes(s,g){
  if(!g||!canRead(s)||!s.verdict||!Array.isArray(g.lanes)||g.lanes.length!==3)return
@@ -11,7 +13,8 @@ export function recordLanes(s,g){
   const branch=g.lanes[i],start=branch?.frames?.[0],v=branch?.verdict
   if(branch?.gate?.index!==i||start?.paths!==s.paths||start.step!==g.read?.step||
     !Number.isFinite(v?.gain)||typeof v.first!=='boolean'||typeof v.touch!=='boolean')return
-  trials.push({gain:v.gain,converted:v.first||v.touch})
+  const delta=traceLane(g.actual,g.read,branch.gate)?.delta
+  trials.push({gain:v.gain,converted:v.first||v.touch,...(delta==null?{}:{delta})})
  }
  return {pick,trials,manual:!!g.manual,version:g.read.version,perimeter:!!s.perimeter}
 }
@@ -57,4 +60,25 @@ export function laneStats(rows){
  const next=[...recent.values()].filter(x=>!x.longest)
   .sort((a,b)=>Number(b.miss)-Number(a.miss)||b.yards-a.yards)[0]
  return {n:samples.length,moving:recent.size,opportunity,converted,top,manual,extra,calls:[...byCall.values()],next}
+}
+
+// A repeated handoff is one situation. Only its most recent pick enters
+// the decision column. Each distinct handoff contributes three trials.
+export function motionStats(rows){
+ const latest=new Map()
+ for(const r of rows){
+  if(!hasLanes(r)||r.lanes.version!==2||!r.lanes.perimeter||
+     !r.lanes.trials.every(t=>Number.isFinite(t.delta)&&Math.abs(t.delta)<10))continue
+  latest.set(identity(r),r.lanes)
+ }
+ if(!latest.size)return
+ const bins=['Closing','Steady','Widening'].map(label=>({label,n:0,picked:0,sum:0,converted:0}))
+ for(const {pick,trials} of latest.values())trials.forEach((t,i)=>{
+  const bin=bins.find(b=>b.label===trend(t.delta))
+  bin.n++
+  bin.sum+=t.gain
+  if(i===pick)bin.picked++
+  if(t.converted)bin.converted++
+ })
+ return {n:latest.size,bins}
 }

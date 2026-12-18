@@ -1,6 +1,7 @@
 import React,{useEffect} from 'react'
 import {ArrowLeft,ScanEye,Play,Pause,RotateCcw} from 'lucide-react'
 import {studyBlock,leverage} from './blockStudy.js'
+import {traceLane,trendText} from './laneMotion.js'
 import {TICK} from './engine.js'
 import './blockStudy.css'
 
@@ -57,6 +58,27 @@ export function StudyTransport({study,change,read,frames,blocked}){
    <button aria-pressed={!!above} onClick={()=>change({...study,above:!above})} aria-label="Overhead block view">{above?'Close-up':'Overhead'}</button>
  </div>
 }
+function LaneTrace({frames,read,study}){
+ const trace=traceLane(frames,read,study.gate)
+ if(!trace)return null
+ const {path,start,delta}=trace
+ const max=Math.max(1,...path)
+ const x=i=>i*240/read.step
+ const y=d=>45-40*d/max
+ const line=path.map((d,i)=>x(i)+','+y(d)).join(' ')
+ const here=path[study.step]
+ return <div className="laneTrace">
+  <header><span>#{study.gate.defender.number} to lane center</span><strong>{here.toFixed(2)} yd</strong></header>
+  <svg viewBox="0 0 240 50" role="img" aria-label={'Distance from '+path[0].toFixed(2)+' yards at snap to '+path.at(-1).toFixed(2)+' at handoff'}>
+   <rect x={x(start)} width={240-x(start)} height="45" fill="#bffd4713"/>
+   <path d="M0 5H240 M0 25H240 M0 45H240" stroke="#647378" strokeOpacity=".36" strokeDasharray="3 4"/>
+   <polyline points={line} fill="none" stroke="#91d8ff" strokeWidth="1.75" strokeLinejoin="round"/>
+   <line x1={x(study.step)} x2={x(study.step)} y1="0" y2="45" stroke="#fff" strokeWidth=".8"/>
+   <circle cx={x(study.step)} cy={y(here)} r="3" fill="#c3ff4a"/>
+  </svg>
+  <footer><span>Final 0.20 s</span><b>{trendText(delta)}</b></footer>
+ </div>
+}
 export function BlockSide({study,read,frames,change}){
  const {a,b,tied,engaged,alignment,flow,separation}=leverage(frames[study.step],study)
  return <div className="blockSide">
@@ -70,6 +92,7 @@ export function BlockSide({study,read,frames,change}){
    <div><dt>#{b.number} across field</dt><dd>{flow}</dd></div>
    <div><dt>#{a.number} at this instant</dt><dd>{tied?'Engaged with #'+b.number:engaged?'On #'+engaged.number:'No engagement'}</dd></div>
   </dl>
+  <LaneTrace frames={frames} read={read} study={study}/>
   <p>Left and right follow the offense. The rings mark each player’s feet. Trails show where they came from.</p>
   {read.gates.map((gate,i)=><button key={i} aria-pressed={study.gate===gate}
    onClick={()=>change({...studyBlock(frames,read,i),step:study.step,above:study.above})}>

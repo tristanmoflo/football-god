@@ -586,7 +586,7 @@ export default function Drive({row,go,blocked,retry,report,match,startGame,saved
         {drill?.row&&finished&&<ShortReview {...{s,drill,alt}} replay={a=>replayAt(0,false,a)}/>}
         {match&&ready&&<MatchOptions {...{match,s,choose:special}}/>}
         {!finished&&s.kick&&<KickPanel s={s} choose={special} disabled={!ready}/>}
-        {study?<BlockSide study={study} read={g.read} frames={g.actual} change={inspect}/>:waiting&&<ReadScout read={g.read}/>}
+        {study?<BlockSide study={study} read={g.read} frames={g.actual} change={inspect}/>:waiting&&<ReadScout read={g.read} frames={g.actual}/>}
         {!waiting&&!drill&&!finished&&!s.kick&&<><div className="driveHead"><h2>{s.defend?'Coverage':'Play call'}</h2><span>{drill?'Rep '+(drill.index+1):'Snap '+((match?.m.records.length??log.length)+1)}</span></div>
         {s.defend?<DefensiveCall s={s} choose={scheme=>chooseCall({...s,scheme})} disabled={!ready}/>:<>
         {!match&&ready&&<label className="labShell">Practice against
