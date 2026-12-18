@@ -13,9 +13,9 @@ export default function FilmMatches({source,other,compare,frame}){
  function remember(e,id){
   if(e.defaultPrevented||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||e.button!==0)return
   const route='#'+source.event
-  const matches={id,frame,panel:menu.current.closest('.analysis')?.scrollTop,
+  const matches={id,panel:menu.current.closest('.analysis')?.scrollTop,
     list:menu.current.closest('.sideBody')?.scrollTop}
-  history.replaceState({route,event:source.event,matches,scroll:window.scrollY},'',route)
+  history.replaceState({route,event:source.event,frame,matches,scroll:window.scrollY},'',route)
  }
  const shown=useMemo(()=>demo?[]:similarPlays(source,other?mapped.filter(r=>r.event!==other.event):mapped),[source,other])
  const menu=useRef(null)

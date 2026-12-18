@@ -38,24 +38,34 @@ const filters={
   'Broadcast gaps':r=>broadcastGaps.has(r.event),
   'Sideline views':r=>sidelines.has(r.event)
 }
+// A cut in one video stays on the ledger when another source fills it.
+const gaps=rows.filter(filters['Broadcast gaps'])
+const waiting=gaps.filter(r=>!r.frames?.length&&r.film!=='Partial')
 const metricList=[['Games',summaries.length],['Indexed events',totals.events],['Partly reviewed',totals.partial],
   ['Mapped plays',totals.mapped],['Sampled moments',totals.moments],['Positions',totals.positions],['Player notes',totals.notes]]
 export default function Coverage({row,go,openFile,resume}){
  const details=useRef(null),results=useRef(null)
  const [chosen,pick]=useState(games.has(resume?.chosen)?resume.chosen:row.game_id)
- const [filter,show]=useState(Object.hasOwn(filters,resume?.filter)?resume.filter:'All events')
+ const [filter,setFilter]=useState(Object.hasOwn(filters,resume?.filter)?resume.filter:'All events')
+ const [waitingOnly,setWaitingOnly]=useState(filter==='Broadcast gaps'&&resume?.waitingOnly===true)
+ function show(next){
+  setFilter(next)
+  setWaitingOnly(false)
+ }
  useLayoutEffect(()=>{
   if(Number.isFinite(resume?.offset))results.current.scrollTop=resume.offset
  },[resume])
- useReportHistory('#coverage',row,{chosen,filter},results)
+ const selection={chosen,filter,waitingOnly}
+ useReportHistory('#coverage',row,selection,results)
  const game=summaries.find(g=>g.id===chosen)||summaries[0]
  const {list,r}=game
  const side=filter==='Sideline views'
- const inspect=filter==='Conflicting tags'||filter==='Broadcast gaps'||side
- const subset=(inspect?rows:list).filter(filters[filter])
+ const isGap=filter==='Broadcast gaps'
+ const inspect=filter==='Conflicting tags'||isGap||side
+ const subset=isGap?(waitingOnly?waiting:gaps):(inspect?rows:list).filter(filters[filter])
  const reveal=()=>{if(innerWidth<=960)requestAnimationFrame(()=>details.current?.scrollIntoView({block:'start'}))}
  const select=key=>{pick(key);show('All events');reveal()}
- const tableKey=(inspect?'all':chosen)+filter
+ const tableKey=(inspect?'all':chosen)+filter+(waitingOnly?'-waiting':'')
  return <main className="coverage">
    <div className="coverageTop"><h1>Study coverage</h1>
      <button className="link" onClick={()=>openFile('READ-FIRST.md')}>Source notes <ArrowUpRight size={13}/></button>
@@ -77,7 +87,7 @@ export default function Coverage({row,go,openFile,resume}){
       <p>Each mark represents an indexed event in game order, including stoppages. Only sampled positions appear in the field view.</p>
       <div className="coverageChecks">
        <button aria-pressed={filter==='Conflicting tags'} onClick={()=>{show('Conflicting tags');reveal()}}><Focus size={17}/>Conflicting tags <b>{totals.conflicts}</b><ChevronRight size={15}/></button>
-       <button aria-pressed={filter==='Broadcast gaps'} onClick={()=>{show('Broadcast gaps');reveal()}}><FileSearch size={17}/>Broadcast gaps <b>{broadcastGaps.size}</b><ChevronRight size={15}/></button>
+       <button aria-pressed={isGap} onClick={()=>{show('Broadcast gaps');reveal()}}><FileSearch size={17}/>Broadcast gaps <b>{gaps.length}</b><ChevronRight size={15}/></button>
        <button aria-pressed={side} onClick={()=>{show('Sideline views');reveal()}}><Video size={17}/>Sideline views <b>{viewCount}</b><ChevronRight size={15}/></button>
       </div>
     </section>
@@ -89,16 +99,21 @@ export default function Coverage({row,go,openFile,resume}){
        <div key={k}><small>{k}</small><b>{v}</b></div>)}</div>
        <p>{game.fullLineups} of {game.mapped} mapped plays have both 11-player lists. A listed player can be off camera.</p>
      </>:side?<p>Only timed sideline observations appear here. Each link opens the source at the recorded moment. A gesture alone cannot establish a play call or its recipient.</p>:
-       <p>{filter==='Conflicting tags'?'The log mentions shotgun and FTN lists under center. The pre-snap model leaves out this tag even when a later film check supports one source.':'These specific edits skip the target play. Open the source to check the cut.'}</p>}
-     <div className="coverageStrip"><b>{subset.length} {subset.length===1?'event':'events'}{side&&' · '+viewCount+(viewCount===1?' view':' views')}</b>
+       isGap?<div className="coverageGaps">
+         <p>Each linked edit skips a play. Other sources show at least part of {gaps.length-waiting.length} of these plays.</p>
+         <label><input type="checkbox" checked={waitingOnly} onChange={e=>setWaitingOnly(e.target.checked)} aria-controls="coverageResults"/>
+           Only plays awaiting footage <b>{waiting.length}</b>
+         </label>
+       </div>:<p>The log mentions shotgun and FTN lists under center. The pre-snap model leaves out this tag even when a later film check supports one source.</p>}
+     <div className="coverageStrip"><b aria-live="polite">{subset.length} {subset.length===1?'event':'events'}{side&&' · '+viewCount+(viewCount===1?' view':' views')}</b>
       {inspect?<button className="link" onClick={()=>show('All events')}>Back to {club(r.opp)}</button>:
       <Link href={sourceFor(r).book?.split('#')[0]}>Gamebook</Link>}</div>
-     <div className="coverageList" key={tableKey} ref={results}>
-      {!subset.length&&<p>{side?'This study has no timed sideline observations.':'No events match this filter. Choose another game or review status.'}</p>}
+     <div className="coverageList" id="coverageResults" key={tableKey} ref={results}>
+      {!subset.length&&<p>{side?'This study has no timed sideline observations.':waitingOnly?'No listed gaps are awaiting footage.':'No events match this filter. Choose another game or review status.'}</p>}
       {subset.map(v=>{
         const gap=broadcastGaps.get(v.event),review=alignmentReviews.get(v.event)
         return <article key={v.event}>
-         <button onClick={()=>go(v.event,'#coverage',{chosen,filter,offset:results.current.scrollTop})}><div>
+         <button onClick={()=>go(v.event,'#coverage',{...selection,offset:results.current.scrollTop})}><div>
           {side&&<small>{v.season} · {seasonWeek(v)} · SF / {club(v.opp)}</small>}
           <small>{v.event} · Q{v.q} {v.clock} · {downText(v)}</small>
           <b>{label(v)}</b></div>

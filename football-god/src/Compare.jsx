@@ -205,11 +205,11 @@ export default function Compare({row,go,bookmark,resume}){
  const indices=locked?phases[index].indices:cursor
  const stop=timed?(pair[0].frame_times[indices[0]]??pair[1].frame_times[indices[1]]):index
  const href='#compare/'+pair[0].event+'/'+pair[1].event+'/'+(timed?'time':'phase')+'/'+stop
- const inspect=id=>go(id,href,{camera,independent:locked?null:cursor})
+ const inspect=(id,frame)=>go(id,href,{camera,independent:locked?null:cursor},frame)
  // Keep the address copyable while seeking or replacing one side. The
  // history entry preceding this comparison still points to the film list.
  useEffect(()=>{
-  if(run||!location.hash.startsWith('#compare/'))return
+  if(!location.hash.startsWith('#compare/'))return
   const filters={camera,independent:locked?null:cursor}
   const prior=history.state?.route===location.hash?history.state:{}
   if(location.hash===href&&JSON.stringify(prior.filters)===JSON.stringify(filters))return
@@ -218,7 +218,7 @@ export default function Compare({row,go,bookmark,resume}){
   }catch{
    // Browsers can throttle history writes during rapid scrubbing.
   }
- },[href,locked,cursor,camera,run])
+ },[href,locked,cursor,camera])
  function changeSync(mode){
   play(false)
   const side=indices[0]>=0?0:1
@@ -283,7 +283,7 @@ export default function Compare({row,go,bookmark,resume}){
   </div>
   {!demo&&<FilmMatches key={pair[0].event} source={pair[0]} other={pair[1]} compare={both}/>}
   {!demo&&<PairReport pair={pair}/>}
-  <div className="duoPair">{pair.map((r,i)=><Panel key={i} stamp={locked&&timed?phases[index].phase:null} row={r} side={i} other={pair[1-i]} idx={indices[i]} camera={camera} locked={locked} reset={reset} night={night} go={inspect}
+  <div className="duoPair">{pair.map((r,i)=><Panel key={i} stamp={locked&&timed?phases[index].phase:null} row={r} side={i} other={pair[1-i]} idx={indices[i]} camera={camera} locked={locked} reset={reset} night={night} go={id=>inspect(id,indices[i])}
    step={j=>step(i,j)} choose={id=>i?both(pair[0],byID.get(id)):both(byID.get(id),pair[1])}
    channel={{attach:fn=>bus.current.senders[i]=fn,last:()=>bus.current.linked&&bus.current.orbit,
     send:v=>{if(bus.current.linked){bus.current.orbit=v;bus.current.senders[1-i]?.(v)}}}}/>)}</div>

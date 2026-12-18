@@ -77,14 +77,15 @@ function readLocation(){
  const hash=location.hash
  const pair=readPair(hash)
  const tab=pair?'Compare':(hash==='#drive'||hash==='#match')?'Drive':reports[hash]&&(!demo||hash==='#practice')?'Insights':'Film room'
- const saved=history.state?.route===hash&&(tab!=='Film room'||history.state.matches)?history.state:null
+ const saved=history.state?.route===hash&&(tab!=='Film room'||history.state.matches||Number.isInteger(history.state.frame))?history.state:null
  const play=pair?.first||byID.get(saved?.event)||byID.get(hash.slice(1))||byID.get('W01-044')||rows[0]
  let retry=hash==='#drive'&&saved?.trial?practiceLog().rows.find(s=>trialKey(s)===saved.trial):null
  if(hash==='#drive'&&Number.isInteger(saved?.snap)){
   const game=loadMatch()
   if(game?.over&&game.seed===saved.gameSeed)retry=trialFrom(game,saved.snap)
  }
- return {tab,pair,report:reports[hash]||'Study coverage',game:hash==='#match',play,saved,retry}
+ const frame=tab==='Film room'&&play.event===saved?.event&&Number.isInteger(saved.frame)&&play.frames?.[saved.frame]?saved.frame:0
+ return {tab,pair,frame,report:reports[hash]||'Study coverage',game:hash==='#match',play,saved,retry}
 }
 function App(){
  const [entry,enter]=useState(readLocation)
@@ -106,16 +107,15 @@ function App(){
  },[tab,report,entry,r])
  const [folder,setFolder]=useState(false)
  const [focus,file]=useState(null),[person,who]=useState(null)
- const [idx,setIdx]=useState(0),[selected,setSelected]=useState('')
+ const [idx,setIdx]=useState(entry.frame),[selected,setSelected]=useState('')
  const saved=entry.saved?.route===location.hash?entry.saved:null
  useLayoutEffect(()=>{
   if(tab==='Film room'&&saved?.matches&&r.event===saved.event){
    const menu=document.querySelector('.analysis .filmMatches')
-   const {frame,id,list,panel}=saved.matches
+   const {id,list,panel}=saved.matches
    const target=Array.from(menu?.querySelectorAll('a')||[]).find(a=>a.dataset.match===id)
    if(target){
     menu.open=true
-    if(r.frames?.[frame])setIdx(frame)
     menu.closest('.sideBody')?.scrollTo(0,list||0)
     menu.closest('.analysis')?.scrollTo(0,panel||0)
     window.scrollTo(0,saved.scroll||0)
@@ -128,28 +128,43 @@ function App(){
   if(Number.isFinite(saved?.scroll))window.scrollTo(0,saved.scroll)
   else if(innerWidth<900)window.scrollTo(0,0)
  },[tab,report,saved])
+ // Remember the selected sample in this history entry only. A shared
+ // play URL still opens at the first available sample on another device.
+ useLayoutEffect(()=>{
+  const route='#'+r.event
+  if(tab!=='Film room'||location.hash!==route||!r.frames?.[idx])return
+  const previous=history.state?.route===route?history.state:{}
+  if(previous.frame===idx)return
+  try{
+   history.replaceState({...previous,route,event:r.event,frame:idx},'',route)
+  }catch{
+   // Rapid scrubbing may temporarily exceed the browser's write limit.
+  }
+ },[tab,r,idx])
  useEffect(()=>{
   if(selected&&tab==='Film room'&&innerWidth<900)document.querySelector('.screen')?.scrollIntoView({block:'nearest'})
  },[selected,tab])
  const game=games.get(r.game_id),i=game.indexOf(r)
- function go(id,save=true){
+ function go(id,save=true,moment){
   if(!byID.has(id))return
+  const frame=Number.isInteger(moment)&&byID.get(id).frames?.[moment]?moment:0
   if(save){
-   if(location.hash!=='#'+id)history.pushState({},'','#'+id)
-   enter({tab:'Film room',play:byID.get(id)})
+   const route='#'+id
+   if(location.hash!==route)history.pushState({route,event:id,frame},'',route)
+   enter({tab:'Film room',play:byID.get(id),frame})
   }
-  set(byID.get(id));nav('Film room');setIdx(0);setSelected('');find(false);open(false)
+  set(byID.get(id));nav('Film room');setIdx(frame);setSelected('');find(false);open(false)
   document.querySelector('.viewer')?.scrollTo(0,0)
   if(innerWidth<900)window.scrollTo(0,0)
  }
  // Keep the drill-down's starting point in the current tab. The URL itself
  // remains a plain report or play link that can open with a different study.
- function inspect(id,route,filters){
+ function inspect(id,route,filters,frame){
   if(!byID.has(id))return
   const state={route,filters,event:r.event,scroll:window.scrollY,workspace:document.querySelector('.workspace')?.scrollTop}
-  if(location.hash===route)history.replaceState(state,'',route)
+  if(location.hash===route||route.startsWith('#compare/')&&location.hash.startsWith('#compare/'))history.replaceState(state,'',route)
   else history.pushState(state,'',route)
-  go(id)
+  go(id,true,frame)
  }
  function openCompare(){
   const route=initialComparison(r)
@@ -187,7 +202,7 @@ function App(){
  useEffect(()=>{
   const pop=()=>{
    const next=readLocation()
-   enter(next);repeat(next.retry);go(next.play.event,false);nav(next.tab)
+   enter(next);repeat(next.retry);go(next.play.event,false,next.frame);nav(next.tab)
    if(next.tab==='Insights')setReport(next.report)
   }
   const key=e=>{
