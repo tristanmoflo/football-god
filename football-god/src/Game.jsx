@@ -2,6 +2,7 @@ import React,{useState} from 'react'
 import {ArrowUpRight,ChevronRight} from 'lucide-react'
 import {games,club,readTable,seasonWeek,result,num} from './data'
 import {Link} from './Library'
+import {useReportHistory} from './reportHistory'
 import './Game.css'
 const totals=[...readTable('Team-Totals.csv'),...readTable('2025/Gamebook-Totals.csv')]
 function lines(t){
@@ -31,13 +32,19 @@ function Flow({game,go}){
  {scoringPass&&<button className="scorePick" onClick={()=>go(scoringPass.event)}>{scoringPass.event} · {club(scoringPass.scoring_team)} +{scoringPass.points} · {result(scoringPass)} · Q{scoringPass.q} {scoringPass.clock} <ArrowUpRight size={16}/></button>}
  <div className="scoreEvents">{scoring.map(p=><button key={p.event} className={p.scoring_team==='SF'?'homeScore':'awayScore'} onClick={()=>go(p.event)} onMouseEnter={()=>pick(p)} onFocus={()=>pick(p)}><small>Q{p.q} · {p.clock}</small><b>{p.sf_after}–{p.opp_after}</b>{club(p.scoring_team)} +{p.points}</button>)}</div></section>
 }
-export default function Game({row,go}){
- const [id,set]=useState(row.game_id),[scope,show]=useState(games.get(row.game_id).some(p=>p.frames)?'3D':'All events')
+const filters={'3D':p=>!!p.frames,'Film':p=>p.film==='Partial','Third down':p=>p.down==3&&p.k!=='No play'&&!p.exclude,'Fourth down':p=>p.down==4&&p.k!=='No play'&&!p.exclude,'Scores':p=>p.points,'Coach accounts':p=>!!p.coach,'All events':()=>true}
+export default function Game({row,go,resume={}}){
+ const restore=games.has(resume?.id)
+ const [id,set]=useState(restore?resume.id:row.game_id)
+ const [scope,show]=useState(()=>{
+  if(restore&&typeof resume.scope==='string'&&Object.hasOwn(filters,resume.scope))return resume.scope
+  return games.get(id).some(filters['3D'])?'3D':'All events'
+ })
+ useReportHistory('#game',row,{id,scope})
  const game=games.get(id),last=game.at(-1),opp=club(last.opp)
  const refs=totals.filter(t=>(t.game_id||t.game)===id)
  const sf=refs.find(t=>t.team==='SF'),other=refs.find(t=>t.team!=='SF')
  const a=sf&&lines(sf),b=other&&lines(other)
- const filters={'3D':p=>!!p.frames,'Film':p=>p.film==='Partial','Third down':p=>p.down==3&&p.k!=='No play'&&!p.exclude,'Fourth down':p=>p.down==4&&p.k!=='No play'&&!p.exclude,'Scores':p=>p.points,'Coach accounts':p=>!!p.coach,'All events':()=>true}
  const filtered=game.filter(filters[scope])
  return <section className="gamesPanel">
  <div className="libHead"><h1>Game report</h1><select value={id} aria-label="Report game" onChange={e=>{set(e.target.value);show('All events')}}>{[...games].map(([key,[r]])=><option key={key} value={key}>{r.season} · {seasonWeek(r)} · SF vs {club(r.opp)}</option>)}</select></div>

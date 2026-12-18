@@ -1,3 +1,4 @@
+import {useReportHistory} from './reportHistory'
 import React,{useMemo,useState} from 'react'
 import {ChevronRight,Download,ArrowRight} from 'lucide-react'
 import {rows,stops,club,readTable,downText,seasonWeek,result,download} from './data'
@@ -146,6 +147,7 @@ export default function Rematch({row,go,resume={}}){
  const [mode,show]=useState(resume.mode||'Rates'),[held,pick]=useState(resume.held)
  const [cut,choose]=useState(resume.cut||''),[rank,sort]=useState(!!resume.rank)
  const tests=useMemo(()=>evaluate(ordered,sf),[ordered,sf])
+ useReportHistory('#rematches',row,{opp,sf,earlier,later,metric,miss,mode,held,cut,rank})
  if(!rivals.size)return <main className="rematch">No repeated opponents available.</main>
  const games=rivals.get(opp)
  const b=which(games.slice(1),later)||games.at(-1)

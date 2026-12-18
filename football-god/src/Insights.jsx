@@ -4,6 +4,7 @@ import {
   ListFilter, NotebookText, Table2, X
 } from 'lucide-react'
 import { teamInsights } from './analysis.js'
+import { useReportHistory } from './reportHistory'
 import './Insights.css'
 
 const pct = (rate, decimals = 1) => rate == null ? '—' : (rate * 100).toFixed(decimals) + '%'
@@ -104,15 +105,17 @@ function Outcome({ r }) {
     {r.converted === true ? ' · Converted' : r.converted === false ? ' · Stopped' : ''}</span>
 }
 
-function Plays({ card, game, clear, events, go }) {
-  const [filter, setFilter] = useState('samples')
-  const [page, setPage] = useState(0)
+function playLists(card, game, events) {
   const labels = titles[card.metric]
-  const lists = [
+  return [
     ['samples', 'All plays'], ['wins', labels[0]], ['losses', 'Counterexamples'], ['baseSamples', 'Baseline']
   ].map(([key, title]) => ({
     key, title, ids: game ? card[key].filter(id => events.get(id).game_id === game.key) : card[key]
   }))
+}
+
+function Plays({ card, game, clear, events, go, log }) {
+  const { lists, filter, page, select } = log
   const ids = lists.find(l => l.key === filter).ids
   const start = page * pageSize
   return <section className="ins-plays">
@@ -123,9 +126,9 @@ function Plays({ card, game, clear, events, go }) {
     </div>
     <div className="ins-tabs">
       {lists.map(({key, title, ids}) => <button type="button" key={key} aria-pressed={key === filter}
-        onClick={() => { setFilter(key); setPage(0) }}>{title} <span>{ids.length}</span></button>)}
+        onClick={() => select(key, 0)}>{title} <span>{ids.length}</span></button>)}
     </div>
-    <div className="ins-explain">{filter === 'losses' ? labels[1] + ' in the selected situation' :
+    <div className="ins-explain">{filter === 'losses' ? titles[card.metric][1] + ' in the selected situation' :
       filter === 'baseSamples' ? card.baseLabel : card.label}</div>
     {ids.slice(start, start + pageSize).map(id => {
       const r = events.get(id)
@@ -141,16 +144,13 @@ function Plays({ card, game, clear, events, go }) {
     {!ids.length && <p className="ins-empty">No plays in this group{game ? ' for this game' : ''}.</p>}
     {ids.length > pageSize && <div className="ins-pagination">
       <span aria-live="polite">{start + 1}–{Math.min(start + pageSize, ids.length)} of {ids.length}</span>
-      <button type="button" aria-label="Previous plays" disabled={!page} onClick={() => setPage(page - 1)}><ChevronLeft size={16}/></button>
-      <button type="button" aria-label="Next plays" disabled={start + pageSize >= ids.length} onClick={() => setPage(page + 1)}><ChevronRight size={16}/></button>
+      <button type="button" aria-label="Previous plays" disabled={!page} onClick={() => select(filter, page - 1)}><ChevronLeft size={16}/></button>
+      <button type="button" aria-label="Next plays" disabled={start + pageSize >= ids.length} onClick={() => select(filter, page + 1)}><ChevronRight size={16}/></button>
     </div>}
   </section>
 }
 
-function Breakdown({ card, events, go }) {
-  const [picked, pick] = useState(null)
-  const games = useMemo(() => playsByGame(card, events), [card, events])
-  const game = games.find(g => g.key === picked)
+function Breakdown({ card, events, go, games, game, pick, log }) {
   const small = card.n < 20 || card.games < 3 || card.baseN < 20
   return <div className="ins-breakdown">
     <section className="ins-comparison">
@@ -166,7 +166,7 @@ function Breakdown({ card, events, go }) {
       <div className="ins-legend"><span><i/> Rate</span><span><i/> 95% Wilson interval</span>
         {small && <b>Small sample</b>}
       </div>
-      <Games games={games} picked={picked} pick={pick} label={card.metric} />
+      <Games games={games} picked={game?.key} pick={pick} label={card.metric} />
       <details className="ins-method">
         <summary><Info size={14} /> How to read this comparison <ChevronDown size={15}/></summary>
         <p>{card.caveat} The difference is in percentage points. Each game bar shows its own rate. Only games with qualifying plays appear.</p>
@@ -177,7 +177,7 @@ function Breakdown({ card, events, go }) {
         </div>}
       </details>
     </section>
-    <Plays key={picked || 'all'} card={card} game={game} clear={() => pick(null)} events={events} go={go} />
+    <Plays card={card} game={game} clear={() => pick(null)} events={events} go={go} log={log} />
   </div>
 }
 
@@ -201,42 +201,49 @@ function Research({ season, openFile }) {
   </section>
 }
 
-export default function Insights({ row, rows, go, openFile }) {
-  const [seasonPhase, setPeriod] = useState(() => period(row || rows[0]))
-  const [team, setTeam] = useState('SF')
-  const [choice, choose] = useState('')
-  const [season, phase] = seasonPhase.split('/')
+export default function Insights({ row, rows, go, openFile, resume = {} }) {
+  const [state, set] = useState(resume)
   const { periods, events } = useMemo(() => ({
     periods: [...new Set(rows.map(period))].sort().reverse(),
     events: new Map(rows.map(r => [r.event, r]))
   }), [rows])
+  const seasonPhase = periods.includes(state.seasonPhase) ? state.seasonPhase : period(row || rows[0])
+  const [season, phase] = seasonPhase.split('/')
   const teams = useMemo(() => [...new Set(rows.filter(r => period(r) === seasonPhase).map(r => club(r.opp)))].sort(), [rows, seasonPhase])
+  const team = state.team === 'OPP' || teams.includes(state.team) ? state.team : 'SF'
   const cards = teamInsights(rows, season, team, phase)
-  const selected = cards.find(c => c.label === choice) || cards[0]
-  function changePeriod(value) {
-    setPeriod(value)
-    if (team !== 'SF' && team !== 'OPP' && !rows.some(r => period(r) === value && club(r.opp) === team)) setTeam('SF')
-  }
+  const selected = cards.find(c => c.label === state.choice) || cards[0]
+  const context = { seasonPhase, team, choice: selected?.label }
+  const games = useMemo(() => selected ? playsByGame(selected, events) : [], [selected, events])
+  const game = games.find(g => g.key === state.picked)
+  const lists = selected ? playLists(selected, game, events) : []
+  const list = lists.find(l => l.key === state.filter) || lists[0]
+  const filter = list?.key
+  const page = Number.isInteger(state.page) && state.page >= 0 && state.page * pageSize < list?.ids.length ? state.page : 0
+  const pick = picked => set({ ...context, picked })
+  const select = (filter, page) => set({ ...context, picked: game?.key, filter, page })
+  useReportHistory('#trends', row, { ...context, picked: game?.key, filter, page })
   return <div className="ins-root">
     <div className="ins-shell">
       <div className="ins-toolbar">
         <h1>Decision trends</h1>
         <div className="ins-controls">
           <ListFilter size={17} aria-hidden />
-          <Select label="Season and phase" value={seasonPhase} onChange={changePeriod}>
+          <Select label="Season and phase" value={seasonPhase} onChange={value => set({ ...context, seasonPhase: value })}>
             {periods.map(p => <option value={p} key={p}>{periodName(p)}</option>)}
           </Select>
-          <Select label="Offense" value={team} onChange={setTeam}>
+          <Select label="Offense" value={team} onChange={value => set({ ...context, team: value })}>
             {['SF', 'OPP', ...teams].map(t => <option value={t} key={t}>{names(t)}</option>)}
           </Select>
         </div>
       </div>
       {selected ? <div className="ins-body">
         <aside className="ins-aside">
-          <Comparisons cards={cards} selected={selected} choose={choose}/>
+          <Comparisons cards={cards} selected={selected} choose={choice => set({ ...context, choice })}/>
           <Research season={season} openFile={openFile}/>
         </aside>
-        <Breakdown key={[seasonPhase, team, selected.label].join('/')} card={selected} events={events} go={go}/>
+        <Breakdown key={[seasonPhase, team, selected.label].join('/')} card={selected} events={events} go={go}
+          games={games} game={game} pick={pick} log={{ lists, filter, page, select }}/>
       </div> : <p className="ins-empty">No qualifying plays in this selection.</p>}
     </div>
   </div>

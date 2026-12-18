@@ -1,3 +1,4 @@
+import {useReportHistory} from './reportHistory'
 import React,{useMemo,useState,useRef,useLayoutEffect} from 'react'
 import {ChevronRight,Gamepad2,Download,ArrowUpRight} from 'lucide-react'
 import {rows,club,downText,seasonWeek,label,download} from './data'
@@ -38,6 +39,7 @@ export default function Opponent({row,go,resume={},launch}){
  const setup=book.get(team)
  const saved=loadMatch()
  useLayoutEffect(()=>{if(results.current)results.current.scrollTop=resume.offset||0},[])
+ useReportHistory('#scout',row,{team,defense,filters:state},results)
  if(!setup)return <main className="oppPage">No comparable snaps available.</main>
  const source=defense?setup.front.map(v=>v.r):setup.attack
  const tags=new Map(setup.front.map(x=>[x.r.event,x]))

@@ -1,3 +1,4 @@
+import {useReportHistory} from './reportHistory'
 import React,{useState,useRef,useLayoutEffect} from 'react'
 import {ChevronRight,ArrowUpRight,Focus,FileSearch} from 'lucide-react'
 import {rows,games,lineup,club,seasonWeek,label,broadcastGaps,alignmentReviews,sourceFor,downText} from './data'
@@ -28,6 +29,7 @@ export default function Coverage({row,go,openFile,resume}){
  useLayoutEffect(()=>{
   if(Number.isFinite(resume?.offset))results.current.scrollTop=resume.offset
  },[resume])
+ useReportHistory('#coverage',row,{chosen,filter},results)
  const game=summaries.find(g=>g.id===chosen)||summaries[0]
  const {list,r}=game
  const inspect=filter==='Conflicting tags'||filter==='Broadcast gaps'

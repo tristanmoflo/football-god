@@ -3,8 +3,10 @@ import React, {useState} from 'react'
 import {ArrowUpRight, ChevronLeft, ChevronRight} from 'lucide-react'
 import {club, rows, downText, result, files, readTable} from './data'
 import {forecasts, summarize} from './forecast'
+import {useReportHistory} from './reportHistory'
 import './Forecast.css'
 
+const seasons = [...new Set(rows.map(r=>String(r.season)))]
 const audit = files.includes('Pre-snap-audit.csv') ? readTable('Pre-snap-audit.csv') : []
 const pct = p => (p * 100).toFixed(1) + '%'
 const week = r => r.phase === 'POST' ? (+r.w === 19 ? 'WC' : 'DIV') : 'W' + r.w.padStart(2,'0')
@@ -27,27 +29,31 @@ export function Estimate({row, open}) {
   </div>
 }
 
-export default function Forecast({row, go, openFile}) {
-  const [season, setSeason] = useState(String(row.season))
-  const [side, setSide] = useState(sideOf(row))
-  const [task, setTask] = useState('run')
-  const [phase, setPhase] = useState('all')
-  const [chosen, pick] = useState('')
-  const [bucket, band] = useState(-1)
-  const [page, turn] = useState(0)
-  const [sort, order] = useState('miss')
+export default function Forecast({row, go, openFile, resume={}}) {
+  const [season, setSeason] = useState(seasons.includes(resume.season) ? resume.season : String(row.season))
+  const [side, setSide] = useState(['SF','OPP'].includes(resume.side) ? resume.side : sideOf(row))
+  const [task, setTask] = useState(resume.task==='convert' ? 'convert' : 'run')
+  const [sort, order] = useState(resume.sort==='time' ? 'time' : 'miss')
   const data = forecasts(rows, season, side, task)
+  const playoffs = data.some(v=>v.r.phase==='POST')
+  const [period, setPhase] = useState(['REG','POST'].includes(resume.phase) ? resume.phase : 'all')
+  const phase = playoffs ? period : 'all'
   const pool = data.filter(v=>phase==='all'||v.r.phase===phase)
   const games = [...new Set(pool.map(v=>v.r.game_id))].map(id=>{
     const plays = pool.filter(v=>v.r.game_id===id)
     return {id, r:plays[0].r, ...summarize(plays)}
   })
+  const [chosen, pick] = useState(()=>games.some(g=>g.id===resume.chosen) ? resume.chosen : '')
   const selected = pool.filter(v=>!chosen||v.r.game_id===chosen)
   const stats = summarize(selected)
   const bins = Array.from({length:5}, (_,i)=>summarize(selected.filter(v=>bin(v.p)===i)))
+  const [bucket, band] = useState(()=>Number.isInteger(resume.bucket)&&bins[resume.bucket] ? resume.bucket : -1)
   const list = selected.filter(v=>bucket===-1||bin(v.p)===bucket)
   if (sort==='miss') list.sort((a,b)=>Math.abs(b.p-b.y)-Math.abs(a.p-a.y))
-  const step = 8, start = page * step
+  const step = 8
+  const [page, turn] = useState(()=>Number.isInteger(resume.page)&&resume.page>=0&&resume.page*step<list.length ? resume.page : 0)
+  const start = page * step
+  useReportHistory('#forecast',row,{season,side,task,phase,chosen,bucket,page,sort})
   const change = (fn, value) => {fn(value); turn(0); band(-1); if(fn!==pick)pick('')}
   const metric = task === 'run' ? 'run' : 'conversion'
   const record = !chosen && phase==='all' && audit.find(a=>a.season===season&&a.side===side&&a.task===task&&
@@ -63,9 +69,9 @@ export default function Forecast({row, go, openFile}) {
         <option value="SF">49ers offense</option><option value="OPP">Opponents vs SF</option>
       </select>
       <select aria-label="Test season" value={season} onChange={e=>{change(setSeason,e.target.value);setPhase('all')}}>
-        {[...new Set(rows.map(r=>r.season))].map(y=><option key={y}>{y}</option>)}
+        {seasons.map(y=><option key={y}>{y}</option>)}
       </select>
-      {data.some(v=>v.r.phase==='POST')&&<select aria-label="Test period" value={phase} onChange={e=>change(setPhase,e.target.value)}>
+      {playoffs&&<select aria-label="Test period" value={phase} onChange={e=>change(setPhase,e.target.value)}>
         <option value="all">Full season</option><option value="REG">Regular season</option><option value="POST">Playoffs</option>
       </select>}
     </div>

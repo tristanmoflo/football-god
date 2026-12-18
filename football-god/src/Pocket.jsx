@@ -1,3 +1,4 @@
+import {useReportHistory} from './reportHistory'
 import React,{useMemo,useState} from 'react'
 import {ArrowUpRight, ChevronRight, Download, Focus} from 'lucide-react'
 import {club,seasonWeek,downText,download,result} from './data'
@@ -100,6 +101,7 @@ export default function Pocket({row,go,openFile,resume}){
  const match=useMemo(()=>matchRush(list,exact),[list,exact])
  const change=(fn,v)=>{fn(v);select(-1);peer('');more(18);filter('all')}
  const def=dimensions[axis]
+ useReportHistory('#rush',row,{season,side,down,passer,axis,index,matched,mode,cap,exact,expanded:resume?.expanded})
  const selected=matched==='extra'?match.pairs.map(p=>p.x):matched?match.controls:
    index<0?list:list.filter(x=>def.group(x)===index)
  const shown=selected.filter(checks[mode])

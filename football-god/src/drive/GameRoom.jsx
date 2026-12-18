@@ -26,7 +26,7 @@ export default function GameRoom(props){
  function commit(next){ok(saveMatch(next))}
  function leave(){if(after)change(after);resolve(null);props.setGame(false)}
  function start(){props.setGame(true)}
- function restart(){const next=newMatch(undefined,m.length);commit(next);change(next);resolve(null);hurry(false)}
+ function restart(){const next={...newMatch(undefined,m.length),opponent:m.opponent??null};commit(next);change(next);resolve(null);hurry(false)}
  if(!active)return <Drive key="lab" {...props} startGame={start} saved={m.records.length>0} final={m.over}/>
  if(m.over)return <>
    {!storage&&<p role="status">Browser storage unavailable. Keep this tab open to retain your final score.</p>}

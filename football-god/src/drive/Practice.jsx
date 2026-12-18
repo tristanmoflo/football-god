@@ -1,6 +1,7 @@
 import React,{useState} from 'react'
 import {Gamepad2,RotateCcw} from 'lucide-react'
 import {practiceLog,clearLog,statsFor,moveStats,shells} from './practice'
+import {useReportHistory} from '../reportHistory'
 import {moveLabel} from './branches'
 import {calls,names,PRESSURE_YARDS} from './engine'
 import './practice.css'
@@ -33,18 +34,20 @@ function CarrierReport({rows}){
    </table>
  </div>
 }
-export default function Practice({start}){
+export default function Practice({start,row,resume={}}){
  const [{rows,volatile},set]=useState(practiceLog)
- const [filter,pick]=useState([-1,-1]),[count,more]=useState(12)
- const [defending,role]=useState(!!rows.at(-1)?.defend)
+ const [filter,pick]=useState(()=>[calls[resume.call]?resume.call:-1,shells[resume.def]?resume.def:-1])
+ const [count,more]=useState(resume.count>=12&&resume.count<=204?resume.count:12)
+ const [defending,role]=useState(resume.defending??!!rows.at(-1)?.defend)
  const side=rows.filter(r=>!!r.defend===defending)
  const [call,def]=filter
+ useReportHistory('#practice',row,{call,def,count,defending})
  const shown=side.filter(r=>(call<0||call===r.concept)&&(def<0||def===shell(r)))
  const stats=statsFor(shown),throws=shown.filter(r=>r.release!=null)
  const choose=(i,j)=>{pick([i,j]);more(12)}
  return <main className="practice">
   <div className="practiceTitle">
-   <div><h1>Practice report</h1><p>Drive Lab · {rows.length} simulated snaps {volatile?'this session':'on this device'}</p></div>
+   <div><h1>Practice report</h1><p>Drive Lab · {rows.length} simulated {rows.length===1?'snap':'snaps'} {volatile?'this session':'on this device'}</p></div>
    <button className="basic" onClick={()=>start()}><Gamepad2 size={16}/>Play a drive</button>
   </div>
   {!rows.length?<div className="practiceIntro">
