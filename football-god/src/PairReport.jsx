@@ -7,13 +7,17 @@ import './PairReport.css'
 const scrimmage=new Set(['Run','Catch','Incomplete','INT','Scramble','Sack'])
 const count=(v,min=1)=>/^\d+$/.test(v)&&+v>=min&&+v<=11?+v:null
 const tag=v=>v?.replaceAll('_',' ').toLowerCase().replace(/^\w/,c=>c.toUpperCase())
+const flag=v=>v==='TRUE'?'Yes':v==='FALSE'?'No':undefined
+const hash=new Map([['R','Right'],['M','Middle'],['L','Left']])
 const samePlay=(r,p)=>!!r.pid&&!!r.game_id&&p?.game_id===r.game_id&&p.play_id===r.pid
 const charts=new Map()
 function chartFor(r){
  if(!charts.has(r.season)){
   const file=r.season===2025?'2025/Charting-2025.csv':'Charting-2026.csv'
   charts.set(r.season,new Map(readTable(file).map(c=>[c.event,{
-   id:c.play_id,game:c.game_id,box:count(c.n_defense_box),rush:count(c.n_pass_rushers),blitz:count(c.n_blitzers,0)
+   id:c.play_id,game:c.game_id,box:count(c.n_defense_box),rush:count(c.n_pass_rushers),blitz:count(c.n_blitzers,0),
+   hash:hash.get(c.starting_hash),backs:count(c.n_offense_backfield,0),
+   motion:flag(c.is_motion),action:flag(c.is_play_action)
   }])))
  }
  const chart=charts.get(r.season).get(r.event)
@@ -62,7 +66,8 @@ function sharedPersonnel(a,b){
 function tags(r){
  const c=chartFor(r)
  const p=participation.get(r.event)
- const out={Formation:alignment(r),'In the box':c?.box}
+ const out={Formation:alignment(r),Hash:c?.hash,'In backfield':c?.backs,'In the box':c?.box,
+   Motion:c?.motion,'Play action':c?.action}
  if(r.k==='Run')return out
  if(c?.rush){
   out.Rushers=c.rush

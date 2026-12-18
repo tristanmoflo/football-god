@@ -77,7 +77,9 @@ const presets=[
  ['Seattle · two yards to go','2025-REG-01-099','2025-REG-01-102','shared'],
  ['Saints · same 22, pass and run','2025-REG-02-124','2025-REG-02-125','shared'],
  ['Saints · same 22 at right tackle','2025-REG-02-112','2025-REG-02-129','shared'],
- ['Saints · either side of the timeout','2025-REG-02-160','2025-REG-02-162','shared']
+ ['Saints · either side of the timeout','2025-REG-02-160','2025-REG-02-162','shared'],
+ ['Saints · two third-and-ones','2025-REG-02-030','2025-REG-02-033','shared'],
+ ['Saints · inside run to play action','2025-REG-02-032','2025-REG-02-033','shared']
 ].filter(([,a,b])=>[a,b].every(id=>enabled.has(id)))
 // Some cuts start at different points in the play. Open these pairs on
 // the first sample visible on both sides, leaving earlier frames seekable.

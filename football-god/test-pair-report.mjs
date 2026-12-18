@@ -12,9 +12,20 @@ const study=existsSync(archive)&&!process.env.VERCEL
 const server=await createServer({
  root:import.meta.dirname,configFile:false,server:{middlewareMode:true,hmr:false,watch:null},
  optimizeDeps:{noDiscovery:true},plugins:[{
-  name:'pair-report-fixture',
-  resolveId(id){if(id==='virtual:study')return '\0'+id},
+  name:'pair-report-fixture',enforce:'pre',
+  resolveId(id,from){
+   if(id==='virtual:study'||id==='virtual:pair-data')return '\0'+id
+   if(id==='./data'&&from?.endsWith('/src/PairReport.jsx'))return '\0virtual:pair-data'
+  },
   load(id){
+   // Add fixture rows to the report's chart lookup only. The real loader
+   // still handles all available archive rows, without changing its ZIP.
+   if(id==='\0virtual:pair-data')return `
+    export * from '/src/data.js'
+    import {readTable as table} from '/src/data.js'
+    export const extraCharts=[]
+    export const readTable=file=>file==='2025/Charting-2025.csv'?table(file).concat(extraCharts):table(file)
+   `
    if(id!=='\0virtual:study')return
    return study?
     `import {readFileSync} from 'node:fs';export const extras={},zip=readFileSync(new URL(${JSON.stringify(archive.href)}),'base64')`:
@@ -25,7 +36,31 @@ const server=await createServer({
 try{
  const {default:PairReport}=await server.ssrLoadModule('/src/PairReport.jsx')
  const {participation,mapped,club}=await server.ssrLoadModule('/src/data.js')
+ const {extraCharts}=await server.ssrLoadModule('virtual:pair-data')
  const report=(...pair)=>renderToStaticMarkup(createElement(PairReport,{pair}))
+ function chart(id,starting_hash,n_offense_backfield,is_motion,is_play_action){
+  const event='fixture-chart-'+id
+  extraCharts.push({event,game_id:'2025_01_SF_ABC',play_id:id,starting_hash,
+   n_offense_backfield,is_motion,is_play_action,n_defense_box:'6'})
+  return {event,season:2025,w:'1',game_id:'2025-REG-01',pid:id,k:'Catch',t:'SF',opp:'ABC'}
+ }
+ const left=chart('101','L','0','TRUE','FALSE')
+ const right=chart('102','R','2','FALSE','TRUE')
+ const middle=chart('103','M','1','TRUE','TRUE')
+ const blank=chart('104','','','','')
+ const split=report(left,right)
+ assert.match(split,/Hash<\/th><td>Left<\/td><td>Right<\/td>/)
+ assert.match(report(middle,left),/Hash<\/th><td>Middle<\/td><td>Left<\/td>/)
+ assert.match(split,/In backfield<\/th><td>0<\/td><td>2<\/td>/)
+ assert.match(split,/Motion<\/th><td>Yes<\/td><td>No<\/td>/)
+ assert.match(split,/Play action<\/th><td>No<\/td><td>Yes<\/td>/)
+ for(const partial of [report(left,blank),report(blank,right)]){
+  assert.match(partial,/In the box/)
+  assert.doesNotMatch(partial,/Hash|In backfield|Motion|Play action/)
+ }
+ for(const mismatch of [{w:'2'},{opp:'XYZ'},{pid:'999'}]){
+  assert.equal(report(left,{...right,...mismatch}),'')
+ }
  const [a,b]=['fixture-a','fixture-b'].map(event=>({event,season:2025,game_id:'test',pid:event,k:'Catch',t:'SF',opp:'ABC'}))
  assert.equal(report(a,b),'')
  assert.equal(report({...a,chart:'Shotgun'},b),'')
