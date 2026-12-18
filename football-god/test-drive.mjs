@@ -103,6 +103,9 @@ function storedFields(s){
  const retry=makeSnap(r)
  return !('players' in r)&&!('event' in r)&&['down','distance','seed','spot','shell','concept'].every(k=>retry[k]===s[k])
 }
+const [practiceKey]=store.keys()
+const saved=practiceLog().rows
+store.set(practiceKey,JSON.stringify([...saved,{...saved[0],release:null},{...saved[1],target:2}]))
 const report=statsFor(practiceLog().rows)
 assert.equal(report.n,2)
 assert.equal(report.throws,1)

@@ -1,7 +1,7 @@
 import React,{useState} from 'react'
 import {Gamepad2,RotateCcw} from 'lucide-react'
 import {practiceLog,clearLog,statsFor,shells} from './practice'
-import {calls,names} from './engine'
+import {calls,names,PRESSURE_YARDS} from './engine'
 import './practice.css'
 
 const ratio=(a,b)=>b?a+' / '+b:'—'
@@ -61,8 +61,8 @@ export default function Practice({start}){
      <Band title="1 to under 3 yd" rows={throws.filter(r=>r.space>=1&&r.space<3)}/>
      <Band title="3 yd or more" rows={throws.filter(r=>r.space>=3)}/>
      <p>Completions by nearest defender to QB</p>
-     <Band title="Under 2.5 yd" rows={throws.filter(r=>r.pressure<2.5)}/>
-     <Band title="2.5 yd or more" rows={throws.filter(r=>r.pressure>=2.5)}/>
+     <Band title={'Under '+PRESSURE_YARDS+' yd'} rows={throws.filter(r=>r.pressure<PRESSURE_YARDS)}/>
+     <Band title={PRESSURE_YARDS+' yd or more'} rows={throws.filter(r=>r.pressure>=PRESSURE_YARDS)}/>
     </section>
    </div>
    <section><h2>Snap history</h2><p>Retry any snap with the same down, field position, play call and defense.</p>

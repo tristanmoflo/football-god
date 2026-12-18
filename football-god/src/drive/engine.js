@@ -4,6 +4,7 @@ const clamp = (x,a,b) => Math.max(a,Math.min(x,b))
 const dist = (a,b) => Math.hypot(a.x-b.x,a.z-b.z)
 const sign = v => v < 0 ? -1 : 1
 export const TICK=1/120
+export const PRESSURE_YARDS=2.5
 export const EDGE=80/3
 export const names=['QB','X','Slot','TE','Z','Back']
 export const calls=[
@@ -121,7 +122,7 @@ function release(s){
   }
   const b={x:aim.x,y:1.43,z:aim.z}
   const pressure=nearest(s,0).distance
-  const error=Math.max(0,2.5-pressure)*.95+Math.hypot(qb.vx,qb.vz)*.072
+  const error=Math.max(0,PRESSURE_YARDS-pressure)*.95+Math.hypot(qb.vx,qb.vz)*.072
   const side=Math.sin(s.seed*16.36+s.target*2.7+s.time*3)
   b.z+=side*error
   b.x-=Math.abs(side)*error*.44

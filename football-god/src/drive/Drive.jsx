@@ -1,6 +1,6 @@
 import React,{useEffect,useRef,useState} from 'react'
 import {ArrowRight,ArrowUpRight,Camera,Moon,Pause,Play,RotateCcw,Sun,Timer} from 'lucide-react'
-import {makeSnap,snap,tick,TICK,throwTo,nearest,names,calls,capture,compareThrows,steering} from './engine'
+import {makeSnap,snap,tick,TICK,PRESSURE_YARDS,throwTo,nearest,names,calls,capture,compareThrows,steering} from './engine'
 import {recordPractice} from './practice'
 import {gameView} from './render'
 import {demo,startAt,rows,club,downText,result} from '../data'
@@ -78,7 +78,7 @@ export default function Drive({row,go,blocked,retry,report}){
   }
   function replayAt(i,paused=true,alt=i<0?null:g.alt){
     g.alt=alt
-    if(alt&&innerWidth<=950)mount.current?.scrollIntoView({block:'nearest'})
+    if(i===0&&!paused&&innerWidth<=950)mount.current?.scrollIntoView({block:'nearest'})
     g.replay=i;g.paused=paused;g.remainder=0;g.last=performance.now();draw();update()
   }
   function pause(){
@@ -191,7 +191,7 @@ export default function Drive({row,go,blocked,retry,report}){
             <em><Timer size={14}/>{shown.time.toFixed(2)}s</em>
           </div>
           {[1,2,3,4,5].map(i=><button key={i} className="routePin" data-player={i} aria-label={'Throw to '+names[i]} hidden={fallback||action.run||(!ready&&!pass)} disabled={!pass||review||g.paused} onClick={()=>target(i)}>{i}</button>)}
-          <div className="driveStatus" aria-live="polite"><i/>{now}{review&&shown.verdict&&' · '+(alt?outcome(shown.verdict):shown.verdict.title)}{pressure!=null&&pressure<3&&<b>Pressure</b>}</div>
+          <div className="driveStatus" aria-live="polite"><i/>{now}{review&&shown.verdict&&' · '+(alt?outcome(shown.verdict):shown.verdict.title)}{pressure!=null&&pressure<PRESSURE_YARDS&&<b>Pressure</b>}</div>
           {dead&&!review&&<div className="driveResult">
             <small>{line(s)} · {s.shell}</small>
             <h2>{finished.title}</h2><strong>{finished.turnover?'Possession lost':yardage(finished.gain)}{finished.first&&!finished.over?' · First down':''}</strong>
