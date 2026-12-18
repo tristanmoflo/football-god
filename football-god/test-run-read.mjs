@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import {makeSnap,snap,tick,capture,recordMoment} from './src/drive/engine.js'
+import {makeSnap,snap,tick,capture,recordMoment,skillMove} from './src/drive/engine.js'
 import {readFront,canRead,laneInput,compareLanes,lessonRun,atMesh} from './src/drive/laneRead.js'
 import {decisionList,materialize} from './src/drive/decisions.js'
 import {recordControl,encodeSnap,reconstruct,validClip} from './src/drive/recording.js'
@@ -72,5 +72,31 @@ for(const concept of [3,8,9,11])for(const scheme of [0,1,2,3])for(const seed of 
   for(let i=0;i<front.step;i++)same(tape[i],g.actual[i])
  }
  checks++
+}
+// A move on the exchange overwrites that recorded frame. Guided lanes
+// must branch from the untouched handoff even after loading the clip.
+{
+ const s=makeSnap({...lessonRun,concept:3,scheme:0,spot:1})
+ snap(s)
+ const g={s,record:[capture(s)],actual:[capture(s)],controls:[],laneChoice:0}
+ while(!s.verdict){
+  if(atMesh(s)){
+   g.cutPoint=capture(s)
+   g.read=readFront(s)
+   g.lanes=compareLanes(g.cutPoint,g.read)
+   assert(skillMove(s,'left'))
+   g.actual[s.step]=capture(s)
+  }
+  recordControl(g,{})
+  tick(s)
+  g.actual.push(capture(s))
+  if(recordMoment(s))g.record.push(capture(s))
+ }
+ const restored=reconstruct(encodeSnap(g,'Practice'))
+ assert.equal(restored.s.skill.kind,'left')
+ for(const [i,lane] of g.lanes.entries()){
+  assert(!restored.lanes[i].frames[0].skill)
+  same(restored.lanes[i].frames.at(-1),lane.frames.at(-1))
+ }
 }
 console.log('Run reads',checks,'saved handoffs and',comparisons,'branch samples verified')

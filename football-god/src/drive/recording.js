@@ -101,7 +101,7 @@ export function reconstruct(data,example=false){
  }
  if(!s.verdict||!example&&(s.step!==data.end||s.verdict.title!==data.title||s.verdict.gain!==data.gain||trajectory(g.actual)!==data.checksum))return null
  if(cfg.laneChoice!==undefined){
-  const origin=g.actual.find(atMesh)
+  const origin=atMesh(g.cutPoint)?g.cutPoint:g.actual.find(atMesh)
   if(!origin)return null
   g.laneChoice=cfg.laneChoice;g.read=readFront(origin);g.lanes=compareLanes(origin,g.read)
  }

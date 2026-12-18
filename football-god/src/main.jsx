@@ -81,7 +81,7 @@ function Finder({go,close,initial}){
  <nav>{list.slice(0,cap).map(p=><button key={p.event} onClick={()=>go(p.event)}><b>{p.event}</b><span>{label(p)}<small>{p.season} · SF / {club(p.opp)} · Q{p.q} {p.clock} {p.frames?' · 3D':''}</small></span><ChevronRight size={16}/></button>)}
  {list.length>cap&&<button className="link" onClick={()=>more(n=>n+100)}>Show {Math.min(100,list.length-cap)} more results</button>}</nav></div></dialog>
 }
-const trialKey=s=>[s.seed,s.down,s.distance,s.spot,s.concept,s.defend,s.defender,s.scheme,...(s.adjustment?[JSON.stringify(s.adjustment)]:[])].join('/')
+const trialKey=s=>[s.seed,s.down,s.distance,s.spot,s.concept,s.defend,s.defender,s.scheme,...(s.readBlocks?['read']:[]),...(s.adjustment?[JSON.stringify(s.adjustment)]:[])].join('/')
 const reports={'#shared':'Shared film','#short-study':'Short yardage','#box':'Box count','#practice':'Practice','#trends':'Decision trends','#forecast':'Pre-snap','#game':'Game report','#scout':'Opponent scout','#coverage':'Study coverage','#rush':'Pass rush','#line':'O-line','#targets':'Targets','#rushing':'Run game','#rematches':'Rematches'}
 function readLocation(){
  const hash=location.hash
@@ -251,7 +251,7 @@ function App(){
  <label className="basic">{demo?'Connect study':'Update study'}<input type="file" accept=".zip" hidden onChange={e=>replaceStudy(e.target.files[0])}/></label>{!demo&&<button className="link" onClick={forgetStudy}>Forget on this device</button>}</section>}
  </header>
  {hosted&&<StudySync busy={tab==='Drive'||!!dialog||folder||drawer}/>}
- {!['Compare','Drive'].includes(tab)&&!(tab==='Insights'&&!demo&&['Shared film','O-line','Targets','Run game'].includes(report))&&<section className="scorebar">
+ {!['Compare','Drive'].includes(tab)&&!(tab==='Insights'&&!demo&&['Shared film','O-line','Targets','Run game','Practice'].includes(report))&&<section className="scorebar">
  <div className="gameSelect">{demo?<span className="demoFlag">Practice mode</span>:<><select value={r.season} title="Season" onChange={e=>go(seasons[e.target.value].rows[0].event)}>{Object.keys(seasons).reverse().map(y=><option key={y}>{y}</option>)}</select>
  <select title="Game" value={r.game_id} onChange={e=>go(games.get(e.target.value)[0].event)}>{[...games].filter(([id])=>id.startsWith(r.season)).map(([id,[p]])=><option value={id} key={id}>{seasonWeek(p)} · {club(p.opp)}</option>)}</select></>}</div>
  <div className="score"><span className="sf">SF</span><b>{r.sf_before}</b><em>vs</em><span>{opp}</span><b>{r.opp_before}</b></div>

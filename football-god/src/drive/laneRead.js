@@ -9,6 +9,7 @@ const lanes={
  9:[['Bounce',null,6],['Follow pull',6,7],['Cut back',8,10]],
  11:[['Cut back',6,7],['Lead gap',9,10],['Bounce',10,null]]
 }
+export const laneLabels=concept=>lanes[concept]?.map(([name])=>name)||[]
 export const canRead=s=>!!(s&&!s.kick&&!s.defend&&lanes[s.concept]&&calls[s.concept].run)
 export const atMesh=s=>canRead(s)&&s.carrier===5&&s.phase==='carry'&&s.time===s.catchTime&&!s.contact&&!s.verdict
 export const lessonRun={concept:8,scheme:2,seed:2,spot:41,down:3,distance:4,readBlocks:true}

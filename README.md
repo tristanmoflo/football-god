@@ -113,6 +113,8 @@ Start [Read blocks](https://football-god.vercel.app/#cutback) on third and four.
 
 After the whistle, **Compare lanes** shows what happened with the same handoff and different steering. The three guided trials use the same defense. Your snap includes any steering or skill move you added. Saved practice clips preserve these choices. You can turn on **Read blocks** for Inside zone, Wide zone, Counter and Lead right in Drive Lab.
 
+The [practice report](https://football-god.vercel.app/#practice) shows how often you chose the longest lane and how often your choice moved the chains when a conversion was available. Retry a missed read against the same defense. Recommendations use your latest try for each situation and prioritize missed first downs. Every live attempt contributes to the rates.
+
 ## Watch the finish
 
 Run a play in Drive and choose **Tackle** after a stop. The contact camera selects a sightline to the runner and tackler. Switch to Reverse or Overhead without changing time. Lime marks forward progress. A blue stripe stays at first contact when the ball advances. Use the timestamps to jump to the hit, a second defender, the best recorded spot or the whistle.

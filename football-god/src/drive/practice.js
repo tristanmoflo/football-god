@@ -1,6 +1,7 @@
 import {calls,names} from './engine.js'
 import {normalize} from './audible.js'
 import {moves} from './branches.js'
+import {hasLanes,recordLanes} from './laneStats.js'
 import {clearPracticeClips} from './recording.js'
 const key='football-god.practice.v1'
 import {shells,isDefender,playerCredit} from './defense.js'
@@ -55,6 +56,7 @@ export function practiceLog(){
     const rows=JSON.parse(localStorage.getItem(key)||'[]')
     if(Array.isArray(rows))memory=rows.filter(valid).slice(-200).map(r=>{
       if(!hasComparison(r))delete r.firstDownTargets
+      if(!hasLanes(r)){delete r.lanes;delete r.readBlocks}
       if(r.adjustment)r.adjustment=r.defend?null:normalize(r.concept,r.adjustment)
       return r
     })
@@ -67,7 +69,7 @@ function save(rows){
   return {rows,volatile}
 }
 export const clearLog=()=>{clearPracticeClips();return save([])}
-export function recordPractice(s,cutPoint,choices){
+export function recordPractice(s,cutPoint,choices,game){
   if(!s.verdict)return
   const {spot,distance,down,concept,seed,time,releaseInfo:f,verdict:v}=s
   // Save only simulation parameters and outcomes, never player identities,
@@ -78,6 +80,8 @@ export function recordPractice(s,cutPoint,choices){
     target:f?.target||0,release:f?.time??null,space:f?.space??null,pressure:f?.pressure??null,
     caught:s.catchTime!==null&&!!f}
   if(s.adjustment)row.adjustment=s.adjustment
+  const lanes=recordLanes(s,game)
+  if(lanes){row.readBlocks=true;row.lanes=lanes}
   const targets=firstDownTargets(s,choices)
   if(targets)row.firstDownTargets=targets
   if(s.skill&&!s.defend){

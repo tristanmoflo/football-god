@@ -350,7 +350,7 @@ export default function Drive({row,go,blocked,retry,report,match,startGame,saved
             if(g.read)g.lanes=compareLanes(g.origin,g.read)
             if(pref.current.drill)pref.current.drill.finish(g.s)
             else if(pref.current.match)pref.current.match.finish(g.s)
-            else recordPractice(g.s,g.cutPoint,g.choices)
+            else recordPractice(g.s,g.cutPoint,g.choices,g)
           }
           // Keep the live snap at physics resolution only until the next
           // snap. Ordinary replay and saved game records stay compact.

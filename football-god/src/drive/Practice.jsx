@@ -3,6 +3,8 @@ import {Gamepad2,RotateCcw} from 'lucide-react'
 import {practiceLog,clearLog,statsFor,moveStats,readStats,alternateTargets,shells} from './practice'
 import {useReportHistory} from '../reportHistory'
 import {adjustmentText} from './audible.js'
+import {laneStats,pickedName} from './laneStats.js'
+import {laneLabels} from './laneRead.js'
 import {moveLabel} from './branches'
 import {calls,names,PRESSURE_YARDS} from './engine'
 import './practice.css'
@@ -69,6 +71,36 @@ function AdjustmentReport({rows}){
    <small>Small samples and different game situations can skew these comparisons.</small>
  </div>
 }
+function LaneReport({rows,start}){
+ const report=laneStats(rows)
+ if(!report.n)return null
+ const {n,top,opportunity,converted,extra,next}=report
+ const r=next?.r
+ return <section className="practiceLanes">
+  <div>
+   <h2>Block reads</h2>
+   <div className="laneNumbers">
+    <div><strong>{ratio(top,n)}</strong><small>Longest lane picked</small></div>
+    <div><strong>{ratio(converted,opportunity)}</strong><small>Conversions when available</small></div>
+    <div><strong>{decimal(extra/n)} yd</strong><small>Average gap to best lane</small></div>
+   </div>
+   {report.calls.map(call=><div key={call.id} className="practiceBand">
+    <b>{calls[call.id].name}</b>
+    <div className="practiceMeter"><i style={{width:100*call.top/call.n+'%'}}/></div>
+    <strong>{ratio(call.top,call.n)}</strong>
+   </div>)}
+   <p>Each choice uses three guided runs from one handoff. A conversion counts here only if at least one lane earned it. Your live results include later cuts and steering.</p>
+  </div>
+  <div className="nextRead">
+   {next?<><small>{next.miss?'Missed first down':'Another lane gained more'}</small>
+    <h2>{calls[r.concept].name} · {label(r)}</h2>
+    <p>{shells[shell(r)]} · {pickedName(r)} gained {decimal(r.lanes.trials[r.lanes.pick].gain)} yd. {laneLabels(r.concept)[next.best]} gained {decimal(r.lanes.trials[next.best].gain)} yd.</p>
+    <button className="basic" onClick={()=>start(r)}><RotateCcw size={14}/>Retry this read</button></>:<>
+    <h2>Best lanes found</h2><p>Your latest try in each situation matched its longest guided run. Change the defensive look to test the read again.</p>
+    <a className="basic" href="#cutback">Read blocks</a></>}
+  </div>
+ </section>
+}
 function CarrierReport({rows}){
  const summary=moveStats(rows)
  if(!summary.length)return null
@@ -107,6 +139,7 @@ export default function Practice({start,row,resume={}}){
  return <main className="practice">
   <div className="practiceTitle">
    <div><h1>Practice report</h1><p>Drive Lab · {rows.length} simulated {rows.length===1?'snap':'snaps'} {volatile?'this session':'on this device'}</p></div>
+   <a className="basic" href="#cutback">Read blocks</a>
    <a className="basic" href="#decisions">Replay library</a>
    <button className="basic" onClick={()=>start()}><Gamepad2 size={16}/>Play a drive</button>
   </div>
@@ -130,6 +163,7 @@ export default function Practice({start,row,resume={}}){
     ['Snaps',stats.n],['Yards / snap',avg(stats.avg)],['Completions',ratio(stats.completions,stats.throws)],
     ['Avg. release',avg(stats.release,'s')],['3rd & 4th down',ratio(stats.converted,stats.attempts)],['Touchdowns',stats.td],['Possessions lost',stats.loss]
    ]).map(([label,v])=><div key={label}><small>{label}</small><strong>{v}</strong></div>)}</div>
+   {!defending&&<LaneReport rows={shown} start={start}/>}
    <div className="practicePanels">
     <section><h2>Yards per snap</h2><p>Select a matchup to filter the report.</p>
     <div className="matrixWrap"><div className="matchMatrix"><span/>{shells.map(d=><span key={d}>{d}</span>)}
@@ -165,6 +199,7 @@ export default function Practice({start,row,resume={}}){
      <div><b>{label(r)}</b><small>{r.spot<50?'Own ':'Opp '}{decimal(Math.min(r.spot,100-r.spot))}</small></div>
      <div>{calls[r.concept].name}<small>{shells[shell(r)]}</small>{r.adjustment&&<small>{adjustmentText(r.adjustment,names)}</small>}</div>
      <div>{r.target?names[r.target]+' · '+r.release.toFixed(2)+'s':calls[r.concept].run?'Handoff':'QB'}<small>{r.target?decimal(r.space)+' yd open':decimal(r.elapsed)+'s to whistle'}</small>
+      {pickedName(r)&&<small className="practiceMove">{pickedName(r)}{r.lanes.manual?' · manual finish':''}</small>}
       {r.move&&<small className="practiceMove">{moveLabel(r.move.kind)} at {r.move.from.toFixed(2)}s</small>}
       {alternateTargets(r).length>0&&<small className="practiceAlternative">Converted in replay · {alternateTargets(r).map(i=>names[i]).join(', ')}</small>}
      </div>
