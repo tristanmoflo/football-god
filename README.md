@@ -19,6 +19,8 @@ Use the folder button **Manage local study → Connect study** to open a compati
 
 An indexed event can have a gamebook entry without any film review. The 3D study shows estimates at observed moments. Missing positions stay blank. A roster entry alone cannot establish participation, and a broadcast angle may leave assignments or intent unresolved.
 
+In **Similar situations**, pick a mapped play to open a linked comparison. For an event without a map, the link opens the mapped play on its own. In Compare, **Find plays like A** replaces B. The list excludes flagged plays and requires the same down and SF unit. It prefers a similar distance, field position, goal-to-go status, formation and opponent. Changing the outcome leaves the ranking intact. A match can come from another year or a later game.
+
 ## Play
 
 Practice either side in [Drive Lab](https://football-god.vercel.app/#drive) or take Forge against Harbor in [Play a game](https://football-god.vercel.app/#match). The athletes and outcomes are fictional. A study play can supply the starting down, distance and field position. Harbor can use historical run tendencies when a study is connected.
@@ -40,6 +42,12 @@ Eleven plays use Doubles, Trips, Bunch and Pistol alignments. The pre-snap count
 In Drive Lab, **Practice against** holds a defensive call fixed or rotates through six coverages. The practice report shows each call against its actual coverage. After a defensive snap, replay other coverages to see how the quarterback responds.
 
 When you throw after changing a route, **Decision review** can replay your routes and the original routes from the snap. Both use the same final play call, defensive coverage, target and throw timing. Automatic movement takes over in both, so a sack can happen before the throw. Compare original calls, audibles and hot routes in the practice report. A snap with an audible and a hot route counts once, under hot routes.
+
+**Inspect spacing** pauses the replay on the throw, handoff or start of a carry when available. Choose QB or a receiver to see the nearest defender, their jersey numbers and the distance in yards. Cyan marks offense and gold marks defense. The trails show recent movement. Proximity alone cannot establish an assignment.
+
+**Test throw timing** runs all five targets at five possible release times. Each branch uses your recorded steering until the earlier of the two releases, then neutral movement. On a sack it tests earlier windows. A dash means no legal release. A gold outline marks your original time and target. The highlighted result favors scoring, conversions, keeping possession and then yards. These are replay outcomes on the same simulated snap. They cannot establish the probability of success.
+
+In **Practice report → Target decisions**, the denominator counts throws where at least one of the five targets earned a first down or touchdown at the original release. The numerator counts times your choice did so in that same simulation with automatic running. Choose an alternate target to find those retries. Older practice records without a complete comparison stay out of this rate.
 
 After the whistle, **Broadcast** cuts between views of the recorded snap. Scrub or change angles to inspect the ball and first contact. When you used a move, **Decision review** also shows four simulated endings. They start at your input and use automatic steering thereafter. The practice report counts only your live snaps. Average yards after a move include any subsequent steering and contact, so they do not measure the effect of the move alone.
 

@@ -10,7 +10,7 @@ function aim(p,q,y=1.6){
  const z=sin(p.heading)*dx+cos(p.heading)*dz
  // A target directly behind the player passes out of view. Leave a
  // shoulder-width dead band to avoid a sudden flip between shoulders.
- const yaw=clip(atan2(-z,Math.max(.7,f,-f*.19)),1.12)
+ const yaw=clip(atan2(-z,Math.max(3.1,f,-f*.62)),1.12)
  const pitch=clip(atan2(y-1.77,Math.max(1.4,hypot(dx,dz))),.43)
  return {yaw,pitch}
 }
@@ -18,14 +18,14 @@ function toward(a,b,k){
  return {yaw:blend(a.yaw,b.yaw,k),pitch:blend(a.pitch,b.pitch,k)}
 }
 const front={yaw:0,pitch:0}
-export function focus(s,p,ball){
+function focusRaw(s,p,ball){
  const {i}=p, t=s.time
- if(s.kick||s.contact&&(i===s.tackler||i===s.carrier))return front
+ if(s.kick)return front
  const qb=s.players[0],pass=s.throw,flight=pass?t-pass.t:0
  if(i===0){
   if(s.phase==='carry'&&s.carrier===0)return front
   const scan={yaw:.46*sin(t*3.1)*ease(t/.45),pitch:-.19*ease(t/.12)*(1-ease((t-.16)/.2))}
-  if(!s.target||(!pass&&s.phase!=='windup'))return scan
+  if(!s.target||(!pass&&!s.throwAt))return scan
   const look=aim(p,s.players[s.target])
   const downfield=flight>0?toward(look,aim(p,ball,ball.y),ease(flight/.28)):look
   return toward(scan,downfield,ease((t-s.throwAt+.18)/.21))
@@ -44,4 +44,11 @@ export function focus(s,p,ball){
  if(pass)return toward(base,aim(p,ball,ball.y),ease((flight-.08)/.23))
  if(s.carrier>0)return toward(base,aim(p,s.players[s.carrier]),ease((t-s.catchTime)/.23))
  return base
+}
+export function focus(s,p,ball){
+ const now=focusRaw(s,p,ball)
+ // At contact finish tracking before tucking the head. The change starts at
+ // the saved point of contact and stays continuous when scrubbing a wrap.
+ return s.contact&&(p.i===s.carrier||p.i===s.tackler)
+   ?toward(now,front,ease((s.time-s.contact.from)/.18)):now
 }

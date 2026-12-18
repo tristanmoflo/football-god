@@ -88,11 +88,11 @@ export function movement(s,p,ball){
  const both=Math.max(arrival,playBall,catchGrip,hand,gather*(1-draw))
  const left=both*(1-state.collapse)
  const grip=Math.max(both,snap,gather,carrying?1:0,follow)
- state.windup=draw
+ state.windup=draw+follow
  state.snap=snap
  state.follow=follow
  state.receiving=Math.max(arrival,playBall)
- state.turn=state.receiving*Math.max(-1.04,Math.min(1.04,Math.atan2(-right,Math.max(.24,forward))))
+ state.turn=state.receiving*Math.max(-1.04,Math.min(1.04,Math.atan2(-right,Math.max(1.7,forward))))
  if(grip>0){
    const f=1-follow
    state.grip={left,right:grip,

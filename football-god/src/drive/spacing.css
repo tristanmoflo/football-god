@@ -18,3 +18,17 @@
  .spacingBar>div:first-child{width:100%}
  .spacingBar button{padding-inline:1px}
 }
+/* Leave room for the distance chips and replay bar below the field. */
+@media(max-width:950px) and (max-height:520px) and (orientation:landscape){
+ .driveMain:has(.spacingBar){gap:5px}
+ .driveMain:has(.spacingBar) .driveField{height:calc(100dvh - 114px);min-height:145px}
+ .spacingBar{flex-direction:row}
+ .spacingBar .gapRead{gap:4px;padding-inline:0}
+ .gapRead span:before,.gapRead span:after{width:9px}
+}
+@media(min-width:801px) and (max-width:950px) and (max-height:520px) and (orientation:landscape){
+ .driveMain:has(.spacingBar) .driveField{height:calc(100dvh - 172px)}
+}
+@media(max-width:800px) and (max-height:730px) and (orientation:portrait){
+ .driveMain:has(.spacingBar) .driveField{height:min(50dvh,100dvh - 355px);min-height:216px}
+}
