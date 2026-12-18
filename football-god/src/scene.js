@@ -6,6 +6,7 @@ import {club, startAt} from './data'
 const clamp=T.MathUtils.clamp
 const kit={
  SF:{primary:'#f4f2ec',secondary:'#bd0927',helmet:'#cfab68',pants:'#d6ae70'},
+ LAC:{primary:'#229dd8',secondary:'#fed12a',helmet:'#f7faff',pants:'#ffc51a'},
  SEA:{primary:'#152943',secondary:'#98e445',helmet:'#152943',pants:'#152943'},
  MIA:{primary:'#f5f5f2',secondary:'#007f85',helmet:'#f7f7fa',pants:'#009496'},
  LAR:{primary:'#1241ba',secondary:'#ffcd10',helmet:'#1746ae',pants:'#ffca20'}
@@ -127,6 +128,7 @@ export function setup(el,select){
    const stance=['Contest','Pylon','Catch'].includes(f)&&n<60?'catch':f==='Setup'?(n>=60||n===10?'line':qb?'qb':off?'set':'cover'):qb?'qb':n>=60?'line':'run'
    let uniform=kit[club(team)]
    if(team==='SF'&&['MIA'].includes(row.opp))uniform={...uniform,primary:'#b90d25',secondary:'#fffaf5'}
+   if(team==='SF'&&row.opp==='LAC')uniform={...uniform,pants:'#f9f9f9'}
    if(row.season===2026&&+row.w===14)uniform=team==='SF'?{...uniform,primary:'#19181b',secondary:'#e11635',pants:'#222126'}:{...uniform,primary:'#fafcfb',secondary:'#194cb8',pants:'#194cb8'}
    const actor=createAthlete({...uniform,number:n,pose:stance,seed:n+1})
    actor.position.set(start+dep,0,lat-80/3)
@@ -138,7 +140,7 @@ export function setup(el,select){
    halo.rotation.x=-Math.PI/2;halo.position.copy(actor.position);halo.position.y=.022;stage.add(halo)
    const found=row.observations?.find(a=>a[0]===team&&+a[1]===+n)
    const text=n+'  '+(found?found[2].split(' ').at(-1):team)
-   const priority=selected===team+n?0:qb||row.mentions?.some(m=>m[0]===team&&+m[1]===n)?1:2
+   const priority=selected===team+n?0:qb||row.mentions?.some(m=>club(m[0])===club(team)&&+m[1]===n)?1:2
    priorities.push({actor,priority,text,team})
   }
   for(const {actor,priority,text,team} of priorities.sort((a,b)=>a.priority-b.priority)){
@@ -161,7 +163,23 @@ export function setup(el,select){
   else if(selection)select('')
  }
  canvas.onpointerdown=e=>ptr={x:e.clientX,y:e.clientY};canvas.onpointerup=hit
- return {load,align,dispose(){
+ // Pan the camera across a still. Never interpolate a player's coordinates.
+ function pan(ms){
+  if(!landmarks.length||mode==='Overhead'||matchMedia('(prefers-reduced-motion: reduce)').matches)return
+  let id
+  const initial=cam.position.clone().sub(focus),up=new T.Vector3(0,1,0),start=performance.now()
+  function stop(){cancelAnimationFrame(id);controls.removeEventListener('start',stop)}
+  function animate(t){
+   const u=Math.min(1,(t-start)/ms)
+   cam.position.copy(initial).applyAxisAngle(up,.11*Math.sin(Math.PI*u)).add(focus)
+   controls.update()
+   if(u<1)id=requestAnimationFrame(animate)
+  }
+  controls.addEventListener('start',stop)
+  id=requestAnimationFrame(animate)
+  return stop
+ }
+ return {load,align,pan,dispose(){
   observer.disconnect();controls.dispose();free(stage);free(field);light.shadow.dispose()
   renderer.dispose();canvas.remove();for(const tag of tags)tag.element.remove()
  }}

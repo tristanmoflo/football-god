@@ -1,8 +1,21 @@
-SF-Codex/
-Football God*.html
+*
+!vercel.json
+!football-god/
+!football-god/src/
+!football-god/src/**
+!football-god/index.html
+!football-god/vite.config.js
+!football-god/package.json
+!football-god/package-lock.json
 **/node_modules/
 **/dist/
-qa*/
+Private*/
+SF-Codex/
+qa*.mjs
 *.zip
 *.gz
+*.mov
+*.webm
+*.mp4
+*.log
 .env*

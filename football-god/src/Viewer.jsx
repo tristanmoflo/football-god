@@ -43,9 +43,10 @@ export default function Viewer({row:r,idx,setIdx,selected,setSelected}){
  })
  useEffect(()=>{
   if(!playing)return
+  const stop=scene.current?.pan(3200/speed)
   const tick=setTimeout(()=>{if(idx+1>=n)run(false);else step(idx+1)},(frames.length?3200:5200)/speed)
-  return ()=>clearTimeout(tick)
- },[playing,idx,speed,n])
+  return ()=>{clearTimeout(tick);stop?.()}
+ },[playing,idx,speed,n,camera,selected,lines,r])
  const active=r.observations?.find(o=>o[0]+o[1]===selected)
  const context=participation.get(r.event)
  const notes=frames.length?r.views||[]:view?[view]:[]
@@ -69,11 +70,11 @@ export default function Viewer({row:r,idx,setIdx,selected,setSelected}){
  <button title="Previous moment" onClick={()=>pick(idx-1)} disabled={!idx}><SkipBack size={15} fill="currentColor"/></button>
  <button title="Next moment" onClick={()=>pick(idx+1)} disabled={idx===n-1}><SkipForward size={15} fill="currentColor"/></button>
  <div className="timeline">{phases.map((p,i)=><button key={i} className={idx===i?'on':''} title={p} onClick={()=>pick(i)}><i/>{frames.length?p:'View '+(i+1)}</button>)}</div>
- <select aria-label="Slide speed" value={speed} onChange={e=>setSpeed(+e.target.value)}>{[.5,1,1.5,2].map(v=><option key={v} value={v}>{v}×</option>)}</select></>:<div className="noTimeline"><ScanLine size={18}/>{view?view[0]+'  ·  '+view[1]+' – '+view[2]:r.film+'  /  '+r.event}</div>}
+ <select aria-label="Slide speed" value={speed} onChange={e=>setSpeed(+e.target.value)}>{[.5,1,1.5,2].map(v=><option key={v} value={v}>{v}×</option>)}</select></>:<div className="noTimeline"><ScanLine size={18}/>{frame?frame[0]+' · '+frame[1]+' · '+frame[2]:view?view[0]+'  ·  '+view[1]+' – '+view[2]:r.film+'  /  '+r.event}</div>}
  <button title={expand?'Exit expanded view':'Expand viewer'} onClick={()=>expandTo(!expand)}>{expand?<Minimize size={18}/>:<Maximize size={18}/>}</button>
  </div>
  <article className="story" key={r.event}>
- <div className="headline"><b className={'teamFlag '+(r.t==='SF'?'sf':'')}>{club(r.t)}</b><h1>{label(r)}</h1></div>
+ <div className="headline"><b className={'teamFlag '+((r.scoring_team||r.t)==='SF'?'sf':'')}>{club(r.scoring_team||r.t)}</b><h1>{label(r)}</h1></div>
  <div className="metas">Play {num(r)} <em/> Q{r.q} &nbsp; {r.clock} <em/> {downText(r)} <em/> {r.spot||'—'} {r.y!=null&&<><em/>{gain(r)} YD</>}</div>
  {active&&<button className="selection" onClick={()=>setSelected('')}><Focus size={18}/><span><strong>{active[2]}</strong> · {active[3]}</span> ×</button>}
  {notes.map(([cam,a,b,txt],i)=><div key={i} className="obs"><b>{i+1}</b><p><strong>{r.view_sources?.[cam]?.startsWith('https://')?<a href={r.view_sources[cam]} target="_blank" rel="noreferrer">{cam} ↗</a>:cam} <small>{a}–{b}</small></strong> {txt}</p></div>)}

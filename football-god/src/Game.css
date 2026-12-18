@@ -1,0 +1,14 @@
+.gamesPanel{max-width:1490px;margin:auto;padding:15px clamp(12px,2.3vw,40px) 30px}
+.gameSplit{display:grid;grid-template-columns:minmax(0,2fr) minmax(275px,1fr);margin-bottom:16px;gap:16px}
+.gameCard{padding:17px;background:var(--panel);border:1px solid var(--line);border-radius:5px;min-width:0}
+.gameTotals,.scoreEvents,.numbers,.gameFilters,.reportNav{display:flex;align-items:center;gap:12px}
+.gameTotals{margin:12px 0 18px;gap:20px;flex-wrap:wrap}.gameTotals b{font:italic 800 29px var(--display);color:var(--lime)}.gameTotals b:nth-child(2){color:#77bcff}.gameTotals span{color:#b9c4cc}
+.flow{width:100%;margin:6px 0}.flow text{font:12px var(--mono);fill:#b2bac1}.flow circle{cursor:pointer}
+.scorePick{color:var(--lime);font-weight:600;text-align:left}.scoreEvents{overflow:auto;margin-top:16px;padding-bottom:4px;gap:8px}
+.scoreEvents button{flex:1 0 auto;display:grid;padding:9px;font-size:11px;background:#1c2227;border-top:2px solid var(--lime)}
+.scoreEvents .awayScore{border-color:#77bcff}.scoreEvents b{font:700 20px var(--display)}
+.numbers{justify-content:space-between;padding:10px;border-bottom:1px solid var(--line)}.numbers strong{color:var(--lime)}.numbers strong:last-child{color:#77bcff}.numbers span{color:#bfc9cc;font-size:12px}
+.gameFilters{gap:5px;flex-wrap:wrap}.gameFilters button{padding:8px;font-size:12px;border:1px solid var(--line);border-radius:4px}.gameFilters button.current{color:var(--lime);background:#283121}
+.reportPlay{width:100%;text-align:left;display:grid;grid-template-columns:8% 12% 20% 1fr 12% 20px;border-top:1px solid var(--line);padding:12px 4px}.reportPlay b{font:12px var(--mono);color:var(--lime)}.gameCard .libHead{margin-bottom:10px}
+.reportNav{gap:25px;padding:9px clamp(12px,2.3vw,40px) 0;margin:auto;max-width:1490px}.reportNav button{font:italic 700 18px var(--display);text-transform:uppercase;padding:5px 1px 7px;border-bottom:2px solid transparent}.reportNav button.current{border-color:var(--lime);color:var(--lime)}
+@media(max-width:860px){.gameSplit{display:block}.gameCard{padding:12px;margin-top:12px}.gameTotals{gap:10px;font-size:11px}.reportPlay{grid-template-columns:15% 25% 1fr 15px;font-size:12px}.reportPlay span:nth-child(n+4){display:none}.flow text{font-size:15px}}

@@ -1,17 +1,13 @@
 {
   "name": "football-god",
   "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "description": "Three-dimensional football analysis with browser-local evidence",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
+    "test": "npm run build && node test.mjs",
     "build": "vite build",
     "dev": "vite",
     "study": "LOCAL_STUDY=1 vite build --outDir ../Private-build --emptyOutDir=false"
   },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
   "type": "module",
   "dependencies": {
     "@fontsource/barlow-condensed": "^5.3.1",

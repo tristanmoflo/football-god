@@ -34,8 +34,18 @@ export const downText=r=>r.down?r.down+(['','st','nd','rd','th'][+r.down]||'')+'
 export const num=r=>String(r.id).padStart(3,'0')
 export const gain=r=>r.y==null?'—':(r.y>0?'+':'')+r.y
 export const seasonWeek=r=>r.phase==='POST'?(+r.w===19?'Wild Card':'Divisional'):'Week '+r.w
-export const result=r=>r.exclude?'Disputed':r.td?r.k+' TD':({INT:'Interception',Incomplete:'Incomplete',FG:'Field goal',XP:'Extra point'})[r.k]||r.k
-export const label=r=>demo?'Practice · '+r.chart:r.k==='INT'&&r.names.length>=3?r.names[0].split('.').at(-1)+' intercepted by '+r.names[2].split('.').at(-1):result(r)+(r.names.length?' · '+r.names.slice(0,2).join(' / '):'')
+export const defensiveScore=r=>r.td&&club(r.t)!==club(r.scoring_team)
+export function result(r){
+ if(r.exclude)return 'Disputed'
+ if(r.points===2&&r.k==='No play')return 'Safety · penalty'
+ if(defensiveScore(r)){
+  const what=({Run:'Fumble recovery',FG:'Blocked kick return',INT:'Interception return',Punt:'Punt return',Kickoff:'Kickoff return'})[r.k]||'Return'
+  return club(r.scoring_team)+' '+what+' TD'
+ }
+ return r.td?r.k+' TD':({INT:'Interception',Incomplete:'Incomplete',FG:'Field goal',XP:'Extra point'})[r.k]||r.k
+}
+const interception=r=>r.mentions?.find(m=>m[3].split('|').includes('interception'))?.[2]?.split(' ').at(-1)
+export const label=r=>demo?'Practice · '+r.chart:defensiveScore(r)?result(r)+(r.scorer?' · '+r.scorer:''):r.k==='INT'&&interception(r)&&r.names.length?r.names[0].split('.').at(-1)+' intercepted by '+interception(r):result(r)+(r.names.length?' · '+r.names.slice(0,2).join(' / '):'')
 export const mapped=rows.filter(r=>r.frames?.length)
 export const games=new Map()
 export const participation=new Map(readTable('2025/Participation.csv').map(x=>[x.event,x]))

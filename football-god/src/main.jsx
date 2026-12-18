@@ -11,6 +11,7 @@ import '@fontsource/inter/latin-600.css'
 import '@fontsource/inter/latin-700.css'
 import './style.css'
 import {rows,byID,club,seasons,seasonWeek,games,gain,num,downText,result,label,matches,hosted,demo,mapped} from './data'
+import Game from './Game'
 import Viewer from './Viewer'
 import Analysis from './Analysis.jsx'
 import Insights from './Insights'
@@ -61,6 +62,7 @@ function Finder({go,close,initial}){
 function App(){
  const [r,set]=useState(()=>byID.get(location.hash.slice(1))||byID.get('W01-044')||rows[0])
  const [tab,nav]=useState('Film room'),[dialog,find]=useState(false),[drawer,open]=useState(false)
+ const [report,setReport]=useState(false)
  const [folder,setFolder]=useState(false)
  const [focus,file]=useState(null),[person,who]=useState(null)
  const [idx,setIdx]=useState(0),[selected,setSelected]=useState('')
@@ -109,7 +111,7 @@ function App(){
  <Index row={r} key={r.game_id} pick={go} close={()=>open(false)}/>
  <Viewer {...{row:r,idx,setIdx,selected,setSelected}}/>
  <Analysis key={r.event} {...{row:r,idx,go,openFile,openPlayer,selected,setSelected}}/>
- </div>:<div className="workspace">{tab==='Insights'&&demo?<div className="empty">Practice formations have no recorded results. Open a study to compare decisions and outcomes.</div>:tab==='Insights'?<Insights {...{row:r,rows,go,openFile}}/>:tab==='Evidence'?<Evidence {...{go,focus}}/>:<Players row={r} initial={person} go={go}/>}</div>}
+ </div>:<div className="workspace">{tab==='Insights'&&demo?<div className="empty">Practice formations have no recorded results. Open a study to compare decisions and outcomes.</div>:tab==='Insights'?<><div className="reportNav"><button className={report?'':'current'} onClick={()=>setReport(false)}>Decision trends</button><button className={report?'current':''} onClick={()=>setReport(true)}>Game report</button></div>{report?<Game row={r} go={go}/>:<Insights {...{row:r,rows,go,openFile}}/>}</>:tab==='Evidence'?<Evidence {...{go,focus}}/>:<Players row={r} initial={person} go={go}/>}</div>}
  {dialog&&<Finder initial={dialog} close={()=>find(false)} go={go}/>}</>
 }
 createRoot(document.getElementById('root')).render(<App/>)
