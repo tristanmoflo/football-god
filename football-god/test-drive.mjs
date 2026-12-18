@@ -148,7 +148,8 @@ for(let seed=0;seed<12;seed++){
  while(!s.verdict){
   tick(s)
   if(s.contact){
-    assert(s.progress>=last)
+    if(!frames)assert.equal(s.contact.x,s.ball.x)
+    assert.equal(s.progress,Math.max(last,s.ball.x))
     last=s.progress
     frames++
   }
@@ -159,3 +160,34 @@ for(let seed=0;seed<12;seed++){
  assert(s.time>s.contact.from)
 }
 console.log('Contact timing, kneeling poses and forward progress passed')
+
+// The ball can reach a line while the runner's hips are still short of it.
+const goal={spot:95,concept:3,down:4,distance:5}
+for(const seed of [4,8]){
+ const s=run({...goal,seed})
+ assert(s.ball.x>=100&&s.players[s.carrier].x<100)
+ assert(s.verdict.touch&&!s.verdict.downs)
+ assert.equal(s.verdict.spot,100)
+ assert.equal(!!s.contact,seed===8)
+}
+const chain=run({spot:25,concept:3,seed:2,down:4,distance:4})
+assert(chain.players[chain.carrier].x<29&&chain.ball.x>=29)
+assert(chain.verdict.first&&!chain.verdict.downs)
+assert.equal(chain.verdict.spot,chain.progress)
+const escape=run({spot:1,seed:0},1,5,{x:1,z:1})
+assert(escape.players[0].x<0&&escape.ball.x>0)
+assert.equal(escape.verdict.play,'Sack')
+assert(!escape.verdict.safety&&escape.verdict.spot===escape.progress)
+const sack=run({spot:25},99)
+assert(sack.verdict.spot>sack.ball.x&&sack.verdict.spot===sack.contact.x)
+const sideline=run({spot:25,concept:1,seed:4},99,5,{z:1})
+assert.equal(sideline.verdict.play,'Out of bounds')
+assert.equal(sideline.verdict.spot,sideline.ball.x)
+const clock=run({spot:50,concept:1,seed:2},99,5,{x:-1})
+assert.equal(clock.verdict.play,'Throw clock expired')
+assert.equal(clock.verdict.spot,clock.ball.x)
+const red={spot:97,seed:0,concept:0,down:4,distance:3}
+assert(run(red,.85,1).verdict.touch)
+const defended=run(red,.85,4)
+assert(defended.ball.x>100&&defended.verdict.downs&&!defended.verdict.touch)
+console.log('Ball spots passed for goals, fourth down, sacks, boundaries and contested catches')

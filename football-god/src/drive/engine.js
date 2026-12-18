@@ -174,7 +174,7 @@ function pass(s){
   const contest=.77+.34*(1+Math.sin(s.seed*5.31+s.target*2.8+s.time*1.6))
   if(space<contest){s.breakup=nearest(s,s.target).marker;return end(s,'Broken up',s.spot)}
   s.carrier=s.target;s.active=s.target;s.phase='carry';s.catchTime=s.time
-  if(p.x>=100)end(s,'Complete',100)
+  if(ball.x>=100)end(s,'Complete',100)
 }
 function direct(s,p,dt,control){
   if(s.burst>s.time&&s.chaser===p.i){
@@ -335,14 +335,14 @@ export function tick(s,control={}){
     const reaching=s.phase==='windup'?(s.throwAt-s.time)/.18:1
     ball.x=runner.x+.32;ball.z=runner.z+(carry?.24:.12)
     ball.y=carry?1.26:1.42+.5*(1-reaching)
-    if(runner.x>=100)return end(s,'Touchdown',100)
-    if(Math.abs(runner.z)>=EDGE)return end(s,'Out of bounds',runner.x)
+    if(ball.x>=100)return end(s,s.throw&&s.catchTime===s.time?'Complete':'Touchdown',100)
+    if(Math.abs(runner.z)>=EDGE)return end(s,'Out of bounds',ball.x)
     const near=nearest(s,runner.i)
     if(near.distance<(carry?1.08:.89)&&s.time>.48){
       return wrap(s,runner,s.players[near.marker],carry?s.throw?'Complete':s.carrier?'Run':'Scramble':'Sack')
     }
-    if(!carry&&s.time>5.5)return end(s,'Throw clock expired',runner.x)
-    if(carry&&s.time>17)return end(s,'Whistle',runner.x)
+    if(!carry&&s.time>5.5)return end(s,'Throw clock expired',ball.x)
+    if(carry&&s.time>17)return end(s,'Whistle',ball.x)
   }
 }
 

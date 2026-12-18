@@ -15,9 +15,9 @@ export function wrap(s,runner,defender,label){
   const closing=Math.max(0,((runner.vx-defender.vx)*dx+(runner.vz-defender.vz)*dz)/gap)
   const angle=Math.atan2(-dz,dx)
   const side=Math.sin(angle-runner.heading)>=0?1:-1
-  s.contact={label,from:s.time,x:runner.x,z:runner.z,angle,side,closing,
+  s.contact={label,from:s.time,x:s.ball.x,z:s.ball.z,angle,side,closing,
     duration:clamp(.65-closing*.016,.4,.65)}
-  s.progress=runner.x
+  s.progress=s.ball.x
   s.tackler=defender.i
   s.phase='contact'
   runner.vx=defender.vx=vx
@@ -44,10 +44,11 @@ export function settle(s,dt,edge){
   defender.z=clamp(defender.z+dz*dt*14,-edge-.05,edge+.05)
   const f=u*u*(3-2*u)
   s.collapse=f
-  s.progress=Math.max(s.progress,runner.x)
   const yaw=runner.heading
   s.ball.x=runner.x+Math.cos(yaw)*(.29+.12*f)+Math.sin(yaw)*.18
   s.ball.z=runner.z-Math.sin(yaw)*(.29+.12*f)+Math.cos(yaw)*.18
   s.ball.y=1.26-.76*f
+  // Spot the football, including a reach across the plane before knee-down.
+  s.progress=Math.max(s.progress,s.ball.x)
   return u===1||s.progress>=100||Math.abs(runner.z)>=edge
 }
