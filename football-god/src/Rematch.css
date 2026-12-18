@@ -34,10 +34,20 @@
 .remGrade{grid-template-columns:repeat(3,1fr)}.remGrade b{font:italic 700 34px var(--display)}
 .remTest{grid-template-columns:1.3fr .65fr .87fr .9fr .94fr}
 .remTest strong{color:#ffada4}.remTesting details{margin-top:14px}
+.remSensitivity{margin-bottom:14px;padding:12px 16px;border:1px solid #333d45;border-radius:6px;background:#141a1e;font-size:13px}
+.remSensitivity summary{cursor:pointer}
+.remSensitivity summary span,.remSensitivity summary b{margin-left:12px;color:#cad5dc}
+.remSensitivity summary b,.remSensitivity small{color:#ffd286}
+.remSensitivity table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.remSensitivity :is(th,td){padding:6px;text-align:right;border-top:1px solid #303940}
+.remSensitivity th{font-weight:500;color:#b3bfc9}
+.remSensitivity th:first-child{text-align:left}
+@media(max-width:940px){.remSensitivity summary span,.remSensitivity summary b{display:block;margin:3px 0 0}}
 .remForecast{grid-template-columns:1.55fr .63fr .7fr .77fr}
 .remScroll{max-height:345px}
 @media(max-width:940px){.remBoard{grid-template-columns:1fr}.remMeet span{margin:0}.remTabs button{padding-inline:7px}}
 @media(max-width:600px){
+ .remSensitivity{padding:9px;font-size:12px}.remSensitivity :is(th,td){font-size:11px;padding:5px 2px}
  .remBoard>*,.remPatterns,.remGrade>*{padding:10px}.remTitle h1{font-size:29px}
  .remTabs{width:100%}.remTabs button{flex:1}
  .remMeet{justify-content:space-between;gap:5px}.remMeet select{max-width:46%;font-size:11px;padding-inline:3px}.remMeet select:first-child{min-width:100%}.remMeet span{font-size:11px}

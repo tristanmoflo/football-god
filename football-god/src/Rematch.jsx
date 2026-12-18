@@ -41,14 +41,37 @@ function Repeated({sets,open}){
     </div>)}
   </div>)}</>
 }
+function Sensitivity({omissions,total}){
+ if(!omissions.length)return null
+ const changes=omissions.map(x=>x.delta)
+ const flips=changes.filter(d=>d*total.delta<0).length
+ return <details className="remSensitivity">
+   <summary>Leave one game out
+    <span>Change in Brier score ranges from {signed(Math.min(...changes),4)} to {signed(Math.max(...changes),4)}.</span>
+    {total.delta!==0&&<b>The result reverses in {flips} of {omissions.length} cases.</b>}
+   </summary>
+   <p>Each row removes one game from scoring and averages the remaining snaps. Predictions stay fixed. A negative change favors prior meetings.</p>
+   <table>
+     <thead><tr><th>Game omitted</th><th>Snaps left</th><th>Base</th><th>With history</th><th>Change</th></tr></thead>
+     <tbody>{omissions.map(({game,label,n,base,updated,delta})=><tr key={game}>
+       <th scope="row">{label}{delta*total.delta<0&&<small>Result reversed</small>}</th>
+       <td>{n}</td><td>{base.toFixed(4)}</td><td>{updated.toFixed(4)}</td><td>{signed(delta,4)}</td>
+     </tr>)}</tbody>
+   </table>
+ </details>
+}
 function Holdout({tests,game,pick,open}){
  const total=grade(tests.flatMap(t=>t.examples))
  const t=tests.find(t=>t.later.id===game)||tests.at(-1)
  if(!t)return null
  const better=tests.filter(x=>x.delta<0).length
+ const omissions=tests.length<2?[]:tests.map(omitted=>({
+   game:omitted.later.id,label:omitted.later.opp+' · '+when(omitted.later),
+   ...grade(tests.filter(x=>x!==omitted).flatMap(x=>x.examples))
+ }))
  function save(){
   const output=tests.flatMap(item=>item.examples.map(({r,...v})=>({event:r.event,team:r.t,priorMeetings:item.history.map(g=>g.id),down:r.down,distance:r.dist,...v})))
-  download('rematch-predictions.json',JSON.stringify({target:'1 = designed run, 0 = dropback',brier:total,examples:output},null,2),'application/json')
+  download('rematch-predictions.json',JSON.stringify({target:'1 = designed run, 0 = dropback',brier:total,omittedFromScoring:omissions,examples:output},null,2),'application/json')
  }
  return <div className="remTesting">
    <div className="remTitle"><h2>Did the previous meeting help?</h2>
@@ -60,6 +83,7 @@ function Holdout({tests,game,pick,open}){
      <div><small>With a direct match</small><b>{total.covered} / {total.n}</b></div>
    </div>
    <p>Lower Brier scores mean smaller errors. The test covers all same-season rematches for the selected side. Each row holds out the entire game.</p>
+   <Sensitivity omissions={omissions} total={total}/>
    <div className="remBoard">
     <div><div className="remTest labels"><span>Test game</span><span>Snaps</span><span>Base</span><span>With history</span><span>Change</span></div>
      {tests.map(v=><button className="remTest" key={v.later.id} aria-pressed={t===v} onClick={()=>pick(v.later.id)}>
@@ -142,6 +166,6 @@ export default function Rematch({row,go,resume={}}){
      </section>
     </div>}
   </>}
-  <p>Excludes penalties, disputed entries, non-scrimmage events and missing distances. Film availability does not affect inclusion. Charting by FTN Data via nflverse · CC BY-SA 4.0.</p>
+  <p>Excludes all flagged plays, including declined penalties. Disputed entries, non-scrimmage events and plays with missing distances are also excluded. Film availability does not affect inclusion. Charting by FTN Data via nflverse · CC BY-SA 4.0.</p>
  </main>
 }
