@@ -75,6 +75,7 @@ export const sourceFor=r=>{
 }
 export const angles=new Map([...readTable('Angles.csv'),...readTable('2025/Angles.csv')].map(a=>[a.event,a]))
 export const summary=r=>(r.views||[]).length+' sampled segments'
+export const broadcastGaps=new Map(readTable('Broadcast-gaps.csv').map(v=>[v.event,v]))
 export const stops=readTable('PDF-Stoppages.csv')
 const rosterByGame=new Map()
 for(const file of ['Gamebook-Rosters.csv','2025/Gamebook-Rosters.csv']){

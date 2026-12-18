@@ -1,6 +1,6 @@
 // Each row belongs to exactly one game. Fit before admitting that game's outcomes.
 const plays = new Set(['Run', 'Catch', 'Incomplete', 'INT', 'Scramble', 'Sack'])
-const alignments = new Set(['Shotgun', 'Under center', 'Pistol'])
+import {alignment} from './alignment.js'
 const canon = team => ({ LA: 'LAR', ARZ: 'ARI' })[team] || team
 const sigmoid = x => 1 / (1 + Math.exp(-x))
 const score = (weights, features) => sigmoid(weights.reduce((sum, w, j) => sum + w * features[j], 0))
@@ -21,9 +21,8 @@ function sample(r, target) {
   const lead = Math.max(-2, Math.min(2, margin / 10))
   const x = [1, +(down === 2), +(down === 3), +(down === 4), Math.log(yards / 5),
     +(yards <= 2), (field - 50) / 35, +(field >= 80), lead, +lastTwo, +late, late ? lead : 0]
-  const first = r.chart?.split(' · ', 1)[0]
-  const formation = alignments.has(first) ? first : ''
-  const z = formation && x.concat(+(first === 'Shotgun'), +(first === 'Pistol'))
+  const formation = alignment(r)
+  const z = formation && x.concat(+(formation === 'Shotgun'), +(formation === 'Pistol'))
   return { r, down, formation, x, z, y: conversion ? +r.converted : +(r.k === 'Run') }
 }
 

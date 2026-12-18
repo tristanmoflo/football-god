@@ -126,7 +126,7 @@ export default function Forecast({row, go, openFile}) {
     </section>
     <details className="fcMethod"><summary>How the test works</summary>
       <p>Each test game uses only earlier games in that season. The first three train the model. Playoff tests can use earlier regular-season games. Opponents are pooled separately from San Francisco.</p>
-      <p>The down baseline adds one success and one failure per down. The situation model uses down, yards to go, field position, pre-snap score and clock. The alignment model trains on tagged snaps and adds the FTN shotgun, pistol or under-center label. It falls back to situation alone for missing tags or fewer than 20 tagged training plays.</p>
+      <p>The down baseline adds one success and one failure per down. The situation model uses down, yards to go, field position, pre-snap score and clock. The alignment model trains on tagged snaps and adds the FTN shotgun, pistol or under-center label. It falls back to situation alone for missing or conflicting tags, or fewer than 20 tagged training plays.</p>
       <p>Both models use ridge logistic regression. Brier score averages the squared difference between each probability and the actual zero or one. Calibration groups show the mean prediction and observed frequency. Small samples can swing widely.</p>
       <p>Only runs and dropbacks with valid situations count. Sacks and scrambles count as dropbacks. Conversions require a third- or fourth-down attempt with a recorded result. Flags, disputed rows, punts and kicks are excluded. These retrospective estimates assume a qualifying play. The actual call remains unknown. FTN Data via nflverse · CC BY-SA 4.0.</p>
     </details>

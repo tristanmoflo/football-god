@@ -2,7 +2,7 @@
 const indexes = new WeakMap()
 const actions = new Set(['Run', 'Catch', 'Incomplete', 'INT', 'Sack', 'Scramble'])
 const throws = new Set(['Catch', 'Incomplete', 'INT'])
-const forms = new Set(['Under center', 'Shotgun', 'Pistol'])
+import {alignment} from './alignment.js'
 const ordinals = ['', '1st', '2nd', '3rd', '4th']
 const club = t => t === 'LA' ? 'LAR' : t === 'ARZ' ? 'ARI' : t
 const side = t => t === 'SF' ? 'SF' : 'OPP'
@@ -18,11 +18,7 @@ const fourthChoice = r => down(r) === 4 && +r.dist > 0 &&
 const seasonLabel = (season, phase, team) =>
   `${season} ${phase === 'POST' ? 'postseason' : 'regular season'} · ${team === 'SF' ? 'SF' : team === 'OPP' ? 'Opponents vs SF' : team + ' vs SF'}`
 
-function formation(r) {
-  // A missing shotgun flag does not establish the QB's alignment.
-  const name = r.chart?.split(' · ', 1)[0]
-  return forms.has(name) ? name : null
-}
+const formation = r => alignment(r) || null
 
 function field(r) {
   if (r.spot === '50') return 'Midfield'
@@ -192,7 +188,7 @@ export function teamInsights(rows, season = 2026, team = 'SF', phase = 'REG') {
   }
   card('1st & 10 · under center', 'Run share', first.filter(r => formation(r) === 'Under center'),
     run, 'Shotgun on 1st & 10', first.filter(r => formation(r) === 'Shotgun'),
-    'Only explicit alignment tags enter this split. ' + runNote)
+    'This split excludes missing and conflicting alignment tags. ' + runNote)
   card('Early downs · red zone', 'Run share', early.filter(r => field(r) === 'Red zone'),
     run, 'Outside the red zone', early.filter(r => field(r) && field(r) !== 'Red zone'), runNote)
   card('Early downs · ahead by 9+', 'Run share', early.filter(r => score(r) === 'Ahead by 9+'),
