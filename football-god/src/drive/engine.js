@@ -1,3 +1,4 @@
+import {findRoom} from './crease.js'
 import {passSet,passLandmark} from './protection.js'
 import {stepFeet} from './footwork.js'
 import {tickKick} from './kick.js'
@@ -20,7 +21,7 @@ export {calls}
 const jersey=[12,81,17,89,16,28,72,61,55,66,74,93,91,97,90,29,24,52,21,54,30,31]
 const speed=[6.7,9.3,9,8.1,9.4,8.5,5,5,5,5,5,6.8,5.9,6.4,6.9,9,8.8,7.8,9.1,7.7,8.7,8.8]
 // A replay branch rebuilt from the snap must use the recorded contact model.
-export function makeSnap({spot=25,down=1,distance=10,concept=0,seed=1,defend=false,game=false,scheme=seed%4,defender=19,adjustment=null,classicWrap=false}={}){
+export function makeSnap({spot=25,down=1,distance=10,concept=0,seed=1,defend=false,game=false,scheme=seed%4,defender=19,adjustment=null,classicWrap=false,legacyGaps=classicWrap}={}){
   const call=calls[concept]
   if(!isDefender(defender))defender=19
   const shell=shells[scheme]
@@ -72,7 +73,7 @@ export function makeSnap({spot=25,down=1,distance=10,concept=0,seed=1,defend=fal
     }
     return points
   })
-  return {classicWrap,spot,down,distance:Math.min(distance,100-spot),concept,seed,shell,players,paths,adjustment:mod,passSet:passSet(players,shell,mod?.slide),
+  return {classicWrap,legacyGaps,spot,down,distance:Math.min(distance,100-spot),concept,seed,shell,players,paths,adjustment:mod,passSet:passSet(players,shell,mod?.slide),
     defend,game,scheme,defender,startDefender:defender,burst:0,cooldown:0,chaser:-1,
     time:0,phase:'ready',ball:{x:spot,y:.14,z:0},carrier:0,throw:null,target:0,verdict:null,
     catchTime:null,drop:0,releaseInfo:null,active:0,step:0,skill:null}
@@ -376,6 +377,13 @@ function offense(s,p,dt,control){
   }
   if(p.i===0){
     const x=control.x||0,z=control.z||0
+    if(!s.classicWrap&&!s.legacyGaps&&s.phase==='carry'&&call.run&&s.carrier===5){
+      // Clear the exchange and carry the boot action away from the back.
+      // Let the quarterback turn back to watch the play once he is clear.
+      const elapsed=t-s.catchTime
+      const length=call.lane===-1?3.5:5.5
+      if(elapsed<1.38)return move(p,s.spot-5.8,-length,dt,4.7,18)
+    }
     if(s.phase==='carry'||s.phase==='flight')return move(p,p.x,p.z,dt,0,25,0)
     // The under-center pair shares the snap, pivot and mesh. Continue
     // left only after the back has cleared the quarterback's hands.
@@ -444,6 +452,7 @@ export function tick(s,control={}){
     a.vx+=impulse*nx*(1-weight);a.vz+=impulse*nz*(1-weight)
     b.vx-=impulse*nx*weight;b.vz-=impulse*nz*weight
   }
+  if(!s.classicWrap&&!s.legacyGaps&&s.phase==='carry'&&s.carrier===5&&calls[s.concept].run)findRoom(s,dt)
   const qb=s.players[0],ball=s.ball
   if(s.phase==='snap'){
     const u=Math.min(1,s.time/(calls[s.concept].under?.14:.28))

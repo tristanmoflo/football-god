@@ -40,7 +40,7 @@ export function encodeSnap(g,mode,now=Date.now()){
  const {s}=g
  if(!hasDecisions(g,mode==='Drill')||!g.actual?.length||!g.controls?.length)return null
  const {seed,concept,scheme,down,spot,distance,defend,startDefender,adjustment,game,tryPlay}=s
- const cfg={seed,concept,scheme,down,spot,distance,defend,defender:startDefender,adjustment,game,tryPlay:!!tryPlay,finish:2}
+ const cfg={seed,concept,scheme,down,spot,distance,defend,defender:startDefender,adjustment,game,tryPlay:!!tryPlay,finish:s.legacyGaps?2:3}
  if(g.lanes&&Number.isInteger(g.laneChoice))cfg.laneChoice=g.laneChoice
  const checksum=trajectory(g.actual)
  const clip={id:now+'-'+checksum,now,mode,cfg,checksum,controls:g.controls,
@@ -68,7 +68,7 @@ export function validClip(data){
 export function reconstruct(data,example=false){
  if(!example&&(!validClip(data)||('inputs' in data&&inputDigest(data)!==data.inputs)))return null
  const {cfg,controls,move,command}=data
- const s=makeSnap(cfg)
+ const s=makeSnap({...cfg,legacyGaps:!example&&cfg.finish!==3})
  // Archived clips from the first two releases used a two-body finish.
  if(!example&&!cfg.finish)s.classicWrap=true
  if(cfg.tryPlay)s.tryPlay=true

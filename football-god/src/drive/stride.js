@@ -63,7 +63,8 @@ export function makeRig(group,pivot,root,torso,helmet,legs,arms,hip,section,clot
     const post=state.post
     const brace=post?.weight||0
     const drift=.95-.053*set+(.035+.026*bob)*speed
-    const hipHeight=post?mix(drift,post.height,brace):state.holder?.56:mix(blocking?.77:drift,wrap?.58:.519,collapse)-push*.062
+    const squeeze=(state.stepper?.squeeze||0)*(1-collapse)
+    const hipHeight=post?mix(drift,post.height,brace):state.holder?.56:mix(blocking?.77:drift,wrap?.58:.519,collapse)-push*.062-squeeze*.07
     const height=state.strikeTarget?mix(hipHeight,.98,smooth(kick,-.29,-.10)*(1-smooth(kick,.21,.56))):hipHeight
     pivot.position.y=pelvis.position.y=height
     pivot.rotation.z=blocking?-.72:passing?-.07:ready?-.35:-.13-speed*.12+.013*sin(t*4)
@@ -75,7 +76,8 @@ export function makeRig(group,pivot,root,torso,helmet,legs,arms,hip,section,clot
     if(state.snap)pivot.rotation.z=mix(pivot.rotation.z,-1.27,state.snap)
     pivot.rotation.z=mix(pivot.rotation.z,wrap?-1.03:-.88,collapse)
     pivot.rotation.x=(post?.roll||0)+collapse*lean*(wrap?.22:-.33)+.34*cut
-    pivot.rotation.z-=.19*push
+    pivot.rotation.x+=.26*(state.stepper?.squeezeSide||0)*(1-collapse)
+    pivot.rotation.z-=.19*push+.15*squeeze
     pivot.rotation.y-=.26*cut
     if(state.holder)pivot.rotation.z=-.42-.67*state.placing
     if(stretch)pivot.rotation.z+=stretch*.43
