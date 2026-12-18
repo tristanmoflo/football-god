@@ -1,3 +1,4 @@
+import {tickKick} from './kick.js'
 import {wrap,settle} from './contact.js'
 import {shells,readField,isDefender} from './defense.js'
 // An original, fictional scrimmage. Units are yards and seconds.
@@ -21,7 +22,7 @@ export const calls=[
 ]
 const jersey=[12,81,17,89,16,28,72,61,55,66,74,93,91,97,90,29,24,52,21,54,30,31]
 const speed=[6.7,9.3,9,8.1,9.4,8.5,5,5,5,5,5,6.8,5.9,6.4,6.9,9,8.8,7.8,9.1,7.7,8.7,8.8]
-export function makeSnap({spot=25,down=1,distance=10,concept=0,seed=1,defend=false,scheme=seed%4,defender=19}={}){
+export function makeSnap({spot=25,down=1,distance=10,concept=0,seed=1,defend=false,game=false,scheme=seed%4,defender=19}={}){
   const call=calls[concept]
   if(!isDefender(defender))defender=19
   const shell=shells[scheme]
@@ -48,7 +49,7 @@ export function makeSnap({spot=25,down=1,distance=10,concept=0,seed=1,defend=fal
     return points
   })
   return {spot,down,distance:Math.min(distance,100-spot),concept,seed,shell,players,paths,
-    defend,scheme,defender,startDefender:defender,burst:0,cooldown:0,chaser:-1,
+    defend,game,scheme,defender,startDefender:defender,burst:0,cooldown:0,chaser:-1,
     time:0,phase:'ready',ball:{x:spot,y:.14,z:0},carrier:0,throw:null,target:0,verdict:null,
     catchTime:null,drop:0,releaseInfo:null,active:0,step:0}
 }
@@ -285,6 +286,7 @@ export function tick(s,control={}){
   if(s.phase==='ready'||s.verdict)return
   const dt=TICK
   s.time=++s.step*dt
+  if(s.kick)return tickKick(s,dt)
   if(s.phase==='contact'){
     if(settle(s,dt,EDGE))end(s,s.contact.label,s.progress)
     return

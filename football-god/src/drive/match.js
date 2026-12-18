@@ -1,0 +1,124 @@
+import {calls,names} from './engine.js'
+import {shells} from './defense.js'
+export const TEAM=['Forge','Harbor']
+export const minutes=t=>Math.floor(t/60)+':'+String(t%60).padStart(2,'0')
+const clamp=(v,a,b)=>Math.max(a,Math.min(v,b))
+export const fgLength=spot=>117-spot
+const resetSeries=(awayBall,spot=30)=>({awayBall,spot,down:1,distance:Math.min(10,100-spot)})
+const key='football-god.match.v1'
+export const newMatch=(seed=Math.floor(Math.random()*1e8),length=120)=>({
+  seed,q:1,length,seconds:length,home:0,away:0,over:false,tryPlay:false,
+  ...resetSeries(false),records:[]
+})
+export function loadMatch(){
+  try{
+    const m=JSON.parse(localStorage.getItem(key))
+    if(m&&Array.isArray(m.records)&&m.records.length<=1800&&
+      m.records.every(r=>typeof r.title==='string'&&typeof r.call==='string'&&Number.isFinite(r.gain))&&
+      Number.isInteger(m.seed)&&[60,120,180].includes(m.length)&&
+      Number.isInteger(m.seconds)&&m.seconds>=0&&m.seconds<=m.length&&[1,2,3,4].includes(m.q)&&
+      [1,2,3,4].includes(m.down)&&[m.away,m.home,m.spot,m.distance].every(Number.isFinite)&&
+      m.spot>0&&m.spot<100&&m.distance>0&&m.distance<=100&&typeof m.awayBall==='boolean')return m
+  }catch{}
+  return null
+}
+export function saveMatch(m){
+  try{localStorage.setItem(key,JSON.stringify(m));return true}catch{return false}
+}
+function noise(x){
+  let y=Math.imul(x^(x>>>16),0x7feb352d)
+  y=Math.imul(y^(y>>>15),0x846ca68b)
+  return ((y^(y>>>16))>>>0)/4294967296
+}
+
+// All choices are locked before the user selects a call. No peeking at
+// live input or at a future outcome. The defense learns only from past snaps.
+export function plan(m,model){
+  const {down,distance,spot,awayBall:defend}=m
+  const seed=Math.floor(noise(m.seed+31*m.records.length)*1000000)
+  const margin=m.away-m.home
+  const end=m.q%2===0&&m.seconds<=12
+  const mustScore=m.q===4&&m.seconds<45&&margin<0
+  const kickable=fgLength(spot)<=56
+  let kick=null
+  if(m.tryPlay)kick='PAT'
+  else if(defend){
+    if(kickable&&(down===4||end)&&!(mustScore&&margin< -3))kick='FG'
+    else if(down===4&&!mustScore&&!end&&(distance>2||spot<45))kick='Punt'
+  }
+  const base=down>=3?(distance<3?.52:.11):distance>10?.19:.36
+  const tendency=model?.estimate({...m,seconds:Math.ceil(m.seconds*900/m.length)})??base
+  const runRate=mustScore&&distance>2?Math.min(.13,tendency):tendency
+  const user=m.records.filter(r=>!r.awayBall&&!r.kick&&!r.tryPlay).slice(-8)
+  const attempts=user.filter(r=>!r.run).length
+  const repeated=user.filter(r=>r.call==='Verticals').length
+  const draw=noise(seed+117)
+  const scheme=defend?0:repeated>=3&&draw<.62?2:
+    attempts>=4&&draw<.42?3:user.length-attempts>=3&&draw<.6?1:Math.floor(noise(seed+823)*4)
+  const concept=defend?(noise(seed+97)<runRate?3:Math.floor(noise(seed+19)*3)):0
+  return {down,distance,spot,seed,defend,scheme,concept,defender:19,kick,runRate,
+    read:user.length>=3?{attempts,total:user.length,deep:repeated}:null}
+}
+
+function endClock(m){
+  if(m.seconds||m.tryPlay)return m
+  if(m.q===4)return {...m,over:true}
+  return {...m,q:m.q+1,seconds:m.length,...(m.q===2?resetSeries(true):{})}
+}
+
+export function settlePlay(m,s,quick=false){
+  if(m.over||!s.verdict)return m
+  const {verdict:v,kick,defend}=s
+  const owner=defend?'away':'home',other=defend?'home':'away'
+  const next={...m,tryPlay:false}
+  if(m.tryPlay){
+    next[owner]+=kick?(kick.good?1:0):v.touch?2:0
+    Object.assign(next,resetSeries(!defend))
+  }else if(kick){
+    if(kick.good)next[owner]+=3
+    Object.assign(next,resetSeries(!defend,kick.receiving))
+  }else if(v.touch){
+    next[owner]+=6
+    Object.assign(next,resetSeries(defend,85),{tryPlay:true})
+  }else if(v.safety){
+    next[other]+=2
+    Object.assign(next,resetSeries(!defend,40))
+  }else if(v.turnover||v.downs){
+    const flipped=v.spot>=100?20:clamp(100-v.spot,.1,99.9)
+    Object.assign(next,resetSeries(!defend,flipped))
+  }else Object.assign(next,{down:v.down,spot:v.spot,distance:v.distance})
+  const inbounds=!m.tryPlay&&!kick&&!v.over&&!['Incomplete','Broken up','Out of bounds'].includes(v.play)
+  const huddle=inbounds?(quick?3:13):0
+  const sec=m.tryPlay?0:Math.max(1,Math.ceil(v.time))
+  next.seconds=Math.max(0,m.seconds-sec-huddle)
+  const scored=next.home+next.away-m.home-m.away
+  const record={q:m.q,time:m.seconds,awayBall:defend,spot:s.spot,down:s.down,distance:s.distance,
+    call:kick?.kind||calls[s.concept].name,scheme:kick?null:shells[s.scheme],
+    kick:!!kick,run:!kick&&!!calls[s.concept].run,tryPlay:m.tryPlay,
+    title:m.tryPlay&&!kick?(scored?'Two points':'Try failed'):v.title,
+    play:v.play,gain:kick||v.turnover?0:v.gain,net:kick?.net,first:!!v.first,turnover:!!v.turnover,
+    target:s.releaseInfo?names[s.target]:null,completed:!!s.releaseInfo&&s.catchTime!=null,
+    pressure:s.releaseInfo?.pressure,release:s.releaseInfo?.time,creditedAway:v.safety?!defend:defend,
+    scored,home:next.home,away:next.away,seconds:Math.min(sec,m.seconds),
+    huddle:Math.min(huddle,Math.max(0,m.seconds-sec))}
+  next.records=m.records.concat(record)
+  return endClock(next)
+}
+
+export function boxScore(m,awayBall){
+  const all=m.records.filter(r=>r.awayBall===awayBall&&!r.tryPlay)
+  const plays=all.filter(r=>!r.kick)
+  const count=fn=>plays.filter(fn).length
+  const downs=d=>[count(r=>r.down===d&&r.first),count(r=>r.down===d)].join(' / ')
+  const yards=plays.reduce((n,r)=>n+r.gain,0)
+  const completions=count(r=>r.completed),attempts=count(r=>r.target)
+  const drives=all.filter((r,i)=>i===0||r.q>2&&all[i-1].q<=2||all[i-1].kick||
+    all[i-1].turnover||all[i-1].title==='Turnover on downs'||all[i-1].title==='Safety'||all[i-1].title==='Touchdown')
+  return {
+    'Points':awayBall?m.away:m.home,
+    'Total yards':Math.round(yards),'Plays':plays.length,'Yards per play':plays.length?(yards/plays.length).toFixed(1):'—',
+    'Completions':completions+' / '+attempts,'Rush calls':count(r=>r.run),'Sacks taken':count(r=>r.play==='Sack'),
+    'Interceptions':count(r=>r.turnover),'Third down':downs(3),'Fourth down':downs(4),
+    'Possessions':drives.length,'Possession time':minutes(all.reduce((n,r)=>n+r.seconds+r.huddle,0))
+  }
+}

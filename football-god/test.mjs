@@ -123,3 +123,4 @@ assert.equal(countCoverage([tracked],()=>players.slice(1)).fullLineups,0)
 import './test-loader.mjs'
 import './test-input.mjs'
 import './test-pairing.mjs'
+import './test-match.mjs'

@@ -59,12 +59,14 @@ export function gameView(el,initial){
   const cam=new T.PerspectiveCamera(43,1,.12,380)
   const field=buildStadium(scene),lights=lighting(scene,field)
   lights.key.shadow.mapSize.set(1024,1024)
-  const actors=initial.players.map(p=>{
-    const actor=createAthlete({...colors[+(p.i>=11)],number:p.number,seed:7+p.i,pose:'live'})
+  let inverted=!!(initial.game&&initial.defend)
+  const createSquads=()=>initial.players.map(p=>{
+    const actor=createAthlete({...colors[+((p.i>=11)!==inverted)],number:p.number,seed:7+p.i,pose:'live'})
     if(p.i>=6&&p.i<15)actor.scale.set(1.13,1.025,1.13)
     scene.add(actor)
     return actor
   })
+  let actors=createSquads()
   const contact=document.createElement('canvas')
   contact.width=contact.height=96
   const pen=contact.getContext('2d')
@@ -104,6 +106,11 @@ export function gameView(el,initial){
   function draw(s,view,night,trace=false,reset=false){
     lastState=[s,view,night,trace]
     const ready=s.phase==='ready'
+    if(!!(s.game&&s.defend)!==inverted){
+      inverted=!inverted
+      for(const actor of actors){scene.remove(actor);free(actor,false)}
+      actors=createSquads()
+    }
     if(lastNight!==night){lights.set(night);lastNight=night}
     if(showing!==s.paths){
       if(paths){scene.remove(paths);free(paths)}
@@ -111,7 +118,9 @@ export function gameView(el,initial){
       scene.add(paths);showing=s.paths
       reset=true
     }
-    paths.visible=ready&&!s.defend
+    paths.visible=ready&&!s.defend&&!s.kick
+    gain.visible=!s.kick
+    highlight.visible=!s.kick
     los.position.x=s.spot;gain.position.x=s.spot+s.distance
     for(const p of s.players){
       const actor=actors[p.i]
@@ -124,9 +133,10 @@ export function gameView(el,initial){
       const block=!wrap&&p.i>=6&&p.i<15&&speed<4.2&&s.time<3.12
       actor.position.set(p.x,0,p.z)
       actor.rotation.y=p.heading
-      actor.userData.move({t:s.time,pace:speed,stride:p.stride,ready,blocking:block,
+      actor.userData.move({t:s.time,
+        strike:s.kick&&p.i===0?s.time-s.kick.start:undefined,holder:s.kick&&s.kick.kind!=='Punt'&&p.i===5,pace:speed,stride:p.stride,ready,blocking:block,
         collapse:(wrap||runner)?s.collapse||0:0,wrap,lean:s.contact?.side||1,
-        receiving:reaching,passing:!runner&&p.i===0&&s.carrier===0&&s.phase!=='carry',
+        receiving:reaching,passing:!s.kick&&!runner&&p.i===0&&s.carrier===0&&s.phase!=='carry',
         carrying:s.carrier===p.i&&(s.phase==='carry'||runner),throwing:runner||throwing===1?0:throwing})
       shadows[p.i].position.set(p.x,.015,p.z)
     }
@@ -162,6 +172,7 @@ export function gameView(el,initial){
     if(s.carrier>=0&&(s.catchTime!=null||s.phase==='contact')){
       ball.rotation.set(.28,tracked.heading-.22,.34-.47*(s.collapse||0),'YXZ')
     }
+    if(s.kick)ball.rotation.set(0,0,(s.kick.kind==='Punt'?0:Math.PI*.5)-Math.max(0,s.time-s.kick.start)*27)
     const flight=s.phase==='flight'
     const follow=(s.phase==='carry'||s.phase==='contact'||s.phase==='dead')&&s.carrier>=0
     const qb=s.players[0]
@@ -227,6 +238,15 @@ export function gameView(el,initial){
       eye.set(target.x+(-dx*.65-dz*.72)*d,target.y+.33*d,target.z+(-dz*.65+dx*.72)*d)
       if(eye.x>109){eye.y+=eye.x-109;eye.x=109}
     }
+    if(s.kick&&view!=='Sky'&&view!=='Sideline'&&view!=='Ball cam'){
+      const k=s.kick
+      const t=clamp(s.time-k.start,0,k.duration)
+      const reach=t/k.duration
+      const lift=Math.max(0,s.ball.y)
+      const zoom=cam.aspect<1?1.32:1
+      eye.set(k.launch-10*zoom+reach*((s.ball.x-k.launch)*.67+4*zoom),4.7+lift*.83,2.4*(1-reach))
+      target.set(Math.max(k.launch+4,s.ball.x+3),Math.max(1.6,s.ball.y+.7),s.ball.z)
+    }
     if(eye.x< -9.4){eye.y+=-9.4-eye.x;eye.x=-9.4}
     const jump=view==='Ball cam'||reset||lastView!==view||ready||s.time<lastTime||Math.abs(lastTime-s.time)>.16
     const alpha=jump?1:1-Math.exp(-(view==='Field level'?18:9)*Math.abs(lastTime-s.time))
@@ -245,7 +265,7 @@ export function gameView(el,initial){
       label.hidden=!s.defend||s.phase==='dead'
     }
     const marks=[]
-    const showPins=!s.defend&&!calls[s.concept].run&&['ready','snap','read'].includes(s.phase)
+    const showPins=!s.kick&&!s.defend&&!calls[s.concept].run&&['ready','snap','read'].includes(s.phase)
     const radar=showPins&&el.querySelector('.driveRadar')
     const mapLeft=radar?w-radar.clientWidth-37:w,mapTop=radar?h-radar.clientHeight-21:h
     // Protect helmets and torsos in screen space, including foreshortened

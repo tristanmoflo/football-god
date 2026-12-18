@@ -113,3 +113,20 @@ export function forecasts(rows, season, side, target) {
   if (!byKey.has(key)) byKey.set(key, backtest(rows, season, side, target))
   return byKey.get(key)
 }
+
+// A separate, retrospective fit for a fictional opponent. No simulated
+// outcomes or real future-game estimates enter the historical backtest.
+export function opponentModel(rows){
+  const pool=rows.filter(r=>r.phase!=='LAB'&&r.t!=='SF')
+    .map(r=>sample(r,'run')).filter(Boolean)
+  if(pool.length<60)return null
+  const w=fit(pool,'x')
+  return {
+    n:pool.length,games:new Set(pool.map(v=>v.r.game_id)).size,
+    estimate({q,seconds,down,distance,spot,home,away}){
+      const onOffense={q,down,dist:Math.max(1,distance),t:'CPU',k:'Run',event:'match',game_id:'match',
+        spot:'CPU '+spot,clock:Math.floor(seconds/60)+':'+seconds%60,sf_before:home,opp_before:away}
+      return score(w,sample(onOffense,'run').x)
+    }
+  }
+}

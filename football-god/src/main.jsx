@@ -14,7 +14,7 @@ import {rows,byID,club,seasons,seasonWeek,games,gain,num,downText,result,label,m
 import Compare,{readPair} from './Compare'
 import Practice from './drive/Practice.jsx'
 import Coverage from './Coverage.jsx'
-import Drive from './drive/Drive.jsx'
+import GameRoom from './drive/GameRoom.jsx'
 import Game from './Game'
 import Viewer from './Viewer'
 import Analysis from './Analysis.jsx'
@@ -67,8 +67,8 @@ function Finder({go,close,initial}){
 function readLocation(){
  const hash=location.hash
  const pair=readPair(hash)
- const tab=pair?'Compare':hash==='#drive'?'Drive':hash==='#coverage'&&!demo?'Insights':'Film room'
- return {tab,pair,play:pair?.first||byID.get(hash.slice(1))||byID.get('W01-044')||rows[0]}
+ const tab=pair?'Compare':(hash==='#drive'||hash==='#match')?'Drive':hash==='#coverage'&&!demo?'Insights':'Film room'
+ return {tab,pair,game:hash==='#match',play:pair?.first||byID.get(hash.slice(1))||byID.get('W01-044')||rows[0]}
 }
 function App(){
  const [entry,enter]=useState(readLocation)
@@ -79,7 +79,7 @@ function App(){
  const [report,setReport]=useState(entry.tab==='Insights'?'Study coverage':'Decision trends')
  useLayoutEffect(()=>{
   if(tab===entry.tab&&(location.hash!=='#coverage'||report==='Study coverage'))return
-  if(location.hash.startsWith('#compare/')||location.hash==='#drive'||location.hash==='#coverage'){
+  if(location.hash.startsWith('#compare/')||location.hash==='#drive'||location.hash==='#match'||location.hash==='#coverage'){
    history.replaceState(null,'','#'+r.event)
    enter({tab:'Film room',play:r})
   }
@@ -142,7 +142,11 @@ function App(){
  <Index row={r} key={r.game_id} pick={go} close={()=>open(false)}/>
  <Viewer {...{row:r,idx,setIdx,selected,setSelected}}/>
  <Analysis openForecast={()=>{nav('Insights');setReport('Pre-snap')}} key={r.event} {...{row:r,idx,go,openFile,openPlayer,selected,setSelected}}/>
- </div>:<div className="workspace" key={tab}>{tab==='Drive'?<Drive row={r} go={go} retry={retry} report={()=>{setReport('Practice');nav('Insights');window.scrollTo(0,0)}} blocked={!!dialog||folder}/>:tab==='Compare'?<Compare key={entry.pair?.hash} row={r} go={go} bookmark={entry.pair}/>:tab==='Insights'&&demo?<Practice start={practice}/>:tab==='Insights'?<><div className="reportNav">{['Decision trends','Pre-snap','Game report','Study coverage','Practice'].map(name=><button key={name} aria-current={report===name?'page':undefined} className={report===name?'current':''} onClick={()=>setReport(name)}>{name}</button>)}</div>{report==='Study coverage'?<Coverage {...{row:r,go,openFile}}/>:report==='Practice'?<Practice start={practice}/>:report==='Pre-snap'?<Forecast row={r} go={go} openFile={openFile}/>:report==='Game report'?<Game row={r} go={go}/>:<Insights {...{row:r,rows,go,openFile}}/>}</>:tab==='Evidence'?<Evidence {...{go,focus}}/>:<Players row={r} initial={person} go={go}/>}</div>}
+ </div>:<div className="workspace" key={tab}>{tab==='Drive'?<GameRoom key={entry.game?'game':'lab'} game={entry.game} setGame={game=>{
+  history.replaceState(null,'',game?'#match':'#drive')
+  enter({play:r,tab:'Drive',game})
+  repeat(null)
+ }} row={r} go={go} retry={retry} report={()=>{setReport('Practice');nav('Insights');window.scrollTo(0,0)}} blocked={!!dialog||folder}/>:tab==='Compare'?<Compare key={entry.pair?.hash} row={r} go={go} bookmark={entry.pair}/>:tab==='Insights'&&demo?<Practice start={practice}/>:tab==='Insights'?<><div className="reportNav">{['Decision trends','Pre-snap','Game report','Study coverage','Practice'].map(name=><button key={name} aria-current={report===name?'page':undefined} className={report===name?'current':''} onClick={()=>setReport(name)}>{name}</button>)}</div>{report==='Study coverage'?<Coverage {...{row:r,go,openFile}}/>:report==='Practice'?<Practice start={practice}/>:report==='Pre-snap'?<Forecast row={r} go={go} openFile={openFile}/>:report==='Game report'?<Game row={r} go={go}/>:<Insights {...{row:r,rows,go,openFile}}/>}</>:tab==='Evidence'?<Evidence {...{go,focus}}/>:<Players row={r} initial={person} go={go}/>}</div>}
  {dialog&&<Finder initial={dialog} close={()=>find(false)} go={go}/>}</>
 }
 createRoot(document.getElementById('root')).render(<App/>)
