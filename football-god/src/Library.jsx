@@ -1,6 +1,12 @@
+import {rosterIdentity} from './sharedFilm'
+import {carries} from './Rushing.jsx'
+import {targets} from './TargetStudy.jsx'
+import {runTotals} from './rushStudy'
+import {targetTotals} from './targetStudy'
+import {useReportHistory} from './reportHistory'
 import {validSource} from './sources.js'
 import {unitName} from './lineups'
-import React,{useState,useMemo,useEffect,useRef} from 'react'
+import React,{useState,useMemo,useEffect,useRef,useLayoutEffect} from 'react'
 import {ArrowUpRight,ChevronLeft,ChevronRight,Download,Files,Search,Users,ChevronDown,BookOpen} from 'lucide-react'
 import {byID,rows,readTable,readFile,files,bytes,download,club,lineup,matches,seasonWeek,downText,result,gain} from './data'
 const qty=n=>n.toLocaleString('en-US')
@@ -59,15 +65,15 @@ export function Evidence({focus,go}){
  <Sheet key={file} file={file} go={go} reveal={!!focus?.file||file!=='READ-FIRST.md'} initial={file===focus?.file?focus.query:''}/></div>
 }
 const directory=new Map()
-for(const f of ['Gamebook-Rosters.csv','2025/Gamebook-Rosters.csv']){
- for(const roster of readTable(f)){
+const rosters=['Gamebook-Rosters.csv','2025/Gamebook-Rosters.csv'].flatMap(f=>readTable(f))
+const identify=rosterIdentity(rosters)
+for(const roster of rosters){
   const team=club(roster.team),name=roster.full_name||roster.ftn_name||roster.gamebook_name
-  const identity=team+'-'+(roster.gsis_id||roster.game_id+roster.number)
+  const identity=identify(roster)
   if(!directory.has(identity))directory.set(identity,{identity,name,team,roles:new Set(),entries:[],plays:[]})
   const p=directory.get(identity)
   p.entries.push(roster)
   if(roster.position)p.roles.add(roster.position)
- }
 }
 const jerseys=new Map()
 for(const p of directory.values()){
@@ -95,24 +101,68 @@ for(const r of rows){
  for(const [p,obs] of found)p.plays.push(obs)
 }
 const players=[...directory.values()].sort((a,b)=>b.plays.length-a.plays.length||a.name.localeCompare(b.name))
-export function Players({row,initial,go,shared,hasShared}){
- const [person,pick]=useState(initial||lookup(row,...(row.observations?.[0]||row.mentions?.[0]||[]))||players[0])
- const [s,set]=useState(''),[team,choose]=useState(''),[filter,setFilter]=useState(''),[year,period]=useState('')
+// Use a roster identifier and club for both reports. A display name alone
+// cannot disambiguate teammates or a player changing clubs.
+function PlayerReports({person,year,report,children}){
+ const id=person.entries[0]?.gsis_id
+ const gsis=person.identity===person.team+'-'+id?id:null
+ const player=person.team+':'+gsis
+ const [runs,passes]=useMemo(()=>{
+  const match=x=>x.id===player&&(!year||+x.r.season===+year)
+  return gsis?[runTotals(carries().filter(match)),targetTotals(targets().filter(match))]:[{n:0},{n:0}]
+ },[player,year,gsis])
+ const filters={player,year,side:person.team==='SF'?'SF':'OPP'}
+ if(!runs.n&&!passes.n&&!children)return null
+ return <div className="personReports">
+  {!!runs.n&&<button className="basic" onClick={()=>report('Run game',filters)}>Run game <span>{runs.n} {runs.n===1?'carry':'carries'} · {runs.yards} yd</span> <ArrowUpRight size={14}/></button>}
+  {!!passes.n&&<button className="basic" onClick={()=>report('Targets',filters)}>Targets <span>{passes.catches}/{passes.n} caught · {passes.credit} yd</span> <ArrowUpRight size={14}/></button>}
+  {children}
+ </div>
+}
+export function Players({row,go,shared,hasShared,report,resume={}}){
+ const [person,pick]=useState(()=>directory.get(resume.id)||lookup(row,...(row.observations?.[0]||row.mentions?.[0]||[]))||players[0])
+ const [s,set]=useState(resume.s||''),[team,choose]=useState(resume.team||''),[filter,setFilter]=useState(resume.filter||''),[year,period]=useState(resume.year||'')
+ const sheet=useRef(null),catalog=useRef(null),pane=useRef(null)
+ const selection={id:person.identity,s,team,filter,year}
+ const restoring=Object.entries(selection).every(([k,v])=>resume[k]===v)
+ useReportHistory('#players',row,restoring?resume:selection)
+ useLayoutEffect(()=>{
+  if(resume.offset)sheet.current.scrollTop=resume.offset
+  if(resume.catalog)catalog.current.scrollTop=resume.catalog
+  if(resume.pane)pane.current.scrollTop=resume.pane
+  function savePosition(){
+   if(history.state?.route!=='#players')return
+   const {filters}=history.state
+   try{
+    history.replaceState({...history.state,scroll:window.scrollY,workspace:document.querySelector('.workspace')?.scrollTop,
+     filters:{...filters,offset:sheet.current.scrollTop,catalog:catalog.current.scrollTop,pane:pane.current.scrollTop}},'')
+   }catch{ /* Filters remain usable if the browser throttles scroll updates. */ }
+  }
+  document.addEventListener('click',savePosition,true)
+  return ()=>document.removeEventListener('click',savePosition,true)
+ },[])
+ function selectPlayer(p){
+  pick(p);setFilter('');period('')
+  pane.current.scrollTop=0
+  if(innerWidth<900)pane.current.scrollIntoView({block:'start'})
+ }
  const items=players.filter(p=>(!team||p.team===team)&&[p.name,...p.roles,p.team,...p.entries.map(d=>d.gamebook_name)].join(' ').toLowerCase().includes(s.toLowerCase()))
  const selected=person.plays.filter(p=>(!filter||p.src===filter)&&(!year||+p.r.season===+year))
  return <div className="library"><aside className="catalog"><div className="libHead"><h2>Players</h2><span>{items.length}</span></div>
  {searchBar(s,set,'Name or position')}
  <select aria-label="Team" value={team} onChange={e=>choose(e.target.value)}><option value="">All teams</option>{Array.from(new Set(players.map(p=>p.team))).sort().map(t=><option key={t}>{t}</option>)}</select>
- <nav>{items.map(p=><button key={p.identity} className={p.identity===person.identity?'current':''} onClick={()=>{pick(p);setFilter('');period('')}}><span>{p.name}</span><small>{p.team}</small></button>)}</nav>
- </aside><section className="filePane playerPane">
+ <nav ref={catalog}>{items.map(p=><button key={p.identity} className={p.identity===person.identity?'current':''} onClick={()=>selectPlayer(p)}><span>{p.name}</span><small>{p.team}</small></button>)}</nav>
+ </aside><section className="filePane playerPane" ref={pane}>
  <div className="libHead"><h1>{person.name}</h1> <b>{person.team} · {[...person.roles].join(' / ')||'Roster'}</b></div>
  <div className="tally">{[['Roster listings',person.entries.length],['Linked plays',person.plays.length],['Film notes',person.plays.filter(p=>p.src==='Film').length]].map(([key,value])=><div key={key}><small>{key}</small><b>{qty(value)}</b></div>)}</div>
  <p className="sub">The strongest available source appears once for each play. Film observations take priority, followed by credited roles and reported participation from FTN or NFL Pro. A game roster alone cannot establish an appearance.</p>
- {hasShared(person.identity)&&<button className="basic" onClick={()=>shared(person.identity)}>Shared film <ArrowUpRight size={14}/></button>}
+ <PlayerReports person={person} year={year} report={report}>
+  {hasShared(person.identity)&&<button className="basic" onClick={()=>shared(person.identity)}>Shared film <ArrowUpRight size={14}/></button>}
+ </PlayerReports>
  <details><summary>Game-day rosters · {person.entries.length}</summary>{person.entries.map(e=><p key={e.game_id}><Link href={e.source}>{e.game_id} · #{e.number} · {e.listed}</Link> {e.offense_snaps&&'Offense '+e.offense_snaps+' / Defense '+e.defense_snaps+' / Special teams '+e.st_snaps}</p>)}</details>
  <div className="fileControls"><select aria-label="Source" value={filter} onChange={e=>setFilter(e.target.value)}><option value="">All evidence</option><option>Film</option><option>Record</option><option>FTN</option><option>NFL Pro</option></select>
  <select aria-label="Player season" value={year} onChange={e=>period(e.target.value)}><option value="">Both seasons</option><option>2026</option><option>2025</option></select><span>{selected.length} events</span></div>
- <div key={person.identity+filter+year} className="sheet">{!selected.length&&<p className="empty">No linked plays in this selection.</p>}
+ <div key={person.identity+filter+year} className="sheet" ref={sheet}>{!selected.length&&<p className="empty">No linked plays in this selection.</p>}
  {selected.map(({r,n,note,src})=><button className="personPlay" key={r.event} onClick={()=>go(r.event)}><span><b>{r.event}</b><small>Q{r.q} · {r.clock} · {club(r.opp)}</small></span><span>#{n} · {result(r)}<small>{src}</small></span><span>{note}</span><ArrowUpRight size={17}/></button>)}
  </div></section></div>
 }

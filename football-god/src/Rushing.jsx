@@ -7,7 +7,7 @@ import './targetStudy.css'
 import './rushing.css'
 
 let data
-function carries(){
+export function carries(){
  const both=file=>readTable(file).concat(readTable('2025/'+file))
  return data??=collectRuns(rows,both('Events.csv'),both('Gamebook-Rosters.csv'),
   readTable('Charting-2026.csv').concat(readTable('2025/Charting-2025.csv')),participation)

@@ -88,7 +88,7 @@ function readLocation(){
  const source=!demo&&hash.startsWith('#short/')?byID.get(hash.slice(7)):undefined
  const scenario=shortSpot(source)?source:null
  const short=hash==='#short'||!!scenario
- const tab=pair?'Compare':(hash==='#drive'||hash==='#match'||short||lessonRoute(hash))?'Drive':reports[hash]&&(!demo||hash==='#practice')?'Insights':'Film room'
+ const tab=pair?'Compare':hash==='#players'?'Players':(hash==='#drive'||hash==='#match'||short||lessonRoute(hash))?'Drive':reports[hash]&&(!demo||hash==='#practice')?'Insights':'Film room'
  const saved=history.state?.route===hash&&(tab!=='Film room'||history.state.matches||Number.isInteger(history.state.frame))?history.state:null
  const play=scenario||pair?.first||byID.get(saved?.event)||byID.get(hash.slice(1))||byID.get('W01-044')||rows[0]
  let retry=hash==='#drive'&&saved?.trial?practiceLog().rows.find(s=>trialKey(s)===saved.trial):null
@@ -116,13 +116,13 @@ function App(){
  const [report,setReport]=useState(entry.tab==='Insights'?entry.report:'Decision trends')
  useLayoutEffect(()=>{
   if(tab===entry.tab&&(!reports[location.hash]||report===entry.report))return
-  if(lessonRoute(location.hash)||location.hash.startsWith('#compare/')||location.hash==='#drive'||location.hash==='#match'||location.hash==='#short'||location.hash.startsWith('#short/')||reports[location.hash]){
+  if(location.hash==='#players'||lessonRoute(location.hash)||location.hash.startsWith('#compare/')||location.hash==='#drive'||location.hash==='#match'||location.hash==='#short'||location.hash.startsWith('#short/')||reports[location.hash]){
    history.replaceState(null,'','#'+r.event)
    enter({tab:'Film room',play:r})
   }
  },[tab,report,entry,r])
  const [folder,setFolder]=useState(false)
- const [focus,file]=useState(null),[person,who]=useState(null)
+ const [focus,file]=useState(null)
  const [idx,setIdx]=useState(entry.frame),[selected,setSelected]=useState('')
  const saved=entry.saved?.route===location.hash?entry.saved:null
  useLayoutEffect(()=>{
@@ -215,7 +215,12 @@ function App(){
  }
  const study={row:r,go:inspect,openFile,resume:saved?.filters}
  function openFile(name,query=''){file({file:name,query});nav('Evidence')}
- function openPlayer(p){who(p);nav('Players')}
+ function openPlayer(p){
+  if(tab==='Players')return
+  const route='#players',state={route,event:r.event,filters:p?{id:p.identity}:{}}
+  history.pushState(state,'',route)
+  enter({tab:'Players',play:r,saved:state});nav('Players')
+ }
  function move(by){const p=game[i+by];if(p)go(p.event)}
  useEffect(()=>{
   const pop=()=>{
@@ -237,7 +242,7 @@ function App(){
  <header>
  <button className="brand" onClick={()=>go(demo?rows[0].event:'W01-044')} aria-label="Football God home">
  <svg viewBox="0 0 58 36" fill="currentColor" width="45"><path d="M0 34 14 2h28l-3.4 7H20l-2.5 6H30l-3.2 7H14.5L9 34zM33 12h24l-3 7H38l-4 9h8l1.5-3H39l2-4.5h12L46.5 35H21.8z"/></svg><b>Football God</b></button>
- <nav>{[['Film room',Clapperboard],...(mapped.length>=2?[['Compare',Columns2]]:[]),['Drive',Gamepad2],['Insights',ChartNoAxesColumnIncreasing],['Players',Users],['Evidence',Files]].map(([k,Icon])=><button key={k} aria-current={tab===k?'page':undefined} className={tab===k?'active':''} onClick={()=>{if(k==='Drive'&&tab!=='Drive')practice();else if(k==='Compare'&&tab!==k)openCompare();else if(k==='Insights'&&tab!==k)openReport(demo?'Practice':report);else nav(k);open(false);if(k==='Players')who(null);if(k==='Evidence')file(null)}}><Icon size={19}/>{k}</button>)}</nav>
+ <nav>{[['Film room',Clapperboard],...(mapped.length>=2?[['Compare',Columns2]]:[]),['Drive',Gamepad2],['Insights',ChartNoAxesColumnIncreasing],['Players',Users],['Evidence',Files]].map(([k,Icon])=><button key={k} aria-current={tab===k?'page':undefined} className={tab===k?'active':''} onClick={()=>{if(k==='Film room'&&tab==='Players')go(r.event,true,idx);else if(k==='Players')openPlayer(null);else if(k==='Drive'&&tab!=='Drive')practice();else if(k==='Compare'&&tab!==k)openCompare();else if(k==='Insights'&&tab!==k)openReport(demo?'Practice':report);else nav(k);open(false);if(k==='Evidence')file(null)}}><Icon size={19}/>{k}</button>)}</nav>
  <button className="global" title="Search both seasons" onClick={()=>find(true)}><Search size={16}/><span>Search plays, players…</span><kbd>⌘ K</kbd></button>
  {hosted&&<button className="switchStudy" onClick={()=>setFolder(!folder)} title="Manage local study"><FolderOpen size={18}/></button>}
  {folder&&<section className="studyMenu"><div className="bar"><h3>Device library</h3><button onClick={()=>setFolder(false)}><X size={16}/></button></div><p>{demo?'Practice mode':rows.length.toLocaleString('en-US')+' events · '+mapped.length+' plays in 3D'}</p><p className="sub">Your study stays on this device and opens automatically here.</p>
@@ -250,7 +255,7 @@ function App(){
  <div className="score"><span className="sf">SF</span><b>{r.sf_before}</b><em>vs</em><span>{opp}</span><b>{r.opp_before}</b></div>
  <div className="clock">Q{r.q} <b>{r.clock}</b></div>
  <div className="down">{downText(r)}</div><div className="spot">{r.spot||'—'}</div>
- <div className="skip"><button className="basic sceneList" title="Browse 3D plays" onClick={()=>find('3D')}>3D · {mapped.length}</button><button className="phone basic" aria-expanded={drawer&&tab==='Film room'} onClick={()=>{nav('Film room');open(tab!=='Film room'||!drawer)}}>Plays</button><button className="basic" disabled={!i} title="Previous play" onClick={()=>move(-1)}><ChevronLeft size={16}/><span>Prev</span></button><button className="basic" disabled={i===game.length-1} title="Next play" onClick={()=>move(1)}><span>Next</span><ChevronRight size={16}/></button></div>
+ <div className="skip"><button className="basic sceneList" title="Browse 3D plays" onClick={()=>find('3D')}>3D · {mapped.length}</button><button className="phone basic" aria-expanded={drawer&&tab==='Film room'} onClick={()=>{if(tab==='Players')go(r.event,true,idx);else nav('Film room');open(tab!=='Film room'||!drawer)}}>Plays</button><button className="basic" disabled={!i} title="Previous play" onClick={()=>move(-1)}><ChevronLeft size={16}/><span>Prev</span></button><button className="basic" disabled={i===game.length-1} title="Next play" onClick={()=>move(1)}><span>Next</span><ChevronRight size={16}/></button></div>
  </section>}
  {tab==='Film room'?<div className={'dashboard'+(drawer?' drawer':'')}>
  <Index row={r} key={r.game_id} pick={go} close={()=>open(false)}/>
@@ -261,7 +266,7 @@ function App(){
   history.replaceState({route,event:r.event},'',route)
   enter({play:r,tab:'Drive',game})
   repeat(null)
- }} row={r} go={go} retry={retry} report={()=>openReport('Practice')} blocked={!!dialog||folder}/>:tab==='Compare'?<Compare key={entry.pair?.hash} openLine={filters=>openReport('O-line',filters)} openTargets={filters=>openReport('Targets',filters)} {...study} bookmark={entry.pair}/>:tab==='Insights'&&demo?<Practice start={practice} row={r} resume={study.resume}/>:tab==='Insights'?<><div className="reportNav">{['Decision trends','Pre-snap','Box count','Short yardage','Pass rush','Targets','Run game','O-line','Opponent scout','Rematches','Game report','Shared film','Study coverage','Practice'].map(name=><button key={name} aria-current={report===name?'page':undefined} className={report===name?'current':''} onClick={()=>openReport(name)}>{name}</button>)}</div>{report==='Run game'?<Rushing {...study} practice={practice}/>:report==='Targets'?<TargetStudy {...study}/>:report==='O-line'?<LineStudy {...study}/>:report==='Shared film'?<SharedFilm {...study}/>:report==='Short yardage'?<ShortStudy {...study}/>:report==='Box count'?<Box {...study}/>:report==='Opponent scout'?<Opponent {...study} launch={launch}/>:report==='Rematches'?<Rematch {...study}/>:report==='Pass rush'?<Pocket {...study}/>:report==='Study coverage'?<Coverage {...study}/>:report==='Practice'?<Practice start={practice} row={r} resume={study.resume}/>:report==='Pre-snap'?<Forecast resume={study.resume} row={r} go={go} openFile={openFile}/>:report==='Game report'?<Game resume={study.resume} row={r} go={go}/>:<Insights resume={study.resume} {...{row:r,rows,go,openFile}}/>}</>:tab==='Evidence'?<Evidence {...{go,focus}}/>:<Players row={r} initial={person} go={go} hasShared={id=>sharedPairs().some(p=>p.sf.identity===id||p.opp.identity===id)} shared={player=>openReport('Shared film',{player})}/>}</div>}
+ }} row={r} go={go} retry={retry} report={()=>openReport('Practice')} blocked={!!dialog||folder}/>:tab==='Compare'?<Compare key={entry.pair?.hash} openLine={filters=>openReport('O-line',filters)} openTargets={filters=>openReport('Targets',filters)} {...study} bookmark={entry.pair}/>:tab==='Insights'&&demo?<Practice start={practice} row={r} resume={study.resume}/>:tab==='Insights'?<><div className="reportNav">{['Decision trends','Pre-snap','Box count','Short yardage','Pass rush','Targets','Run game','O-line','Opponent scout','Rematches','Game report','Shared film','Study coverage','Practice'].map(name=><button key={name} aria-current={report===name?'page':undefined} className={report===name?'current':''} onClick={()=>openReport(name)}>{name}</button>)}</div>{report==='Run game'?<Rushing {...study} practice={practice}/>:report==='Targets'?<TargetStudy {...study}/>:report==='O-line'?<LineStudy {...study}/>:report==='Shared film'?<SharedFilm {...study}/>:report==='Short yardage'?<ShortStudy {...study}/>:report==='Box count'?<Box {...study}/>:report==='Opponent scout'?<Opponent {...study} launch={launch}/>:report==='Rematches'?<Rematch {...study}/>:report==='Pass rush'?<Pocket {...study}/>:report==='Study coverage'?<Coverage {...study}/>:report==='Practice'?<Practice start={practice} row={r} resume={study.resume}/>:report==='Pre-snap'?<Forecast resume={study.resume} row={r} go={go} openFile={openFile}/>:report==='Game report'?<Game resume={study.resume} row={r} go={go}/>:<Insights resume={study.resume} {...{row:r,rows,go,openFile}}/>}</>:tab==='Evidence'?<Evidence {...{go,focus}}/>:<Players row={r} resume={study.resume} report={openReport} go={go} hasShared={id=>sharedPairs().some(p=>p.sf.identity===id||p.opp.identity===id)} shared={player=>openReport('Shared film',{player})}/>}</div>}
  {dialog&&<Finder initial={dialog} close={()=>find(false)} go={go}/>}</>
 }
 createRoot(document.getElementById('root')).render(<App/>)

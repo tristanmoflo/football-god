@@ -4,12 +4,17 @@ import {strFromU8,unzipSync} from 'fflate'
 import csv from 'papaparse'
 import {lineupsFor} from './src/lineups.js'
 import {preview} from './src/preview.js'
-import {sharedFilm,sharedCount,selectShared} from './src/sharedFilm.js'
+import {rosterIdentity,sharedFilm,sharedCount,selectShared} from './src/sharedFilm.js'
 
 const roster=[
  {game_id:'g',team:'SF',number:'0',gsis_id:'x',full_name:'Alpha',position:'WR'},
  {game_id:'g',team:'LAR',number:'2',gsis_id:'y',ftn_name:'Bravo',position:'CB'}
 ]
+const names=['A. One','A One','A. Two'].map(full_name=>({...roster[0],full_name}))
+const identify=rosterIdentity([...names,roster[1]])
+assert.equal(identify(names[0]),identify(names[1]))
+assert.notEqual(identify(names[0]),identify(names[2]))
+assert.equal(identify(roster[1]),'LAR-y')
 const [a,b]=[['SF',0,-2,20],['LA',2,1,24]]
 const notes=[['SF',0,'Alpha','Inside'],['LAR',2,'Bravo','Outside']]
 const frame=(points,angle='Wide')=>['Snap',angle,'01:10',points]
@@ -88,7 +93,14 @@ if(existsSync(zip)){
  // Reconstruct the cross-team product from the source tables, independently of season.json.
  const club=t=>t==='LA'?'LAR':t==='ARZ'?'ARI':t
  const key=(id,team,n)=>[id,club(team),n].join('/')
- const ids=new Map(rosters.map(p=>[key(p.game_id,p.team,p.number),p.gsis_id]))
+ const jerseys=new Map(rosters.map(p=>[key(p.game_id,p.team,p.number),p]))
+ const names=new Map()
+ const playerName=p=>(p.full_name||p.ftn_name||p.gamebook_name||'').replace(/[^a-zA-Z0-9]/g,'').toLowerCase()
+ for(const p of rosters){
+  const k=club(p.team)+'-'+p.gsis_id
+  if(!names.has(k))names.set(k,new Set())
+  names.get(k).add(playerName(p))
+ }
  const obs=new Map()
  for(const name of ['Players.csv','2025/Players.csv']){
   for(const p of table(name))if(p.motion&&p.jersey)obs.set(key(p.event,p.team,p.jersey),p.motion)
@@ -97,14 +109,15 @@ if(existsSync(zip)){
  for(const p of both('Coordinates.csv')){
   const frameKey=[p.event,p.phase,p.camera,p.frame].join('|')
   if(!frames.has(frameKey))frames.set(frameKey,{sf:[],opp:[]})
-  const id=ids.get(key(p.game_id,p.team,p.jersey))
+  const roster=jerseys.get(key(p.game_id,p.team,p.jersey))
+  const id=roster?.gsis_id,base=club(p.team)+'-'+id
   const note=obs.get(key(p.event,p.team,p.jersey))
   assert(id&&note,frameKey)
   const f=ftn.get(p.event)
   const listed=f?[f.offense_players,f.defense_players].join(';').split(';').includes(id):
     pro.get(p.event)?.some(v=>v.gsis_id===id)
   frames.get(frameKey)[p.team==='SF'?'sf':'opp'].push({
-   identity:club(p.team)+'-'+id,point:[p.team,+p.jersey,+p.depth_yards,+p.lateral_yards],
+   identity:names.get(base).size>1?club(p.team)+'-'+playerName(roster)+'-'+id:base,point:[p.team,+p.jersey,+p.depth_yards,+p.lateral_yards],
    note,provider:listed?(f?'FTN':'NFL Pro'):undefined
   })
  }

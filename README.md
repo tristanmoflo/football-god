@@ -12,6 +12,7 @@ Use the folder button **Manage local study → Connect study** to open a compati
 | --- | --- |
 | Film room | Search with Cmd/Ctrl + K. Step through events with the left and right arrows. Choose **3D** to browse plays with sampled positions. |
 | Compare | Use **Play phase** to line up snaps or **Snap clock** to compare samples at the same recorded second. A blank side means the study has no sample for that moment. Expand **Compare tags** to check lineup overlap, field hash, backfield and box counts, motion, play action, coverage and route. Each row requires evidence on both plays. **A only** and **B only** show players who were listed on just one of the two plays. The address updates as you change the pair or pause at a new moment. Phase links preserve the two sample numbers. When a previous alignment has changed, older links restore the original pair when possible, then favor the left sample or the available right one. Back returns you to the same **Similar situations** card. |
+| [Players](https://football-god.vercel.app/#players) | Search the roster by name, club or position. Select a season, then open a player's carries, targets or shared film. Back restores the selected profile, filters and list position. |
 | [Run game](https://football-god.vercel.app/#rushing) | Filter official carries by runner, season, down, distance, box or alignment. Select a gamebook lane, compare matched end and interior runs on film, or practice the same down, distance and field position with simulated teams. |
 | [Targets](https://football-god.vercel.app/#targets) | Filter throws by receiver, season, down, distance, pressure or route. Choose a field zone, then a depth relative to the line to gain. Open a play or compare the first two available maps. |
 | [O-line](https://football-god.vercel.app/#line) | Compare exact lineups that share four linemen. Check pressure, sacks, net yards and throw times. Match similar situations, remove a game at a time and open or export the supporting plays. Matched film opens two mapped dropbacks side by side. Compare tags links back to their units. Requires participation and gamebook records. |
@@ -111,6 +112,14 @@ The **Run test** grades each later meeting using earlier games from the same sea
 Run a play in Drive and choose **Tackle** after a stop. The contact camera selects a sightline to the runner and tackler. Switch to Reverse or Overhead without changing time. Lime marks forward progress. A blue stripe stays at first contact when the ball advances. Use the timestamps to jump to the hit, a second defender, the best recorded spot or the whistle.
 
 Open [Beat the second tackler](https://football-god.vercel.app/#decisions/finish) to compare a cut with a burst on third and five. These are simulated athletes and outcomes. A second defender approaching from an open side can transfer momentum before the runner goes down. Earlier recordings retain their original two-player contact model.
+
+## Study the running game
+
+Select an end, tackle, guard or middle lane to narrow the totals and supporting plays. The field diagram shows recorded directions. The first number gives the carry count and the second gives yards per carry. A lost fumble can prevent a conversion even when the runner gained enough yards.
+
+**Outside vs. inside** matches carries by season, club, runner, down, distance band, defenders in the box and field region. Only groups with both an end carry and an interior carry qualify. Each group contributes the size of its smaller sample to each weighted average. Counts show the actual sample sizes. The comparison keeps all eligible directions and outcomes while you explore individual runs. The sample can reveal differences in results but cannot establish what would have happened on an alternative call.
+
+Use **Practice** next to a carry to try its down, distance and spot. The initial call is a suggestion based on direction. The exact design and the blocking assignments may be unknown. **Film reference** links back to the original play.
 
 ## Read the target map
 

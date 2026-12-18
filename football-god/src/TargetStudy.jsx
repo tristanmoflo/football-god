@@ -7,7 +7,7 @@ import {useReportHistory} from './reportHistory'
 import './targetStudy.css'
 
 let data
-function targets(){
+export function targets(){
  const both=file=>readTable(file).concat(readTable('2025/'+file))
  return data??=collectTargets(sources(),both('Events.csv'),both('Gamebook-Rosters.csv'),participation)
 }

@@ -148,3 +148,12 @@ dialog{margin:auto;padding:0;border:1px solid #444c50;width:min(92%,640px);backg
 .sideObservation{padding:10px 12px;border-left:2px solid #8aafd3;background:#1a232b;margin:10px 0}
 .sideObservation .bar{flex-wrap:wrap;font-size:12px}
 .sideObservation small{display:block;color:#aab8c5;font-size:11px;line-height:1.55}
+.personReports{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.personReports .basic{min-width:0;max-width:100%;flex-wrap:wrap}
+.personReports .basic span{font:11px var(--mono);color:#c4cbd0}
+@media(max-width:580px){.personReports .basic{width:100%;justify-content:space-between}}
+@media(min-width:900px){
+ .playerPane{overflow-y:auto}
+ .playerPane>.sheet{min-height:110px}
+ .playerPane>details{flex-shrink:0}
+}

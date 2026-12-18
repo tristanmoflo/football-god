@@ -1,6 +1,21 @@
 const club=t=>({LA:'LAR',ARZ:'ARI'})[t]||t
 const id=(game,team,n)=>[game,club(team),String(n)].join('/')
 const surname=v=>v.full_name||v.ftn_name||v.gamebook_name
+// Occasionally the same feed identifier is attached to different players
+// on a club. Split conflicting names while keeping punctuation variants together.
+export function rosterIdentity(rosters){
+ const base=r=>club(r.team)+'-'+r.gsis_id
+ const name=r=>(surname(r)||'').normalize('NFKD').toLowerCase().replace(/[^a-z0-9]/g,'')
+ const seen=new Map(),conflicts=new Set()
+ for(const r of rosters){
+  if(!r.gsis_id||!name(r))continue
+  const k=base(r)
+  if(seen.has(k)&&seen.get(k)!==name(r))conflicts.add(k)
+  seen.set(k,name(r))
+ }
+ return r=>!r.gsis_id?club(r.team)+'-'+r.game_id+'-'+r.number:
+  conflicts.has(base(r))?club(r.team)+'-'+name(r)+'-'+r.gsis_id:base(r)
+}
 function once(map,key,value){
  map.set(key,map.has(key)?null:value)
 }
@@ -8,6 +23,7 @@ function once(map,key,value){
 // Neither a participation list nor a second angle supplies a missing point.
 export function sharedFilm(rows,rosters,listed=()=>[]){
  const jerseys=new Map(),players=new Map(),pairs=new Map()
+ const identify=rosterIdentity(rosters)
  for(const v of rosters){
   if(v.gsis_id&&v.number&&surname(v))once(jerseys,id(v.game_id,v.team,v.number),v)
  }
@@ -25,7 +41,7 @@ export function sharedFilm(rows,rosters,listed=()=>[]){
     const roster=jerseys.get(key),obs=notes.get(key),appears=appearances.get(key)
     if(!p||!roster||!obs||!Number.isFinite(p[2])||!Number.isFinite(p[3]))continue
     if(appearances.has(key)&&appears?.gsis_id!==roster.gsis_id)continue
-    const team=club(p[0]),identity=team+'-'+roster.gsis_id
+    const team=club(p[0]),identity=identify(roster)
     if(team!=='SF'&&team!==club(r.opp))continue
     if(!players.has(key))players.set(key,{identity,team,name:surname(roster),position:roster.position})
     sides[team==='SF'?0:1].push({who:players.get(key),point:p,obs:obs[3],list:appears?.provider})
