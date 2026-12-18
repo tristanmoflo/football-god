@@ -2,7 +2,7 @@ import {readFileSync,existsSync} from 'node:fs'
 import {unzipSync,strFromU8} from 'fflate'
 import assert from 'node:assert/strict'
 import Papa from 'papaparse'
-import {opponents,gameProfile,attackProfile,teamOf} from './src/opponent.js'
+import {opponents,gameProfile,attackProfile,teamOf,directions,targets,area} from './src/opponent.js'
 import {collectDropbacks} from './src/pocket.js'
 import {newMatch,plan} from './src/drive/match.js'
 import {calls} from './src/drive/playbook.js'
@@ -37,6 +37,10 @@ if(existsSync(file)){
      assert(!used.has(r.event)&&teamOf(r.t)===team&&!r.flag&&!r.exclude)
      used.add(r.event)
    }
+   const located=dossier.attack.filter(r=>directions.includes(area(r)))
+   assert.equal(located.length,dossier.attack.filter(r=>r.k==='Run'&&directions.includes(r.dir)).length)
+   assert(dossier.attack.every(r=>!targets.includes(area(r))||['INT','Catch','Incomplete'].includes(r.k)))
+   assert(dossier.attack.filter(r=>r.k==='Scramble').every(r=>area(r)==='Scramble'))
    const {model,scout,pooledRush}=gameProfile(rows,plays,dossier)
    assert(model&&scout)
    if(pooledRush)pooled++

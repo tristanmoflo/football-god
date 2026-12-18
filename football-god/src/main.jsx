@@ -13,12 +13,13 @@ import './style.css'
 import {rows,byID,club,seasons,seasonWeek,games,gain,num,downText,result,label,matches,hosted,demo,mapped} from './data'
 import Compare,{readPair} from './Compare'
 import Practice from './drive/Practice.jsx'
-import {loadMatch} from './drive/match'
+import {loadMatch,saveMatch,newMatch} from './drive/match'
 import {trialFrom} from './drive/series'
 import {practiceLog} from './drive/practice'
 import Coverage from './Coverage.jsx'
 import Pocket from './Pocket.jsx'
 import Rematch from './Rematch.jsx'
+import Opponent from './Opponent.jsx'
 import GameRoom from './drive/GameRoom.jsx'
 import Game from './Game'
 import Viewer from './Viewer'
@@ -70,7 +71,7 @@ function Finder({go,close,initial}){
  {list.length>cap&&<button className="link" onClick={()=>more(n=>n+100)}>Show {Math.min(100,list.length-cap)} more results</button>}</nav></div></dialog>
 }
 const trialKey=s=>[s.seed,s.down,s.distance,s.spot,s.concept,s.defend,s.defender,s.scheme].join('/')
-const reports={'#coverage':'Study coverage','#rush':'Pass rush','#rematches':'Rematches'}
+const reports={'#scout':'Opponent scout','#coverage':'Study coverage','#rush':'Pass rush','#rematches':'Rematches'}
 function readLocation(){
  const hash=location.hash
  const pair=readPair(hash)
@@ -134,6 +135,22 @@ function App(){
   else history.pushState(state,'',route)
   go(id)
  }
+ function launch(team,filters){
+  const route='#scout'
+  const context={route,filters,event:r.event,scroll:window.scrollY,workspace:document.querySelector('.workspace')?.scrollTop}
+  if(location.hash===route)history.replaceState(context,'',route)
+  else history.pushState(context,'',route)
+  // Seed the pending game once. Future selections and reloads read the
+  // latest saved opponent, not the profile originally used to launch it.
+  if(team){
+    const game=loadMatch()||newMatch()
+    if(!game.records.length)saveMatch({...game,opponent:team})
+  }
+  const state={route:'#match',event:r.event}
+  history.pushState(state,'',state.route)
+  enter({tab:'Drive',play:r,game:true,saved:state})
+  repeat(null);nav('Drive');window.scrollTo(0,0)
+ }
  const study={row:r,go:inspect,openFile,resume:saved?.filters}
  function openFile(name,query=''){file({file:name,query});nav('Evidence')}
  function openPlayer(p){who(p);nav('Players')}
@@ -181,7 +198,7 @@ function App(){
   history.replaceState({route,event:r.event},'',route)
   enter({play:r,tab:'Drive',game})
   repeat(null)
- }} row={r} go={go} retry={retry} report={()=>{setReport('Practice');nav('Insights');window.scrollTo(0,0)}} blocked={!!dialog||folder}/>:tab==='Compare'?<Compare key={entry.pair?.hash} {...study} bookmark={entry.pair}/>:tab==='Insights'&&demo?<Practice start={practice}/>:tab==='Insights'?<><div className="reportNav">{['Decision trends','Pre-snap','Pass rush','Rematches','Game report','Study coverage','Practice'].map(name=><button key={name} aria-current={report===name?'page':undefined} className={report===name?'current':''} onClick={()=>setReport(name)}>{name}</button>)}</div>{report==='Rematches'?<Rematch {...study}/>:report==='Pass rush'?<Pocket {...study}/>:report==='Study coverage'?<Coverage {...study}/>:report==='Practice'?<Practice start={practice}/>:report==='Pre-snap'?<Forecast row={r} go={go} openFile={openFile}/>:report==='Game report'?<Game row={r} go={go}/>:<Insights {...{row:r,rows,go,openFile}}/>}</>:tab==='Evidence'?<Evidence {...{go,focus}}/>:<Players row={r} initial={person} go={go}/>}</div>}
+ }} row={r} go={go} retry={retry} report={()=>{setReport('Practice');nav('Insights');window.scrollTo(0,0)}} blocked={!!dialog||folder}/>:tab==='Compare'?<Compare key={entry.pair?.hash} {...study} bookmark={entry.pair}/>:tab==='Insights'&&demo?<Practice start={practice}/>:tab==='Insights'?<><div className="reportNav">{['Decision trends','Pre-snap','Pass rush','Opponent scout','Rematches','Game report','Study coverage','Practice'].map(name=><button key={name} aria-current={report===name?'page':undefined} className={report===name?'current':''} onClick={()=>setReport(name)}>{name}</button>)}</div>{report==='Opponent scout'?<Opponent {...study} launch={launch}/>:report==='Rematches'?<Rematch {...study}/>:report==='Pass rush'?<Pocket {...study}/>:report==='Study coverage'?<Coverage {...study}/>:report==='Practice'?<Practice start={practice}/>:report==='Pre-snap'?<Forecast row={r} go={go} openFile={openFile}/>:report==='Game report'?<Game row={r} go={go}/>:<Insights {...{row:r,rows,go,openFile}}/>}</>:tab==='Evidence'?<Evidence {...{go,focus}}/>:<Players row={r} initial={person} go={go}/>}</div>}
  {dialog&&<Finder initial={dialog} close={()=>find(false)} go={go}/>}</>
 }
 createRoot(document.getElementById('root')).render(<App/>)

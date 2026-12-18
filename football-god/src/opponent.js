@@ -8,6 +8,8 @@ export const teamOf=t=>({LA:'LAR',ARZ:'ARI'})[t]||t
 export const offense=r=>r.k==='Run'?'Run':['Catch','INT','Incomplete'].includes(r.k)?'Throw':'Other dropback'
 export const directions=['left end','left tackle','left guard','up the middle','right guard','right tackle','right end']
 export const targets=['deep left','deep middle','deep right','short left','short middle','short right']
+export const area=r=>r.k==='Run'?directions.includes(r.dir)?r.dir:'Unlocated run':
+ r.k==='Sack'||r.k==='Scramble'?r.k:targets.includes(r.dir)?r.dir:'Unlocated throw'
 export const rushKey=n=>n==null?'Unknown':n<4?'Under 4':n<6?String(n):'6+'
 export const leading=r=>Math.sign((r.sf_before-r.opp_before)*(r.t==='SF'?1:-1))
 
