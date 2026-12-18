@@ -23,7 +23,7 @@
 .pairDelta h4{font:500 11px var(--mono);color:var(--lime);padding:5px 0}
 .pairDelta ul{padding:0;margin:0}
 .pairDelta li{border-top:1px solid var(--line);padding:6px 0;display:grid;gap:7px;grid-template-columns:2em 1fr;align-items:baseline;color:#f5f7f9;overflow-wrap:anywhere}
-.pairDelta b{font:500 11px var(--mono);color:#c1ced7}
+.pairDelta b{white-space:nowrap;font:500 11px var(--mono);color:#c1ced7}
 @media(min-width:990px){
  .pairChart.hasChanges{grid-template-columns:minmax(0,1.22fr) minmax(0,1fr)}
  .pairChart.hasChanges .pairDelta{border-left:1px solid var(--line);align-self:stretch}
@@ -31,5 +31,5 @@
 @media(max-width:540px){
  .pairDelta section{padding:7px 8px 1px}
  .pairDelta section>div{gap:10px}
- .pairDelta li{font-size:11px;gap:3px;grid-template-columns:1.75em 1fr}
+ .pairDelta li{font-size:11px;gap:5px;grid-template-columns:24px minmax(0,1fr)}
 }
