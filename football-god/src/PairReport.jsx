@@ -1,6 +1,7 @@
 import React from 'react'
 import {club,lineup,participation,readTable} from './data'
 import {alignment} from './alignment'
+import {changedPlayers} from './substitutions'
 import './PairReport.css'
 
 const scrimmage=new Set(['Run','Catch','Incomplete','INT','Scramble','Sack'])
@@ -40,7 +41,7 @@ function personnel(r){
   for(const id of ids)if(id)seen.add(id)
   if(players.length!==11||ids.size!==11||players.some(p=>club(p.team)!==team||!/^00-(?!0000000)\d{7}$/.test(p.gsis_id)))continue
   if(players[0].provider==='FTN'&&+ftn['n_'+side]!==11)continue
-  units[side]={team,ids}
+  units[side]={team,players}
  }
  return units
 }
@@ -49,9 +50,11 @@ function sharedPersonnel(a,b){
  const left=personnel(a),right=personnel(b),labels=[]
  for(const side of ['offense','defense']){
   if(!left[side]||left[side].team!==right[side]?.team)continue
-  const n=[...left[side].ids].filter(id=>right[side].ids.has(id)).length
+  const delta=changedPlayers(left[side].players,right[side].players)
+  if(!delta)continue
+  const n=11-delta.out.length
   const unit=left[side].team+' '+side
-  labels.push(n===11?'Same 11 on '+unit:unit+' · '+n+' of 11 in common')
+  labels.push({unit,delta,label:n===11?'Same 11 on '+unit:unit+' · '+n+' of 11 in common'})
  }
  return labels
 }
@@ -75,21 +78,42 @@ function tags(r){
  return out
 }
 
+function PlayerChanges({changes}){
+ return <div className="pairDelta">
+  {changes.map(({unit,delta})=><section key={unit}>
+   <h3>{unit}</h3>
+   <div>{[delta.out,delta.in].map((players,i)=>
+    <div key={i}>
+     <h4>{i?'B':'A'} only</h4>
+     <ul>{players.map(p=><li key={p.gsis_id}>
+      <b>{p.jersey!==''&&p.jersey!=null?'#'+p.jersey:'–'}</b>
+      <span>{p.full_name||'Unknown'}</span>
+     </li>)}</ul>
+    </div>)}</div>
+  </section>)}
+  <p>Players listed on one play only, sorted by jersey number. Individual matchups remain unverified.</p>
+ </div>
+}
+
 const known=v=>v!=null&&v!==''
 function PairReport({pair}){
  if(!pair.every(r=>!r.exclude&&r.t&&scrimmage.has(r.k)))return null
  const [a,b]=pair.map(tags)
  const fields=Object.keys(a).filter(k=>known(a[k])&&known(b[k]))
  const shared=sharedPersonnel(...pair)
+ const changes=shared.filter(({delta})=>delta.out.length)
  if(!fields.length&&!shared.length)return null
  return <details className="pairReport">
-  <summary>{fields.length?'Compare tags':'Personnel'}{shared.map(label=><span key={label}>{label}</span>)}</summary>
+  <summary>{fields.length?'Compare tags':'Personnel'}{shared.map(({label})=><span key={label}>{label}</span>)}</summary>
+  <div className={'pairChart'+(fields.length&&changes.length?' hasChanges':'')}>
   {fields.length>0&&<table aria-label="Charted values available for both plays">
    <thead><tr><th scope="col">Charting</th>{pair.map((r,i)=><th scope="col" key={i}>{i?'B':'A'} · {club(r.t)}</th>)}</tr></thead>
    <tbody>{fields.map(k=><tr key={k} className={a[k]!==b[k]?'different':''}>
     <th scope="row">{k}</th><td>{a[k]}</td><td>{b[k]}</td>
    </tr>)}</tbody>
   </table>}
+  {changes.length>0&&<PlayerChanges changes={changes}/>}
+  </div>
   <p>{fields.length>0||pair.some(r=>r.season===2025)?'FTN via nflverse. ':''}
    {shared.length&&pair.some(r=>r.season===2026)?'NFL Pro lineups. ':''}
    {fields.length>0&&'Only shared fields appear. Highlighted values differ.'}</p>

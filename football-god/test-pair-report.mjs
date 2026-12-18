@@ -40,6 +40,8 @@ try{
  set(b,{offense_players:ids(0).reverse().join(';'),defense_players:ids(21).join(';'),route:'SLANT'})
  const both=report(a,b)
  assert.match(both,/Same 11 on SF offense/)
+ assert.equal(both.match(/<li>/g)?.length,2)
+ assert.doesNotMatch(report(a,a),/pairDelta/)
  assert.match(both,/ABC defense · 10 of 11 in common/)
  assert.match(both,/class="different".*Route.*Go.*Slant/)
  assert.equal(report(a,{...b,exclude:true}),'')
