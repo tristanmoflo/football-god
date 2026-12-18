@@ -2,6 +2,7 @@ import React,{useState,useEffect,useRef} from 'react'
 import {Play,Pause,SkipBack,SkipForward,Maximize,Minimize,RotateCcw,Layers,ScanLine,Camera,Eye,Focus,Moon,Sun,Check} from 'lucide-react'
 import {timedSource} from './sources'
 import {setup} from './scene'
+import PlayerSamples from './PlayerSamples'
 import {startAt,club,downText,label,num,gain,participation} from './data'
 export function overlapNote(frame){
  const points=frame?.[3]||[]
@@ -39,7 +40,7 @@ export default function Viewer({row:r,idx,setIdx,selected,setSelected}){
  const frames=r.frames||[],frame=frames[idx],view=r.views?.[idx]
  const phases=frames.length?frames.map(f=>f[0]):r.views?.map((v,i)=>v[0]+' '+v[1])||[]
  const n=phases.length, canPlay=n>1,dt=r.frame_times?.[idx]
- const step=i=>{setIdx(i);setSelected('')}
+ const step=i=>{setIdx(i);if(practice)setSelected('')}
  const pick=i=>{step(i);run(false)}
  useEffect(()=>{
   try{scene.current=setup(ref.current,key=>setSelected(old=>old===key?'':key))}
@@ -49,6 +50,9 @@ export default function Viewer({row:r,idx,setIdx,selected,setSelected}){
  useEffect(()=>{scene.current?.load(r,frame,camera,selected,lines)},[r,frame,camera,selected,lines])
  useEffect(()=>{scene.current?.settings(night,tags)},[night,tags])
  useEffect(()=>{run(false);player.current?.scrollTo(0,0)},[r])
+ useEffect(()=>{
+  if(selected){run(false);player.current?.querySelector('.story')?.scrollTo(0,0)}
+ },[selected])
  useEffect(()=>{
   function hot(e){
    if(e.key==='Escape'){if(layers)setLayers(false);else expandTo(false)}
@@ -73,7 +77,7 @@ export default function Viewer({row:r,idx,setIdx,selected,setSelected}){
  <div className="screen" onPointerDown={e=>{if(!e.target.closest(".screenActions"))setLayers(false)}}>
  <div ref={ref} className="canvas"/>
  {fallback&&<Plot row={r} frame={frame} large/>}
- <div className="screenTop"><span className="status"><i/>{practice?'Illustration':frame?'Estimated positions':missing?'No field action':'Field position only'}</span>
+ <div className="screenTop"><span className="status"><i/>{practice?'Illustration':selected&&!frame?.[3].some(p=>p[0]+p[1]===selected)?'No estimate':frame?'Estimated positions':missing?'No field action':'Field position only'}</span>
  {!fallback&&<div className="screenActions"><div className="camGroup">{['3D view','Overhead'].map(v=><button className={camera===v?'active':''} key={v} onClick={()=>{setCam(v);scene.current.align()}}>{v}</button>)}</div>
  <button title="Cycle between low and end zone cameras" className={['Low','End zone'].includes(camera)?'active':''} onClick={()=>setCam(camera==='Low'?'End zone':'Low')}><Camera size={17}/>{['Low','End zone'].includes(camera)?camera:''}</button>
  <button title="Reset camera" onClick={()=>{setSelected('');scene.current.align()}}><RotateCcw size={16}/></button>
@@ -99,7 +103,8 @@ export default function Viewer({row:r,idx,setIdx,selected,setSelected}){
  <div className="headline"><b className={'teamFlag '+((r.scoring_team||r.t)==='SF'?'sf':'')}>{club(r.scoring_team||r.t)}</b><h1>{label(r)}</h1></div>
  <div className="metas">Play {num(r)} <em/> Q{r.q} &nbsp; {r.clock} <em/> {downText(r)} <em/> {r.spot||'—'} {r.y!=null&&<><em/>{gain(r)} YD</>}</div>
  {overlapNote(frame)&&<p className="warn">{overlapNote(frame)}</p>}
- {active&&<button className="selection" onClick={()=>setSelected('')}><Focus size={18}/><span><strong>{active[2]}</strong> · {active[3]}</span> ×</button>}
+ {active&&!practice&&frames.length>0&&<PlayerSamples row={r} active={active} idx={idx} jump={pick} clear={()=>setSelected('')}/>}
+ {active&&(practice||!frames.length)&&<button className="selection" onClick={()=>setSelected('')}><Focus size={18}/><span><strong>{active[2]}</strong> · {active[3]}</span> ×</button>}
  {notes.map(([cam,a,b,txt],i)=><div key={i} className="obs"><b>{i+1}</b><p><strong>{r.view_sources?.[cam]?.startsWith('https://')?<a href={timedSource(r.view_sources[cam],a)} target="_blank" rel="noreferrer">{cam} ↗</a>:cam} <small>{a}–{b}</small></strong> {txt}</p></div>)}
  {!practice&&!notes.length&&<p>{description}</p>}
  {r.note&&<div className="note"><strong>{r.coach?'Record & reported account':'Event record'}</strong> {r.note}</div>}

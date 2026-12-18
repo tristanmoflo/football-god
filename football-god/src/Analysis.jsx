@@ -82,7 +82,8 @@ export default function Analysis({openForecast,row:r,idx,go,openFile,openPlayer,
  <div className="roster">{people.slice(0,all?undefined:4).map(([t,n,name,note])=>{
  const found=lookup(r,t,n)
  const inFrame=frame?.[3].some(a=>a[0]===t&&a[1]===n)
- return <div key={t+n} className={selected===t+n?'focused':''}><button disabled={!inFrame} className={'jersey '+(t==='SF'?'red':'blue')} onClick={()=>setSelected(selected===t+n?'':t+n)} title={inFrame?'Focus on field':'No sampled position'}>{n}</button><button className="athlink" onClick={()=>openPlayer(found)} disabled={!found} title={note}><span>{name||t+' #'+n}<small>{club(t)}</small></span>{all?<p>{note}</p>:<small>{note}</small>}</button></div>
+ const located=inFrame||r.frames?.some(f=>f[3].some(a=>a[0]===t&&a[1]===n))
+ return <div key={t+n} className={selected===t+n?'focused':''}><button disabled={!located} className={'jersey '+(t==='SF'?'red':'blue')} onClick={()=>setSelected(selected===t+n?'':t+n)} title={inFrame?'Focus on field':located?'See other moments':'No sampled position'}>{n}</button><button className="athlink" onClick={()=>openPlayer(found)} disabled={!found} title={note}><span>{name||t+' #'+n}<small>{club(t)}</small></span>{all?<p>{note}</p>:<small>{note}</small>}</button></div>
  })}</div></section>:<div className="readout"><h3>Play record</h3><p>{r.names.join(' · ')||'No player credits'}</p>{p&&<button className="link" onClick={()=>data('Participation')}>Participation list <ArrowUpRight size={14}/></button>}</div>}
  <div className="card"><h3>Coverage</h3>
  {[['All-22 wide',angle?.wide],['End zone',angle?.end_zone],['Broadcast',angle?.broadcast],['Sidelines',angle?.sidelines]].map(([k,v])=><div className="kv" key={k}><span>{k}</span><b>{v||'Unknown'}</b></div>)}
