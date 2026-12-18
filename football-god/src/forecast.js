@@ -105,6 +105,8 @@ export function summarize(set) {
     situ:brier('situ'), model:brier('p'), tagged:set.filter(v=>v.used).length}
 }
 
+// Shared estimator for paired, equally sampled formation and box-count tests.
+export {sample as forecastPoint,fit as fitForecast,score as probability}
 const cache = new WeakMap()
 export function forecasts(rows, season, side, target) {
   if (!cache.has(rows)) cache.set(rows, new Map())

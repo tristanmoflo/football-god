@@ -18,3 +18,9 @@
 @media(max-width:1180px){.prePanel .preRoutes{grid-template-columns:repeat(4,1fr)}}
 @media(max-width:630px){.preRow{gap:4px}.preRow button{padding:4px 8px;font-size:15px}.preRead{font-size:11px}.preRow kbd,.prePanel kbd{display:none}.prePanel .preCalls{display:grid;grid-template-columns:1fr 1fr}.prePanel button{font-size:15px}}
 @media(max-width:389px){.preRow button:not(.resetPre) svg{display:none}.preRow button{padding:4px 6px}.preRead{font-size:10px}.prePanel button{font-size:14px;padding:3px;gap:3px}.prePanel .preRoutes svg{width:14px}}
+.preRow .preRead{color:#d1dce4;padding:4px 8px;font:500 12px var(--mono);text-transform:none;border-color:#404c53;background:transparent}
+.frontRead{font-size:13px;color:#e3eaf1;line-height:1.45}
+.frontRead>div{display:flex;align-items:center;justify-content:space-between;font:500 12px var(--mono);border-top:1px solid #354047;padding:5px 0}
+.frontRead>b{display:block;color:var(--lime);font-weight:600;margin:8px 0}
+.frontRead small,.frontRead p{color:#b9c9d2;font-size:12px}
+@media(max-width:425px){.preRow .preRead{padding:4px;font-size:10px}.preRow button:not(.resetPre) svg{display:none}.frontRead>div,.frontRead p,.frontRead small{font-size:11px}}

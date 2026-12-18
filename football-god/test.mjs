@@ -136,3 +136,4 @@ import './test-rematch.mjs'
 
 import './test-motion.mjs'
 import './test-opponent.mjs'
+import './test-box.mjs'

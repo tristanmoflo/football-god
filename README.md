@@ -12,6 +12,7 @@ Use the folder button **Manage local study → Connect study** to open a compati
 | Compare | Align two plays by phase or, when available, time from the snap. Open the comparison in a new tab to bookmark it. |
 | [Study coverage](https://football-god.vercel.app/#coverage) | Find partial reviews, missing footage and conflicting formation tags. |
 | [Rematches](https://football-god.vercel.app/#rematches) | Compare two meetings, find repeated three-play sequences and test run predictions on later games. |
+| [Box count](https://football-god.vercel.app/#box) | Filter the run rate by box count and compare pre-snap forecasts on the same held-out plays. Inspect the error difference by game and export the underlying snaps. |
 | [Opponent scout](https://football-god.vercel.app/#scout) | Select an opponent, filter by game, score or down, inspect runs, throws and rush counts, then open a source play or launch a game. |
 | [Practice report](https://football-god.vercel.app/#practice) | Review your own snaps by call, coverage and ball carrier move. Retry any saved snap. |
 | [Pass rush](https://football-god.vercel.app/#rush) | Filter dropbacks, expand matched plays and save the selected log as JSON. |
@@ -59,6 +60,12 @@ Each play facing five or more rushers needs at least two four-man rushes with th
 For each qualifying play, subtract its four-man peers’ average yardage from its gain. The headline is the mean of those differences. A four-man play can serve several comparisons, so the weighted baseline can differ from the log’s simple average. The leave-one-game-out range shows sensitivity to game selection. Coverage and game context can still differ, so the comparison cannot establish cause.
 
 The charting and participation tables use FTN Data via nflverse under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
+
+## Read a defensive front
+
+In Drive Lab, select the box and deep counts before an offensive snap. With your study connected, you can compare SF run rates at the same down, distance band and quarterback alignment. The simulated box counts defenders within 5.3 yards either side of center and five yards of the line. Charted counts use the provider’s definitions.
+
+**Box count** tests the predictive value of that number on tagged snaps with valid QB alignments. It compares two models fitted to the same earlier games, using a minimum of three games and 20 eligible snaps. The extra feature is the defender count minus six. Missing and zero counts are excluded from both fits. A positive benefit means a smaller squared error with box count. This is a retrospective test of associations at the snap. It cannot determine when a player or coach chose a call.
 
 ## Test a rematch
 

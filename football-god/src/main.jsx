@@ -18,6 +18,7 @@ import {trialFrom} from './drive/series'
 import {practiceLog} from './drive/practice'
 import Coverage from './Coverage.jsx'
 import Pocket from './Pocket.jsx'
+import Box from './Box.jsx'
 import Rematch from './Rematch.jsx'
 import Opponent from './Opponent.jsx'
 import GameRoom from './drive/GameRoom.jsx'
@@ -71,7 +72,7 @@ function Finder({go,close,initial}){
  {list.length>cap&&<button className="link" onClick={()=>more(n=>n+100)}>Show {Math.min(100,list.length-cap)} more results</button>}</nav></div></dialog>
 }
 const trialKey=s=>[s.seed,s.down,s.distance,s.spot,s.concept,s.defend,s.defender,s.scheme,...(s.adjustment?[JSON.stringify(s.adjustment)]:[])].join('/')
-const reports={'#practice':'Practice','#trends':'Decision trends','#forecast':'Pre-snap','#game':'Game report','#scout':'Opponent scout','#coverage':'Study coverage','#rush':'Pass rush','#rematches':'Rematches'}
+const reports={'#box':'Box count','#practice':'Practice','#trends':'Decision trends','#forecast':'Pre-snap','#game':'Game report','#scout':'Opponent scout','#coverage':'Study coverage','#rush':'Pass rush','#rematches':'Rematches'}
 function readLocation(){
  const hash=location.hash
  const pair=readPair(hash)
@@ -206,7 +207,7 @@ function App(){
   history.replaceState({route,event:r.event},'',route)
   enter({play:r,tab:'Drive',game})
   repeat(null)
- }} row={r} go={go} retry={retry} report={()=>openReport('Practice')} blocked={!!dialog||folder}/>:tab==='Compare'?<Compare key={entry.pair?.hash} {...study} bookmark={entry.pair}/>:tab==='Insights'&&demo?<Practice start={practice} row={r} resume={study.resume}/>:tab==='Insights'?<><div className="reportNav">{['Decision trends','Pre-snap','Pass rush','Opponent scout','Rematches','Game report','Study coverage','Practice'].map(name=><button key={name} aria-current={report===name?'page':undefined} className={report===name?'current':''} onClick={()=>openReport(name)}>{name}</button>)}</div>{report==='Opponent scout'?<Opponent {...study} launch={launch}/>:report==='Rematches'?<Rematch {...study}/>:report==='Pass rush'?<Pocket {...study}/>:report==='Study coverage'?<Coverage {...study}/>:report==='Practice'?<Practice start={practice} row={r} resume={study.resume}/>:report==='Pre-snap'?<Forecast resume={study.resume} row={r} go={go} openFile={openFile}/>:report==='Game report'?<Game resume={study.resume} row={r} go={go}/>:<Insights resume={study.resume} {...{row:r,rows,go,openFile}}/>}</>:tab==='Evidence'?<Evidence {...{go,focus}}/>:<Players row={r} initial={person} go={go}/>}</div>}
+ }} row={r} go={go} retry={retry} report={()=>openReport('Practice')} blocked={!!dialog||folder}/>:tab==='Compare'?<Compare key={entry.pair?.hash} {...study} bookmark={entry.pair}/>:tab==='Insights'&&demo?<Practice start={practice} row={r} resume={study.resume}/>:tab==='Insights'?<><div className="reportNav">{['Decision trends','Pre-snap','Box count','Pass rush','Opponent scout','Rematches','Game report','Study coverage','Practice'].map(name=><button key={name} aria-current={report===name?'page':undefined} className={report===name?'current':''} onClick={()=>openReport(name)}>{name}</button>)}</div>{report==='Box count'?<Box {...study}/>:report==='Opponent scout'?<Opponent {...study} launch={launch}/>:report==='Rematches'?<Rematch {...study}/>:report==='Pass rush'?<Pocket {...study}/>:report==='Study coverage'?<Coverage {...study}/>:report==='Practice'?<Practice start={practice} row={r} resume={study.resume}/>:report==='Pre-snap'?<Forecast resume={study.resume} row={r} go={go} openFile={openFile}/>:report==='Game report'?<Game resume={study.resume} row={r} go={go}/>:<Insights resume={study.resume} {...{row:r,rows,go,openFile}}/>}</>:tab==='Evidence'?<Evidence {...{go,focus}}/>:<Players row={r} initial={person} go={go}/>}</div>}
  {dialog&&<Finder initial={dialog} close={()=>find(false)} go={go}/>}</>
 }
 createRoot(document.getElementById('root')).render(<App/>)

@@ -2,6 +2,10 @@ import React from 'react'
 import {Radio,RotateCcw,X,Waypoints} from 'lucide-react'
 import {calls,names} from './engine'
 import {audible,hot,hotRoutes,checks,look,adjustmentText} from './audible'
+import {fronts} from '../boxData'
+import {demo} from '../data'
+import {distanceBand} from '../pocket'
+import {splitBox} from '../box'
 import './adjust.css'
 
 function SymbolRoute({code,left}){
@@ -17,6 +21,21 @@ function SymbolRoute({code,left}){
    <path d="M0 -3 3 2 -3 2Z" fill="currentColor" transform={'translate('+end+') rotate('+angle+')'}/>
  </svg>
 }
+function FrontRead({s,box}){
+ const formation=calls[s.concept].set==='Pistol'?'Pistol':'Shotgun'
+ const band=distanceBand(Math.ceil(s.distance-1e-6))
+ const tagged=demo?[]:fronts().filter(v=>v.unit==='SF'&&+v.r.down===s.down&&v.formation===formation&&v.band===band)
+ const same=splitBox(tagged.filter(v=>v.count===box))
+ const other=splitBox(tagged.filter(v=>v.count!==box))
+ const show=v=>v.n?v.runs+'/'+v.n+' runs · '+Math.round(v.rate*100)+'%':'No matching snaps'
+ return <section className="frontRead">
+   <p>The box spans about five yards on either side of center and five yards deep. Deep defenders start at least ten yards back. Check the outside leverage before the snap.</p>
+   {!demo&&<><b>SF offense · 2025–26 · {formation} · Down {s.down} · {band} yards</b>
+    <div><span>{box} in box</span><strong>{show(same)}</strong></div>
+    <div><span>Other counts</span><strong>{show(other)}</strong></div>
+    <small>Historical FTN tags. The simulation estimates the count from alignment. Small samples and game situations can skew the rates.</small></>}
+ </section>
+}
 // 0 is the audible list, 1–5 name a receiver. A null menu is closed.
 export function Adjust({s,menu,open,apply}){
  const c=calls[s.concept],mod=s.adjustment
@@ -26,14 +45,14 @@ export function Adjust({s,menu,open,apply}){
   <div className="preRow">
    <button onClick={()=>open(menu===0?null:0)} aria-label="Audible" aria-expanded={menu===0}><Radio size={14}/>Audible <kbd>Y</kbd></button>
    {!c.run&&<button onClick={()=>open(menu>0?null:1)} aria-label="Hot routes" aria-expanded={menu>0}><Waypoints size={14}/>Hot routes <kbd>1–5</kbd></button>}
-   <span className="preRead" title="Box counts defenders within five yards of the line and just outside the tackles. Deep counts those at least ten yards back.">{box} box · {deep} deep</span>
+   <button className="preRead" aria-label="Read the defense" aria-expanded={menu==='box'} onClick={()=>open(menu==='box'?null:'box')} title="Box counts defenders within five yards of the line and just outside the tackles. Deep counts those at least ten yards back.">{box} box · {deep} deep</button>
    {mod&&<button className="resetPre" onClick={()=>apply(audible(s,mod.base))} title="Reset to original call" aria-label="Reset to original call"><RotateCcw size={14}/></button>}
   </div>
   {active?<div className="prePanel">
-   <div><strong>{menu===0?(c.set||'Doubles')+' · Audible':names[menu]+' · Hot route'}</strong>
+   <div><strong>{menu==='box'?'Read the defense':menu===0?(c.set||'Doubles')+' · Audible':names[menu]+' · Hot route'}</strong>
     <button aria-label="Close adjustments" onClick={()=>open(null)}><X size={15}/></button>
    </div>
-   {menu===0?<div className="preCalls">{checks(s.concept).map((id,n)=><button key={id}
+   {menu==='box'?<FrontRead s={s} box={box}/>:menu===0?<div className="preCalls">{checks(s.concept).map((id,n)=><button key={id}
      onClick={()=>apply(audible(s,id))} aria-pressed={id===s.concept} aria-label={'Audible to '+calls[id].name}>
      <kbd>{n+1}</kbd>{calls[id].name}</button>)}</div>:
      <div className="preRoutes">{[...hotRoutes,[null,'Original','0']].map(([key,title,letter])=>
