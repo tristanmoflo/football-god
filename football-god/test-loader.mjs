@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import {existsSync,readFileSync} from 'node:fs'
 import {zipSync,strToU8} from 'fflate'
-import {replaceStudy,pickArchive} from './src/loader.js'
+import {replaceStudy,pickArchive,studyChanged,revisionKey} from './src/loader.js'
 import {timedSource,validSource,clipLabel} from './src/sources.js'
 
 for(const bad of [false,null,undefined,123,{},[],Object.prototype.constructor,'https://','https://invalid host/',
@@ -32,6 +32,7 @@ function fixture(edit=()=>{}){
 // request a reload or prevent reading the original study on the next visit.
 let saved,puts=0,reloads=0,alerts=0
 const modes=[]
+const markers=new Map()
 const browser={
  location:{hash:'',reload(){reloads++}},
  alert(){alerts++},
@@ -53,10 +54,17 @@ const browser={
 const original=Object.getOwnPropertyDescriptors(globalThis)
 try{
  Object.assign(globalThis,browser)
+ Object.defineProperty(globalThis,'localStorage',{configurable:true,value:{
+  getItem:k=>markers.get(k)??null,setItem:(k,v)=>markers.set(k,v)
+ }})
  assert.equal(await pickArchive(),null)
  const working=fixture()
  await replaceStudy(new Blob([working]))
+ assert.equal(studyChanged(),true)
+ assert.deepEqual([...markers.keys()],[revisionKey])
+ assert.match(markers.get(revisionKey),/^[a-z0-9]+$/)
  assert.deepEqual(await pickArchive(),working)
+ assert.equal(studyChanged(),false)
  assert.deepEqual(modes,[['data','readonly'],['data','readwrite'],['data','readonly']])
  const broken=[
   new Uint8Array([0,1,2]),
@@ -82,6 +90,7 @@ try{
  ]
  for(const candidate of broken){
   await replaceStudy(new Blob([candidate]))
+  assert.equal(studyChanged(),false)
   assert.equal(puts,1)
   assert.equal(reloads,1)
   assert.deepEqual(await pickArchive(),working)
@@ -129,7 +138,7 @@ try{
  }
  console.log('Study restore and rejected archive replacement checks passed')
 }finally{
- for(const k of Object.keys(browser)){
+ for(const k of [...Object.keys(browser),'localStorage']){
   if(original[k])Object.defineProperty(globalThis,k,original[k])
   else delete globalThis[k]
  }

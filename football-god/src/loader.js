@@ -1,5 +1,29 @@
 import {unzipSync,strFromU8} from 'fflate'
 import {validSource} from './sources.js'
+
+// An opaque invalidation marker lets suspended tabs catch up even when
+// their storage event arrives after they become visible. Keep study bytes,
+// play IDs and filenames in the original IndexedDB store.
+export const revisionKey='football-god.study-revision'
+function revision(){
+ try{return localStorage.getItem(revisionKey)}catch{return null}
+}
+let loadedRevision
+export function studyChanged(){
+ const current=revision()
+ return current!==null&&current!==loadedRevision
+}
+function announceStudy(){
+ try{localStorage.setItem(revisionKey,Math.random().toString(36).slice(2))}
+ catch{
+  // The quota for localStorage can be exhausted independently of IndexedDB.
+  try{
+   const channel=new BroadcastChannel(revisionKey)
+   channel.postMessage('refresh')
+   channel.close()
+  }catch{} // A notification failure cannot undo the committed change.
+ }
+}
 function local(op,arg){
  return new Promise((resolve,reject)=>{
   const request=indexedDB.open('football-god',1)
@@ -36,13 +60,14 @@ export async function replaceStudy(file){
  try{
   const data=check(new Uint8Array(await file.arrayBuffer()))
   await local('put',data)
+  announceStudy()
   if(location.hash.startsWith('#DEMO-'))history.replaceState(null,'',location.pathname)
   location.reload()
  }catch{alert('Choose a valid two-season SF-Charting.zip and enable browser storage. Your previous study is unchanged.')}
 }
 export async function forgetStudy(){
  if(!confirm('Remove the saved copy from this browser? Your original study file will stay on disk.'))return
- try{await local('delete');location.reload()}catch{alert('Browser storage is unavailable.')}
+ try{await local('delete');announceStudy();location.reload()}catch{alert('Browser storage is unavailable.')}
 }
 const strings=value=>Array.isArray(value)&&value.every(v=>typeof v==='string')
 const optionalSource=value=>value==null||value===''||validSource(value)
@@ -96,6 +121,7 @@ function check(bytes){
  return bytes
 }
 export async function pickArchive(){
+ loadedRevision=revision()
  const cached=await local('get').catch(()=>null)
  if(cached)try{return check(cached)}catch{}
  return null

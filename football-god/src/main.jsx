@@ -13,6 +13,7 @@ import './style.css'
 import {rows,byID,club,seasons,seasonWeek,games,gain,num,downText,result,label,matches,hosted,demo,mapped} from './data'
 import LineStudy from './LineStudy.jsx'
 import TargetStudy from './TargetStudy.jsx'
+import StudySync from './StudySync.jsx'
 import SharedFilm,{sharedPairs} from './SharedFilm.jsx'
 import ShortStudy from './ShortStudy.jsx'
 import {shortSpot} from './shortStudy.js'
@@ -239,6 +240,7 @@ function App(){
  {folder&&<section className="studyMenu"><div className="bar"><h3>Device library</h3><button onClick={()=>setFolder(false)}><X size={16}/></button></div><p>{demo?'Practice mode':rows.length.toLocaleString('en-US')+' events · '+mapped.length+' plays in 3D'}</p><p className="sub">Your study stays on this device and opens automatically here.</p>
  <label className="basic">{demo?'Connect study':'Update study'}<input type="file" accept=".zip" hidden onChange={e=>replaceStudy(e.target.files[0])}/></label>{!demo&&<button className="link" onClick={forgetStudy}>Forget on this device</button>}</section>}
  </header>
+ {hosted&&<StudySync busy={tab==='Drive'||!!dialog||folder||drawer}/>}
  {!['Compare','Drive'].includes(tab)&&!(tab==='Insights'&&!demo&&['Shared film','O-line','Targets'].includes(report))&&<section className="scorebar">
  <div className="gameSelect">{demo?<span className="demoFlag">Practice mode</span>:<><select value={r.season} title="Season" onChange={e=>go(seasons[e.target.value].rows[0].event)}>{Object.keys(seasons).reverse().map(y=><option key={y}>{y}</option>)}</select>
  <select title="Game" value={r.game_id} onChange={e=>go(games.get(e.target.value)[0].event)}>{[...games].filter(([id])=>id.startsWith(r.season)).map(([id,[p]])=><option value={id} key={id}>{seasonWeek(p)} · {club(p.opp)}</option>)}</select></>}</div>

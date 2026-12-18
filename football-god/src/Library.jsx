@@ -1,6 +1,6 @@
 import {validSource} from './sources.js'
 import {unitName} from './lineups'
-import React,{useState,useMemo} from 'react'
+import React,{useState,useMemo,useEffect,useRef} from 'react'
 import {ArrowUpRight,ChevronLeft,ChevronRight,Download,Files,Search,Users,ChevronDown,BookOpen} from 'lucide-react'
 import {byID,rows,readTable,readFile,files,bytes,download,club,lineup,matches,seasonWeek,downText,result,gain} from './data'
 const qty=n=>n.toLocaleString('en-US')
@@ -18,7 +18,13 @@ function SourceCell({text}){
   {i>0&&' · '}{validSource(part)?<Link href={part}>{new URL(part).hostname}</Link>:part}
  </React.Fragment>)
 }
-function Sheet({file,go,initial}){
+function Sheet({file,go,initial,reveal}){
+ const pane=useRef(null)
+ useEffect(()=>{
+  if(!reveal||innerWidth>900)return
+  const frame=requestAnimationFrame(()=>pane.current?.scrollIntoView({block:'start'}))
+  return ()=>cancelAnimationFrame(frame)
+ },[file,reveal])
  const [q,search]=useState(initial||''),[pg,page]=useState(0)
  const csv=file.endsWith('.csv')
  const data=useMemo(()=>csv?readTable(file):readFile(file),[file])
@@ -26,7 +32,7 @@ function Sheet({file,go,initial}){
  const cols=csv?Object.keys(data[0]||{}):[]
  const total=csv?filtered.length:0
  const size=45
- return <section className="filePane">
+ return <section className="filePane" ref={pane}>
  <div className="libHead"><h2>{file}</h2><button className="basic" onClick={()=>download(file,readFile(file))}><Download size={15}/> Save file</button></div>
  <div className="fileControls">{searchBar(q,v=>{search(v);page(0)},csv?'Filter rows':'Find a line')}
  {csv&&<><span>{qty(total)} rows</span>
@@ -50,7 +56,7 @@ export function Evidence({focus,go}){
  {searchBar(s,search,'Find a file')}
  <nav>{list.map(f=><button className={f===file?'current':''} key={f} onClick={()=>choose(f)}>{f}</button>)}</nav>
  <span className="fine">FTN Data via nflverse · <Link href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</Link></span></aside>
- <Sheet key={file} file={file} go={go} initial={file===focus?.file?focus.query:''}/></div>
+ <Sheet key={file} file={file} go={go} reveal={!!focus?.file||file!=='READ-FIRST.md'} initial={file===focus?.file?focus.query:''}/></div>
 }
 const directory=new Map()
 for(const f of ['Gamebook-Rosters.csv','2025/Gamebook-Rosters.csv']){

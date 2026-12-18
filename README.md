@@ -4,15 +4,18 @@
 
 ## Study film
 
+When you update the saved study, an idle tab catches up the next time it becomes visible. Drive, open dialogs and active replays keep their state. Choose **Refresh study** when you're ready to reload. This works within the same browser profile.
+
 Use the folder button **Manage local study → Connect study** to open a compatible two-season charting ZIP. **Update study** validates a replacement before saving it. The archive stays in IndexedDB for this site and browser profile. It does not sync across devices. **Forget on this device** removes the browser copy and leaves the original file alone.
 
 | View | What to look for |
 | --- | --- |
 | Film room | Search with Cmd/Ctrl + K. Step through events with the left and right arrows. Choose **3D** to browse plays with sampled positions. |
 | Compare | Use **Play phase** to line up snaps or **Snap clock** to compare samples at the same recorded second. A blank side means the study has no sample for that moment. Expand **Compare tags** to check lineup overlap, field hash, backfield and box counts, motion, play action, coverage and route. Each row requires evidence on both plays. **A only** and **B only** show players who were listed on just one of the two plays. The address updates as you change the pair or pause at a new moment. Phase links preserve the two sample numbers. When a previous alignment has changed, older links restore the original pair when possible, then favor the left sample or the available right one. Back returns you to the same **Similar situations** card. |
+| [Targets](https://football-god.vercel.app/#targets) | Filter throws by receiver, season, down, distance, pressure or route. Choose a field zone, then a depth relative to the line to gain. Open a play or compare the first two available maps. |
 | [O-line](https://football-god.vercel.app/#line) | Compare exact lineups that share four linemen. Check pressure, sacks, net yards and throw times. Match similar situations, remove a game at a time and open or export the supporting plays. Matched film opens two mapped dropbacks side by side. Compare tags links back to their units. Requires participation and gamebook records. |
 | [Shared film](https://football-god.vercel.app/#shared) | Find opposing players mapped in the same frame. Filter by season, offense and moment. Choose an event to see the field map and both notes, follow the recording, open that moment in 3D or export the evidence for the pair. In 3D the two highlighted players have separate labels. Choose a timestamp below the field to see both again after focusing on one. A shared frame alone cannot establish an assignment. |
-| [Study coverage](https://football-god.vercel.app/#coverage) | Find partial reviews, missing footage, sideline views and conflicting formation tags. |
+| [Study coverage](https://football-god.vercel.app/#coverage) | Find partial reviews, missing footage, sideline views and conflicting formation tags. Open **Film queue** to see follow-up notes if the study includes them. |
 | [Short yardage](https://football-god.vercel.app/#short-study) | Check third and fourth downs with 1–3 yards to go. Select a distance and call to see the conversion denominator, a 95% Wilson interval and the plays behind it. The list can be limited to stops or mapped plays without changing the rate. |
 | [Rematches](https://football-god.vercel.app/#rematches) | Compare two meetings, find repeated three-play sequences and test run predictions on later games. |
 | [Box count](https://football-god.vercel.app/#box) | Filter the run rate by box count and compare pre-snap forecasts on the same held-out plays. Inspect the error difference by game and export the underlying snaps. |
@@ -101,6 +104,12 @@ In Drive Lab, select the box and deep counts before an offensive snap. With your
 ## Test a rematch
 
 The **Run test** grades each later meeting using earlier games from the same season only. It reports a Brier score, the mean squared error of the predicted run probabilities. The baseline uses earlier games against other opponents. The alternative adds the earlier meetings with the same team. The test grades both on identical snaps. The on-screen method explains the smoothing and shows the counts, outcomes and predictions for each test game. Comparisons across seasons remain descriptive. A timeout can separate consecutive scrimmage plays in the sequence view.
+
+## Read the target map
+
+The map counts named targets with known air yards on unflagged pass attempts. Field thirds describe the direction in the play log. The color shows volume, and each cell shows its catch rate. Select a cell to update the totals and the third- and fourth-down comparison. That comparison uses the recorded conversion outcome, including the rest of the play after a lateral. Receiving yards and YAC belong to the initial receiver. Coverage and route tags can be missing. A missing pressure tag leaves the pocket status unknown.
+
+The outcome selector narrows the supporting list and its JSON export. Rows with maps come first. Use the Back button to return to the same selection. From a film pair with an eligible target, expand **Compare tags** and choose **Study these targets** to put those throws at the top.
 
 ## Run and verify
 

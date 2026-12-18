@@ -1,7 +1,7 @@
 import {useReportHistory} from './reportHistory'
 import React,{useState,useRef,useLayoutEffect} from 'react'
 import {ChevronRight,ArrowUpRight,Focus,FileSearch,Video} from 'lucide-react'
-import {rows,games,lineup,club,seasonWeek,label,broadcastGaps,alignmentReviews,sourceFor,downText,sidelineWindows} from './data'
+import {rows,files,games,lineup,club,seasonWeek,label,broadcastGaps,alignmentReviews,sourceFor,downText,sidelineWindows} from './data'
 import {countCoverage} from './coverage'
 import {disputedAlignment} from './alignment'
 import {Link} from './Library'
@@ -68,7 +68,10 @@ export default function Coverage({row,go,openFile,resume}){
  const tableKey=(inspect?'all':chosen)+filter+(waitingOnly?'-waiting':'')
  return <main className="coverage">
    <div className="coverageTop"><h1>Study coverage</h1>
-     <button className="link" onClick={()=>openFile('READ-FIRST.md')}>Source notes <ArrowUpRight size={13}/></button>
+     <div style={{display:'flex',gap:16}}>
+      {files.includes('Film-queue.md')&&<button className="link" onClick={()=>openFile('Film-queue.md')}>Film queue <ArrowUpRight size={13}/></button>}
+      <button className="link" onClick={()=>openFile('READ-FIRST.md')}>Source notes <ArrowUpRight size={13}/></button>
+     </div>
    </div>
    <div className="coverageTotals">{metricList.map(([name,value])=><div key={name}><small>{name}</small><strong>{qty(value)}</strong></div>)}</div>
    <div className="coverageGrid">
