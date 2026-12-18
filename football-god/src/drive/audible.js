@@ -1,3 +1,4 @@
+import {canSlide,protectionName} from './protection.js'
 import {calls,lineup} from './playbook.js'
 
 // Choices apply only to the huddle's formation. The playbook can still
@@ -19,8 +20,9 @@ export function normalize(concept,mod){
    const k=mod.routes?.[i]
    if(valid(k))routes[i]=k
  }
- return mod.base===concept&&!Object.keys(routes).length?null:
-   Object.freeze({base:mod.base,concept,routes:Object.freeze(routes)})
+ const slide=canSlide(concept)&&['left','right'].includes(mod.slide)?mod.slide:null
+ return mod.base===concept&&!Object.keys(routes).length&&!slide?null:
+   Object.freeze({base:mod.base,concept,routes:Object.freeze(routes),...(slide&&{slide})})
 }
 const ready=s=>s.phase==='ready'&&!s.defend&&!s.kick
 export function audible(s,concept){
@@ -31,7 +33,12 @@ export function audible(s,concept){
 export function hot(s,i,route){
  if(!ready(s)||calls[s.concept].run||!Number.isInteger(i)||i<1||i>5||(route!==null&&!valid(route)))return null
  const base=s.adjustment?.base??s.concept
- return {...s,adjustment:normalize(s.concept,{base,concept:s.concept,routes:{...s.adjustment?.routes,[i]:route}})}
+ return {...s,adjustment:normalize(s.concept,{base,concept:s.concept,slide:s.adjustment?.slide,routes:{...s.adjustment?.routes,[i]:route}})}
+}
+export function protect(s,side){
+ if(!ready(s)||!canSlide(s.concept)||!['base','left','right'].includes(side))return null
+ const {base=s.concept,routes={}}=s.adjustment||{}
+ return {...s,adjustment:normalize(s.concept,{base,concept:s.concept,routes,slide:side})}
 }
 export function routePoints(call,index,kind,spot){
  if(!kind)return call.routes[index-1]
@@ -60,6 +67,7 @@ export function routePoints(call,index,kind,spot){
 export function adjustmentText(mod,names){
  if(!mod)return ''
  const tags=Object.entries(mod.routes).map(([i,k])=>names[i]+' '+routeName(k))
+ if(mod.slide)tags.unshift(protectionName(mod.slide))
  if(mod.base!==mod.concept)tags.unshift(calls[mod.base].name+' → '+calls[mod.concept].name)
  return tags.join(' · ')
 }

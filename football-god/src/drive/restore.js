@@ -10,7 +10,7 @@ export function compareRoutes(s){
   const commandStep=Math.round((s.throwAt-.18)/TICK)
   return [['Your routes','hot'],['Original routes','stock']].map(([name,kind])=>{
     // Both branches start with the final audible, even after a change of call.
-    const alt=makeSnap({...s,defender:s.startDefender,adjustment:kind==='hot'?s.adjustment:null})
+    const alt=makeSnap({...s,defender:s.startDefender,adjustment:kind==='hot'?s.adjustment:{base:s.concept,concept:s.concept,slide:s.adjustment.slide}})
     if('tryPlay' in s)alt.tryPlay=s.tryPlay
     snap(alt)
     const frames=[capture(alt)]

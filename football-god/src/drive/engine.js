@@ -1,3 +1,4 @@
+import {passSet,passLandmark} from './protection.js'
 import {stepFeet} from './footwork.js'
 import {tickKick} from './kick.js'
 import {wrap,settle} from './contact.js'
@@ -70,7 +71,7 @@ export function makeSnap({spot=25,down=1,distance=10,concept=0,seed=1,defend=fal
     }
     return points
   })
-  return {spot,down,distance:Math.min(distance,100-spot),concept,seed,shell,players,paths,adjustment:mod,
+  return {spot,down,distance:Math.min(distance,100-spot),concept,seed,shell,players,paths,adjustment:mod,passSet:passSet(players,shell,mod?.slide),
     defend,game,scheme,defender,startDefender:defender,burst:0,cooldown:0,chaser:-1,
     time:0,phase:'ready',ball:{x:spot,y:.14,z:0},carrier:0,throw:null,target:0,verdict:null,
     catchTime:null,drop:0,releaseInfo:null,active:0,step:0,skill:null}
@@ -260,6 +261,20 @@ function cover(s,p,dt){
     return move(p,carrier.x+carrier.vx*lead,carrier.z+carrier.vz*lead,dt,p.top*(i>=15?1.046:1),17)
   }
   if(i<15||blitz){
+    if(s.passSet){
+      const job=s.passSet.jobs.indexOf(i)
+      if(job!==-1){
+        const lineman=all[6+job],edge=job===0||job===4
+        const cost=edge?.14:job===2?.06:0
+        const shed=1.8+((s.seed*23+(i-11)*17)%9)*.145-cost
+        const ahead=p.x>lineman.x-.21
+        if(s.time<shed&&ahead){
+          const offset=(job<2?-1:1)*(edge?.44:.21)
+          return move(p,lineman.x+.77,lineman.z+offset,dt,blitz?6.7:5.4,blitz?17:12,Math.PI)
+        }
+      }
+      return move(p,carrier.x,carrier.z,dt,p.top,17)
+    }
     const rusher=blitz?0:i-11
     const win=blitz?1.18:1.8+((s.seed*23+rusher*17)%9)*.145
     const blocker=all[[6,7,9,10][rusher]]
@@ -330,6 +345,10 @@ function cover(s,p,dt){
 function offense(s,p,dt,control){
   const call=calls[s.concept],t=s.time
   if(p.i>=6){
+    if(s.passSet){
+      const [x,z]=passLandmark(s,p)
+      return move(p,x,z,dt,4.9,17,0)
+    }
     const local=p.i-8, block=calls[s.concept].run
     if(call.lane===1){
       // Zone step toward the playside, then climb vertically.

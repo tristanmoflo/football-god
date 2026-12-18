@@ -1,0 +1,25 @@
+.linePlan>div,.protectionRow>span,.protectionToggle{display:flex;align-items:center;gap:7px}
+.linePlan svg{display:block;width:100%;height:100px;margin:6px auto 0}
+.linePlan text{fill:white;text-anchor:middle;font:600 10.6px var(--mono)}
+.linePlan p,.protectionReview p{margin:7px 0 2px;color:#b8c5ce;font-size:12px;line-height:1.45}
+.protectionReview{border-top:1px solid var(--line);margin-top:12px;padding-block:9px}
+.protectionToggle{width:100%;text-align:left;color:var(--lime);font:italic 700 17px var(--display);text-transform:uppercase;min-height:32px}
+.protectionToggle svg:last-child{margin-left:auto}
+.protectionToggle[aria-expanded=true] svg:last-child{transform:rotate(180deg)}
+.protectionRow{width:100%;padding:10px;border-radius:4px;background:#1a2227;border:1px solid #3c4850;margin-top:8px;color:#d4dfe8}
+.protectionRow[aria-pressed=true],.protectionRow:hover{border-color:var(--lime);background:#222e20}
+.protectionRow>span{justify-content:space-between;font-size:12px}
+.protectionRow strong{color:#c3fc49;font:500 11px var(--mono)}
+.protectionRow svg{margin:7px 0;width:100%;height:8px;display:block}
+.driveDebrief .protectionRow small{font-size:11px;margin:0;color:#a6bbc9}
+.protectionReview .link{margin:10px 0;color:var(--lime)}
+@media(max-width:640px){.preSnap .preRow{flex-wrap:wrap}.preRow button:not(.resetPre){flex-grow:1}.linePlan svg{height:80px}}
+@media(max-height:500px) and (orientation:landscape){.linePlan svg{height:56px}.linePlan p{font-size:11px}}
+.driveSide .protectionReview section{border:0;margin:0;padding:0}
+.driveSide .protectionReview .protectionRow{display:block;font:500 12px var(--sans,Inter,sans-serif);text-transform:none}
+.protectionReview .protectionRow span:last-child{font-size:11px}
+.rushBar{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;font:500 13px var(--mono)}
+.rushBar>span{color:var(--lime)}
+.rushBar select{font-size:13px;font-weight:600;height:34px;color:#ffb579;background:#282722;border-color:#785e45}
+.rushBar b[data-close=true]{color:#ffb579}
+@media(max-width:520px){.rushBar{gap:6px;font-size:11px}.rushBar select{max-width:106px;font-size:11px}.rushBar .basic{padding-inline:6px;font-size:12px}}

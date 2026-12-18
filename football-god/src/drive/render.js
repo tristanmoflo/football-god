@@ -1,3 +1,4 @@
+import {lineView,rushOverlay} from './rushCam.js'
 import {aperture} from './aperture.js'
 import {playerCamera} from './playerLens.js'
 import {createTurf} from './turf'
@@ -114,7 +115,7 @@ export function gameView(el,initial){
   catchMarker.rotation.x=-Math.PI*.5
   layer.add(trail,catchMarker)
   scene.add(layer)
-  const spacing=spacingLayer(layer)
+  const spacing=spacingLayer(layer),overlay=rushOverlay(layer)
   const aim=new T.Vector3(),eye=new T.Vector3(),temp=new T.Vector3(),target=new T.Vector3()
   let w=1,h=1,lastNight,paths,showing,lastTime=0,lastView,lastState
   const badges=[...el.querySelectorAll('[data-player]')]
@@ -133,8 +134,11 @@ export function gameView(el,initial){
     const measuring=view==='Spacing'&&!!frames&&!s.kick
     spacing(s,measuring?frames:null,focus)
     const isolated=view==='Player cam'&&frames?.length>0&&options.lens
+    const passRush=view==='Pass rush'&&frames?.length>0&&!s.kick
+    const rush=options.rush??11
+    overlay(s,passRush?frames:null,rush)
     const directing=view==='Broadcast'&&frames?.length>0
-    if(directing)trace=false
+    if(directing||passRush)trace=false
     const ready=s.phase==='ready'
     if(!!(s.game&&s.defend)!==inverted){
       inverted=!inverted
@@ -150,7 +154,7 @@ export function gameView(el,initial){
     }
     paths.visible=ready&&!pending&&!s.defend&&!s.kick&&!directing
     los.visible=gain.visible=!s.kick&&!directing&&!isolated
-    highlight.visible=los.visible&&!measuring&&!isolated
+    highlight.visible=los.visible&&!passRush&&!measuring&&!isolated
     los.position.x=s.spot;gain.position.x=s.spot+s.distance
     visualBall(s,ball.position)
     for(const p of s.players){
@@ -270,20 +274,20 @@ export function gameView(el,initial){
     }
     if(measuring)overhead(s,cam.aspect,eye,target)
     if(!measuring&&eye.x< -9.4){eye.y+=-9.4-eye.x;eye.x=-9.4}
-    const fov=first?helmetPose(s,actors[mounted].userData.helmet,cam.aspect,eye,target,pan):
+    const fov=passRush?lineView(s,rush,cam.aspect,eye,target):first?helmetPose(s,actors[mounted].userData.helmet,cam.aspect,eye,target,pan):
       isolated?playerCamera(s,isolated,cam.aspect,eye,target,renderer.domElement.clientHeight):directing?broadcast(frames,s,cam.aspect,eye,target):43
     const near=first?.044:.12
     if(cam.fov!==fov||cam.near!==near){cam.fov=fov;cam.near=near;cam.updateProjectionMatrix()}
     mask.visible=first
     if(first)fitCage(mask,cam)
-    const jump=first||!!isolated||measuring||directing||view==='Ball cam'||reset||lastView!==view||ready||s.time<lastTime||Math.abs(lastTime-s.time)>.16
+    const jump=passRush||first||!!isolated||measuring||directing||view==='Ball cam'||reset||lastView!==view||ready||s.time<lastTime||Math.abs(lastTime-s.time)>.16
     const alpha=jump?1:1-Math.exp(-(view==='Field level'?18:9)*Math.abs(lastTime-s.time))
     cam.position.lerp(eye,alpha);aim.lerp(target,alpha)
     cam.up.copy(up)
     cam.lookAt(aim)
     // Project the edge marker with this frame's view after a phone rotates.
     cam.updateMatrixWorld()
-    const focusX=isolated?target.x:x,focusZ=isolated?target.z:z
+    const focusX=isolated||passRush?target.x:x,focusZ=isolated||passRush?target.z:z
     lights.key.target.position.set(focusX,0,focusZ)
     lights.key.position.set(focusX-21,35,focusZ-16)
     turf.draw(cam,actors,s)
@@ -310,10 +314,10 @@ export function gameView(el,initial){
       temp.set(selected.x,2.38,selected.z).project(cam)
       label.style.left=clamp(w*(temp.x+1)/2,56,w-56)+'px'
       label.style.top=clamp(h*(1-temp.y)/2,69,h-49)+'px'
-      label.hidden=first||!!isolated||measuring||directing||!s.defend||s.phase==='dead'
+      label.hidden=passRush||first||!!isolated||measuring||directing||!s.defend||s.phase==='dead'
     }
     const marks=[]
-    const showPins=!(teaching&&ready)&&!isolated&&!measuring&&!directing&&!s.kick&&!s.defend&&!calls[s.concept].run&&['ready','snap','fake','read'].includes(s.phase)
+    const showPins=!passRush&&!(teaching&&ready)&&!isolated&&!measuring&&!directing&&!s.kick&&!s.defend&&!calls[s.concept].run&&['ready','snap','fake','read'].includes(s.phase)
     const radar=showPins&&el.querySelector('.driveRadar')
     const mapLeft=radar?w-radar.clientWidth-37:w,mapTop=radar?h-radar.clientHeight-21:h
     // Protect helmets and torsos in screen space, including foreshortened

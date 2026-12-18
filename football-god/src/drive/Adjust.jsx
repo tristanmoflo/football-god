@@ -1,5 +1,7 @@
 import React from 'react'
-import {Radio,RotateCcw,X,Waypoints} from 'lucide-react'
+import {canSlide} from './protection'
+import {LinePlan} from './Protection.jsx'
+import {Radio,Shield,RotateCcw,X,Waypoints} from 'lucide-react'
 import {calls,names} from './engine'
 import {audible,hot,hotRoutes,checks,look,adjustmentText} from './audible'
 import {fronts} from '../boxData'
@@ -45,14 +47,15 @@ export function Adjust({s,menu,open,apply}){
   <div className="preRow">
    <button onClick={()=>open(menu===0?null:0)} aria-label="Audible" aria-expanded={menu===0}><Radio size={14}/>Audible <kbd>Y</kbd></button>
    {!c.run&&<button onClick={()=>open(menu>0?null:1)} aria-label="Hot routes" aria-expanded={menu>0}><Waypoints size={14}/>Hot routes <kbd>1–5</kbd></button>}
+   {canSlide(s.concept)&&<button aria-label="Pass protection" aria-expanded={menu==='line'} onClick={()=>open(menu==='line'?null:'line')}><Shield size={14}/>Line <kbd>L</kbd></button>}
    <button className="preRead" aria-label="Read the defense" aria-expanded={menu==='box'} onClick={()=>open(menu==='box'?null:'box')} title="Box counts defenders within five yards of the line and just outside the tackles. Deep counts those at least ten yards back.">{box} box · {deep} deep</button>
    {mod&&<button className="resetPre" onClick={()=>apply(audible(s,mod.base))} title="Reset to original call" aria-label="Reset to original call"><RotateCcw size={14}/></button>}
   </div>
   {active?<div className="prePanel">
-   <div><strong>{menu==='box'?'Read the defense':menu===0?(c.set||'Doubles')+' · Audible':names[menu]+' · Hot route'}</strong>
+   <div><strong>{menu==='line'?'Pass protection':menu==='box'?'Read the defense':menu===0?(c.set||'Doubles')+' · Audible':names[menu]+' · Hot route'}</strong>
     <button aria-label="Close adjustments" onClick={()=>open(null)}><X size={15}/></button>
    </div>
-   {menu==='box'?<FrontRead s={s} box={box}/>:menu===0?<div className="preCalls">{checks(s.concept).map((id,n)=><button key={id}
+   {menu==='line'?<LinePlan {...{s,apply}}/>:menu==='box'?<FrontRead s={s} box={box}/>:menu===0?<div className="preCalls">{checks(s.concept).map((id,n)=><button key={id}
      onClick={()=>apply(audible(s,id))} aria-pressed={id===s.concept} aria-label={'Audible to '+calls[id].name}>
      <kbd>{n+1}</kbd>{calls[id].name}</button>)}</div>:
      <div className="preRoutes">{[...hotRoutes,[null,'Original','0']].map(([key,title,letter])=>

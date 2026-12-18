@@ -43,22 +43,23 @@ function ReadReport({stats,throws,selected,review}){
  </div>
 }
 function adjustmentStats(rows){
- const groups={'As drawn':[],'Audible only':[],'Hot route':[]}
+ const groups={'As drawn':[],'Audible only':[],'Hot route':[],'Line slide':[]}
  for(const r of rows){
    const mod=r.adjustment
-   if(mod&&Object.keys(mod.routes).length)groups['Hot route'].push(r)
+   if(mod?.slide)groups['Line slide'].push(r)
+   else if(mod&&Object.keys(mod.routes).length)groups['Hot route'].push(r)
    else if(mod&&mod.base!==mod.concept)groups['Audible only'].push(r)
    else groups['As drawn'].push(r)
  }
  if(groups['As drawn'].length===rows.length)return null
- return Object.entries(groups).map(([name,snaps])=>({name,...statsFor(snaps)}))
+ return Object.entries(groups).filter(([name,snaps])=>name!=='Line slide'||snaps.length).map(([name,snaps])=>({name,...statsFor(snaps)}))
 }
 function AdjustmentReport({rows}){
  const summary=adjustmentStats(rows)
  if(!summary)return null
  return <div className="practiceMoves practiceAdjustments">
    <h2>Pre-snap adjustments</h2>
-   <p>Conversions on 3rd and 4th down. A hot route counts once, even after an audible.</p>
+   <p>Conversions on 3rd and 4th down. Count each snap once. A line slide takes priority, then a hot route, then an audible.</p>
    <table aria-label="Pre-snap adjustments">
     <thead><tr><th scope="col">Call</th><th scope="col">Snaps</th><th scope="col">Yds / snap</th><th scope="col">Converted</th></tr></thead>
     <tbody>{summary.map(({name,n,avg,converted,attempts})=><tr key={name}>
