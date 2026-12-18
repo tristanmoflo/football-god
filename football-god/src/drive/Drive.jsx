@@ -2,6 +2,7 @@ import React,{useEffect,useRef,useState} from 'react'
 import {ArrowRight,ArrowUpRight,Camera,Map,Moon,Pause,Play,RotateCcw,Sun,Timer,Volume2,VolumeX} from 'lucide-react'
 import {makeSnap,snap,tick,TICK,PRESSURE_YARDS,throwTo,nearest,names,calls,capture,compareThrows} from './engine'
 import {compareCoverages,skillMove,recordMoment} from './engine'
+import {recordControl,keepSnap} from './recording.js'
 import {SplitButton,DecisionSplit} from './DecisionSplit.jsx'
 import {hasDecisions} from './decisions.js'
 import Timing from './Timing.jsx'
@@ -215,7 +216,7 @@ export default function Drive({row,go,blocked,retry,report,match,startGame,saved
     if(!g.s.kick&&!g.s.defend&&!calls[g.s.concept].run)g.drop={start:capture(g.s),inputs:[]}
     sound.current?.update(g.s)
     revealField()
-    g.last=performance.now();g.remainder=0;g.record=[capture(g.s)];g.actual=[g.record[0]];g.paused=false
+    g.last=performance.now();g.remainder=0;g.record=[capture(g.s)];g.actual=[g.record[0]];g.controls=[];g.paused=false
     update()
   }
   function target(i){
@@ -312,6 +313,7 @@ export default function Drive({row,go,blocked,retry,report,match,startGame,saved
         while(g.remainder>=TICK&&!g.s.verdict){
           if(g.queued&&throwTo(g.s,g.queued))g.queued=0
           const input=driveInput(g.s,display.current?pref.current.view:'Map',x,z,controls.current,display.current?.facing)
+          recordControl(g,input)
           if(g.drop)recordDrop(g.drop,g.s,input)
           tick(g.s,input);g.remainder-=TICK
           sound.current?.update(g.s)
@@ -329,6 +331,7 @@ export default function Drive({row,go,blocked,retry,report,match,startGame,saved
           // snap. Ordinary replay and saved game records stay compact.
           if(!g.s.kick)g.actual[g.s.step]=capture(g.s)
           if(recordMoment(g.s))g.record.push(g.actual[g.s.step]??capture(g.s))
+          if(g.s.verdict&&!g.s.kick)keepSnap(g,pref.current.drill?'Drill':pref.current.match?'Game':'Practice')
         }
       }
       draw()
@@ -433,7 +436,8 @@ export default function Drive({row,go,blocked,retry,report,match,startGame,saved
       </select>
       <button className="basic" title="Reset drive" onClick={()=>reset()}><RotateCcw size={15}/></button>
       <button className="playGame" disabled={live} onClick={startGame}><Play size={14} fill="currentColor"/>{final?'Final score':saved?'Resume game':'Play game'}</button>
-      <a href="#short" className="shortLink" hidden={live}>3rd &amp; short</a></>}
+      <a href="#short" className="shortLink" hidden={live}>3rd &amp; short</a>
+      {!live&&<a href="#decisions" className="dsLaunch" title="Watch recent decisions and examples">Replays</a>}</>}
       <div className="driveOptions">
         <Camera size={16}/>
         <select aria-label="Game camera" value={view} onChange={e=>chooseCamera(e.target.value)}>{review&&<><option>Ball cam</option><option>Broadcast</option>{!fallback&&<option>Player cam</option>}{!s.kick&&!fallback&&<option>Spacing</option>}{!s.kick&&!fallback&&!action.run&&<option>Pass rush</option>}</>}{views.map(v=><option key={v}>{v}</option>)}</select>

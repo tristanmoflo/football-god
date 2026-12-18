@@ -17,6 +17,7 @@ Use the folder button **Manage local study → Connect study** to open a compati
 | [Rematches](https://football-god.vercel.app/#rematches) | Compare two meetings, find repeated three-play sequences and test run predictions on later games. |
 | [Box count](https://football-god.vercel.app/#box) | Filter the run rate by box count and compare pre-snap forecasts on the same held-out plays. Inspect the error difference by game and export the underlying snaps. |
 | [Opponent scout](https://football-god.vercel.app/#scout) | Select an opponent, filter by game, score or down, inspect runs, throws and rush counts, then open a source play or launch a game. |
+| [Replay library](https://football-god.vercel.app/#decisions) | Compare a recent snap or open one of six examples, including [picking up the slot blitz](https://football-god.vercel.app/#decisions/protection). Choose Try it to take over from the snap. |
 | [Practice report](https://football-god.vercel.app/#practice) | Review your own snaps by call, coverage and ball carrier move. Retry any saved snap. |
 | [Pass rush](https://football-god.vercel.app/#rush) | Filter dropbacks, expand matched plays and save the selected log as JSON. |
 
@@ -64,6 +65,8 @@ After a snap, **Compare protection** runs the three sets against the same defens
 **Test throw timing** runs all five targets at five possible release times. Each branch uses your recorded steering until the earlier of the two releases, then neutral movement. On a sack it tests earlier windows. A dash means no legal release. A gold outline marks your original time and target. The highlighted result favors scoring, conversions, keeping possession and then yards. These are replay outcomes on the same simulated snap. They cannot establish the probability of success.
 
 In **Practice report → Target decisions**, the denominator counts throws where at least one of the five targets earned a first down or touchdown at the original release. The numerator counts times your choice did so in that same simulation with automatic running. Choose an alternate target to find those retries. Older practice records without a complete comparison stay out of this rate.
+
+The replay library keeps the most recent 16 eligible scrimmage snaps from practices, drills and games in this browser. It saves the simulated inputs and a check of the players’ paths. Reopening a replay reproduces those paths before the app shows the result. Stored replays stay on this device. A replay that no longer reproduces after an engine change is marked unavailable. The trash button removes one saved replay. Clearing practice results also removes practice replays.
 
 After a scrimmage snap, choose **Compare decisions**. Each pane can use your snap or a simulated alternative. The two sides follow the same 120 Hz clock. Select **Locked** for the same field coordinates or **Follow** to track each ball. The earlier finish holds while the other side continues. **First ½ yd apart** goes to the first tick where the ball or a corresponding athlete differs by half a yard. The event buttons jump to pressure, release, catch, contact or the whistle. Use P to pause and the arrow buttons to move one tick. Only your original outcome counts.
 

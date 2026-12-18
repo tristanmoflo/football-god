@@ -107,6 +107,7 @@ export default function Practice({start,row,resume={}}){
  return <main className="practice">
   <div className="practiceTitle">
    <div><h1>Practice report</h1><p>Drive Lab · {rows.length} simulated {rows.length===1?'snap':'snaps'} {volatile?'this session':'on this device'}</p></div>
+   <a className="basic" href="#decisions">Replay library</a>
    <button className="basic" onClick={()=>start()}><Gamepad2 size={16}/>Play a drive</button>
   </div>
   {!rows.length?<div className="practiceIntro">
@@ -173,7 +174,7 @@ export default function Practice({start,row,resume={}}){
     {count<snaps.length&&<button className="link" onClick={()=>more(count+12)}>Show earlier snaps</button>}
    </section>
    <footer>Only the last 200 live simulation results are kept here. Replay comparisons never add snaps to your totals. Interceptions count as zero yards. Possession changes include interceptions, turnovers on downs and safeties. Your tackles include sacks made by the defender you controlled at contact. Small samples and repeated trials can skew averages.
-    <button className="link" onClick={()=>{if(confirm('Clear your simulated results on this device? The film study will stay saved.')){set(clearLog());choose(-1,-1)}}}>Clear practice results</button>
+    <button className="link" onClick={()=>{if(confirm('Clear your practice results and practice replays on this device? The film study will stay saved.')){set(clearLog());choose(-1,-1)}}}>Clear practice results</button>
    </footer>
   </>}
  </main>

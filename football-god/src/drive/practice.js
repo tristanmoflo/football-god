@@ -1,6 +1,7 @@
 import {calls,names} from './engine.js'
 import {normalize} from './audible.js'
 import {moves} from './branches.js'
+import {clearPracticeClips} from './recording.js'
 const key='football-god.practice.v1'
 import {shells,isDefender,playerCredit} from './defense.js'
 export {shells}
@@ -65,7 +66,7 @@ function save(rows){
   try{localStorage.setItem(key,JSON.stringify(rows));volatile=false}catch{volatile=true}
   return {rows,volatile}
 }
-export const clearLog=()=>save([])
+export const clearLog=()=>{clearPracticeClips();return save([])}
 export function recordPractice(s,cutPoint,choices){
   if(!s.verdict)return
   const {spot,distance,down,concept,seed,time,releaseInfo:f,verdict:v}=s

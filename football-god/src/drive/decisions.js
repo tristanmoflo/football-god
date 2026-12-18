@@ -52,7 +52,7 @@ export function decisionList(g,drill=false){
     note:'Times are planned releases. Recorded QB movement ends at the original drop. Pressure may prevent the throw.'})
   }
  }
- const current=items.find(v=>v.source===alt||alt&&(v.source?.kind==='protection'&&v.source.side===alt.side||
+ const current=alt&&items.find(v=>v.source===alt||(v.source?.kind==='protection'&&v.source.side===alt.side||
    v.source?.kind==='call'&&v.source.concept===alt.concept||
    v.slot&&alt.kind==='timing'&&v.i===alt.i&&v.slot.command===alt.command))
  const alternatives=items.filter(v=>!v.repeat&&v.verdict)

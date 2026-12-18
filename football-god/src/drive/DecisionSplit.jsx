@@ -1,6 +1,7 @@
 import React,{useEffect,useLayoutEffect,useMemo,useRef,useState} from 'react'
 import {ArrowLeftRight,ArrowRight,ChevronLeft,ChevronRight,Pause,Play,RotateCcw,X,Columns2} from 'lucide-react'
 import {calls,names,nearest,TICK} from './engine'
+import {gameView} from './render'
 import {rushLeader} from './rushCam'
 import {decisionList,materialize,dualTape,rowAt,turningPoint,describeFrame} from './decisions.js'
 import {Radar} from './Radar'
@@ -45,10 +46,17 @@ function Track({events,at,duration,jump,side}){
 export function SplitButton({open}){
  return <button className="dsStart" onClick={open}><Columns2 size={16}/>Compare decisions</button>
 }
-export function DecisionSplit({game,drill,night,match,display,close}){
+export function DecisionSplit({game,drill,night,match,display,close,head,lesson,cue}){
  const dialog=useRef(null),stage=useRef(null),view=useRef(null),g=game
- const items=useMemo(()=>decisionList(g,drill),[g,drill])
- const [keys,select]=useState(()=>[items[0].id,items.find(o=>o.suggested).id])
+ const items=useMemo(()=>{
+  const list=decisionList(g,drill)
+  if(lesson)list[0]={...list[0],name:lesson.name,group:'Example'}
+  return list
+ },[g,drill,lesson])
+ const [keys,select]=useState(()=>{
+  const preferred=lesson&&items.find(o=>o.group===lesson.group&&o.name.startsWith(lesson.target))
+  return [items[0].id,(preferred||items.find(o=>o.suggested)).id]
+ })
  const groups=useMemo(()=>{
   const byGroup={}
   for(const item of items)(byGroup[item.group]??=[]).push(item)
@@ -63,7 +71,8 @@ export function DecisionSplit({game,drill,night,match,display,close}){
  const [at,seek]=useState(()=>turningPoint(replay))
  const index=Math.min(at,rows.length-1)
  const {time,frames}=rows[index]
- const [camera,angle]=useState('Follow'),[rate,speed]=useState(.5)
+ const [camera,angle]=useState(lesson?.camera||'Follow'),[rate,speed]=useState(.5)
+ const [flat,showMap]=useState(!!display&&!display.current)
  const [playing,play]=useState(false),[size,resize]=useState(0)
  const [stacked,stack]=useState(false)
  const tick=useRef(0)
@@ -82,7 +91,11 @@ export function DecisionSplit({game,drill,night,match,display,close}){
  useLayoutEffect(()=>{
   const d=dialog.current
   d.showModal()
-  view.current=display.current?.sideBySide(stage.current)
+  let standalone
+  try{
+   if(!display)standalone=gameView(stage.current,game.s)
+   view.current=(standalone||display?.current)?.sideBySide(stage.current)
+  }catch{showMap(true)}
   const check=()=>{
    stack(stage.current.clientWidth<stage.current.clientHeight*1.14)
    resize(n=>n+1)
@@ -90,7 +103,7 @@ export function DecisionSplit({game,drill,night,match,display,close}){
   check()
   const observer=new ResizeObserver(check)
   observer.observe(stage.current)
-  return ()=>{observer.disconnect();view.current?.dispose();view.current=null;d.close()}
+  return ()=>{observer.disconnect();view.current?.dispose();standalone?.dispose();view.current=null;d.close()}
  },[display])
  useLayoutEffect(()=>{
   view.current?.show(frames,tapes,camera,night,match,stacked)
@@ -120,6 +133,7 @@ export function DecisionSplit({game,drill,night,match,display,close}){
   if(e.key.toLowerCase()==='p'||e.key===' '&&!e.target.closest('button')){if(!e.repeat)toggle();e.preventDefault()}
  }
  const notes=[...new Set(tapes.filter(t=>t.id!=='live').map(t=>t.note))]
+ const relevant=!lesson||tapes.some(t=>t.id==='live')&&tapes.some(t=>t.group===lesson.group&&t.name.startsWith(lesson.target))
  const {s}=game
  const raw=tapes[1].verdict.gain-tapes[0].verdict.gain
  const gap=Math.abs(raw)<.05?0:raw
@@ -127,8 +141,8 @@ export function DecisionSplit({game,drill,night,match,display,close}){
  return <dialog className="ds" aria-label="Compare decisions" ref={dialog} onCancel={e=>{e.preventDefault();close()}} onKeyDown={frameKey}>
   <div className="dsWrap">
    <div className="dsTop">
-    <h2>Compare decisions</h2><span>{calls[s.concept].name} · {s.shell}</span>
-    {display.current&&<select value={camera} aria-label="Comparison camera" onChange={e=>angle(e.target.value)}>
+    <h2>{head?'Replay library':'Compare decisions'}</h2>{head}<span>{calls[s.concept].name} · {s.shell}</span>
+    {!flat&&<select value={camera} aria-label="Comparison camera" onChange={e=>angle(e.target.value)}>
      {['Follow','Locked','Field level','Pocket','Pass rush','Helmet','Sideline','Sky','Spacing','Ball cam'].map(v=><option key={v}>{v}</option>)}
     </select>}
     <button className="dsExit" aria-label="Close comparison" title="Return to your snap" onClick={close}><X size={20}/></button>
@@ -139,7 +153,7 @@ export function DecisionSplit({game,drill,night,match,display,close}){
    </div>
    <div className="dsField" ref={stage} data-stacked={stacked}>
     {frames.map((s,i)=><div className={'dsPane ds'+(i?'B':'A')} key={i}>
-     {!display.current&&<Radar state={s} frames={tapes[i].frames} end={tapes[i].frames.indexOf(s)}/>}
+     {flat&&<Radar state={s} frames={tapes[i].frames} end={tapes[i].frames.indexOf(s)}/>}
      <div><b>{i?'B':'A'}</b><strong>{describeFrame(s)}</strong><small>{exact(s.time)}</small></div>
      <span>{measure(s)}</span>
     </div>)}
@@ -159,7 +173,7 @@ export function DecisionSplit({game,drill,night,match,display,close}){
    <div className="dsNote">
     {separation&&<button className="dsFork" onClick={()=>{play(false);seek(separation.index)}} title="First time the ball or the same player is at least half a yard apart in the two simulations">First ½ yd apart · {separation.who} · {clock(rows[separation.index].time)}</button>}
     {net&&<strong>B − A &nbsp; {gain(gap)}</strong>}
-    <span>{notes.join(' ')} <em>Simulation only. Your result stands.</em></span>
+    <span>{cue&&relevant&&<b>{cue} </b>}{notes.join(' ')} <em>{head?'Simulation only.':'Simulation only. Your result stands.'}</em></span>
    </div>
   </div>
  </dialog>
