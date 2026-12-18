@@ -1,0 +1,101 @@
+import React,{useState,useMemo} from 'react'
+import {ArrowUpRight,ChevronLeft,ChevronRight,Download,Files,Search,Users,ChevronDown,BookOpen} from 'lucide-react'
+import {byID,rows,readTable,readFile,files,bytes,download,club,participation,matches,seasonWeek,downText,result,gain} from './data'
+const qty=n=>n.toLocaleString('en-US')
+const searchBar=(s,set,what)=><label className="searchField"><Search size={15}/><input placeholder={what} value={s} onChange={e=>set(e.target.value)}/></label>
+export const jump=(id,go)=><button className="jump" onClick={()=>go(id)} key={id}>{id} <ArrowUpRight size={13}/></button>
+export function Link({href,children,className}){
+ if(!/^https:\/\//.test(href||''))return null
+ return <a target="_blank" rel="noreferrer" className={className} href={href}>{children}<ArrowUpRight size={14}/></a>
+}
+function Rich({text,go}){
+ return text.split(/(https:\/\/[^\s;)]+|(?:W\d\d|2025-(?:REG|POST)-\d\d)-\d\d\dA?)/g).map((part,i)=>byID.has(part)?<React.Fragment key={i}>{jump(part,go)}</React.Fragment>:part.startsWith('https://')?<Link key={i} href={part}>{part.split('/')[2]}</Link>:part)
+}
+function Sheet({file,go,initial}){
+ const [q,search]=useState(initial||''),[pg,page]=useState(0)
+ const csv=file.endsWith('.csv')
+ const data=useMemo(()=>csv?readTable(file):readFile(file),[file])
+ const filtered=useMemo(()=>!csv?data.split('\n').filter(l=>l.toLowerCase().includes(q.toLowerCase())):!q?data:data.filter(r=>Object.values(r).join(' ').toLowerCase().includes(q.toLowerCase())),[data,q])
+ const cols=csv?Object.keys(data[0]||{}):[]
+ const total=csv?filtered.length:0
+ const size=45
+ return <section className="filePane">
+ <div className="libHead"><h2>{file}</h2><button className="basic" onClick={()=>download(file,readFile(file))}><Download size={15}/> Save file</button></div>
+ <div className="fileControls">{searchBar(q,v=>{search(v);page(0)},csv?'Filter rows':'Find a line')}
+ {csv&&<><span>{qty(total)} rows</span>
+ <button className="basic" title="Earlier rows" disabled={!pg} onClick={()=>page(pg-1)}><ChevronLeft size={15}/></button>
+ <span>{pg+1}/{Math.max(1,Math.ceil(total/size))}</span>
+ <button className="basic" title="More rows" disabled={(pg+1)*size>=total} onClick={()=>page(pg+1)}><ChevronRight size={15}/></button></>}</div>
+ <div className="sheet" key={pg+'-'+q}>{csv?<table><thead><tr>{cols.map(c=><th key={c}>{c.replaceAll('_',' ')}</th>)}</tr></thead>
+ <tbody>{filtered.slice(pg*size,pg*size+size).map((r,i)=><tr key={i}>{cols.map(c=><td key={c}>{byID.has(r[c])?jump(r[c],go):r[c]?.startsWith('https://')?<Link href={r[c]}>{r[c].split('/')[2]}</Link>:r[c]||'—'}</td>)}</tr>)}</tbody></table>:file.endsWith('.json')?<pre>{filtered.join('\n').slice(0,25000)}{data.length>25000?'\n\nPreview limited to 25,000 characters. Save the file for complete JSON.':''}</pre>:<article className="doc">{filtered.map((l,i)=>l.startsWith('#')?<h3 key={i}>{l.replace(/^#+ /,'')}</h3>:<p key={i}><Rich text={l} go={go}/></p>)}</article>}
+ {!filtered.length&&<p className="empty">No matches in this file.</p>}</div>
+ </section>
+}
+export function Evidence({focus,go}){
+ const [file,choose]=useState(files.includes(focus?.file)?focus.file:'READ-FIRST.md')
+ const [s,search]=useState('')
+ const list=files.filter(f=>f.toLowerCase().includes(s.toLowerCase()))
+ const observed=rows.filter(r=>r.film==='Partial').length
+ return <div className="library"><aside className="catalog"><div className="libHead"><h2>Evidence</h2><Files size={18}/></div>
+ <p className="sub">{qty(rows.length)} events · {observed} partially viewed<br/>{files.length} files including project notes</p>
+ <button className="basic wide" onClick={()=>download('SF-Charting.zip',bytes)}><Download size={14}/> Save chart archive</button>
+ {searchBar(s,search,'Find a file')}
+ <nav>{list.map(f=><button className={f===file?'current':''} key={f} onClick={()=>choose(f)}>{f}</button>)}</nav>
+ <span className="fine">FTN Data via nflverse · <Link href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</Link></span></aside>
+ <Sheet key={file} file={file} go={go} initial={file===focus?.file?focus.query:''}/></div>
+}
+const directory=new Map()
+for(const f of ['Gamebook-Rosters.csv','2025/Gamebook-Rosters.csv']){
+ for(const roster of readTable(f)){
+  const team=club(roster.team),name=roster.full_name||roster.ftn_name||roster.gamebook_name
+  const identity=team+'-'+(roster.gsis_id||roster.game_id+roster.number)
+  if(!directory.has(identity))directory.set(identity,{identity,name,team,roles:new Set(),entries:[],plays:[]})
+  const p=directory.get(identity)
+  p.entries.push(roster)
+  if(roster.position)p.roles.add(roster.position)
+ }
+}
+const jerseys=new Map()
+for(const p of directory.values()){
+ for(const d of p.entries)jerseys.set([d.game_id,p.team,d.number].join('/'),p)
+}
+export const lookup=(r,team,n)=>jerseys.get([r.game_id,club(team),n].join('/'))
+for(const r of rows){
+ const found=new Map()
+ function add(team,n,note,src){
+  const p=lookup(r,team,n)
+  if(p&&!found.has(p))found.set(p,{r,n,note,src})
+ }
+ r.observations?.forEach(o=>add(o[0],o[1],o[3],'Film'))
+ r.mentions?.forEach(o=>add(o[0],o[1],o[3].replaceAll('_',' ').replaceAll('|',' · '),'Record'))
+ const part=participation.get(r.event)
+ if(part)for(const side of ['offense','defense']){
+  const ids=part[side+'_players'].split(';')
+  part[side+'_gamebook_numbers'].split(';').forEach((n,i)=>{
+   const p=lookup(r,part[side+'_team'],n)
+   if(p&&ids[i]&&p.identity.endsWith('-'+ids[i]))add(part[side+'_team'],n,'Listed on '+side,'FTN')
+  })
+ }
+ for(const [p,obs] of found)p.plays.push(obs)
+}
+const players=[...directory.values()].sort((a,b)=>b.plays.length-a.plays.length||a.name.localeCompare(b.name))
+export function Players({row,initial,go}){
+ const [person,pick]=useState(initial||lookup(row,...(row.observations?.[0]||row.mentions?.[0]||[]))||players[0])
+ const [s,set]=useState(''),[team,choose]=useState(''),[filter,setFilter]=useState(''),[year,period]=useState('')
+ const items=players.filter(p=>(!team||p.team===team)&&[p.name,...p.roles,p.team,...p.entries.map(d=>d.gamebook_name)].join(' ').toLowerCase().includes(s.toLowerCase()))
+ const selected=person.plays.filter(p=>(!filter||p.src===filter)&&(!year||+p.r.season===+year))
+ return <div className="library"><aside className="catalog"><div className="libHead"><h2>Players</h2><span>{items.length}</span></div>
+ {searchBar(s,set,'Name or position')}
+ <select aria-label="Team" value={team} onChange={e=>choose(e.target.value)}><option value="">All teams</option>{Array.from(new Set(players.map(p=>p.team))).sort().map(t=><option key={t}>{t}</option>)}</select>
+ <nav>{items.map(p=><button key={p.identity} className={p.identity===person.identity?'current':''} onClick={()=>{pick(p);setFilter('');period('')}}><span>{p.name}</span><small>{p.team}</small></button>)}</nav>
+ </aside><section className="filePane playerPane">
+ <div className="libHead"><h1>{person.name}</h1> <b>{person.team} · {[...person.roles].join(' / ')||'Roster'}</b></div>
+ <div className="tally">{[['Roster listings',person.entries.length],['Linked plays',person.plays.length],['Film notes',person.plays.filter(p=>p.src==='Film').length]].map(([key,value])=><div key={key}><small>{key}</small><b>{qty(value)}</b></div>)}</div>
+ <p className="sub">The strongest available source appears once for each play. Film observations take priority, followed by credited roles and 2025 FTN participation. A game roster alone cannot establish an appearance.</p>
+ <details><summary>Game-day rosters · {person.entries.length}</summary>{person.entries.map(e=><p key={e.game_id}><Link href={e.source}>{e.game_id} · #{e.number} · {e.listed}</Link> {e.offense_snaps&&'Offense '+e.offense_snaps+' / Defense '+e.defense_snaps+' / Special teams '+e.st_snaps}</p>)}</details>
+ <div className="fileControls"><select aria-label="Source" value={filter} onChange={e=>setFilter(e.target.value)}><option value="">All evidence</option><option>Film</option><option>Record</option><option>FTN</option></select>
+ <select aria-label="Player season" value={year} onChange={e=>period(e.target.value)}><option value="">Both seasons</option><option>2026</option><option>2025</option></select><span>{selected.length} events</span></div>
+ <div key={person.identity+filter+year} className="sheet">{!selected.length&&<p className="empty">No linked plays in this selection.</p>}
+ {selected.map(({r,n,note,src})=><button className="personPlay" key={r.event} onClick={()=>go(r.event)}><span><b>{r.event}</b><small>Q{r.q} · {r.clock} · {club(r.opp)}</small></span><span>#{n} · {result(r)}<small>{src}</small></span><span>{note}</span><ArrowUpRight size={17}/></button>)}
+ </div></section></div>
+}

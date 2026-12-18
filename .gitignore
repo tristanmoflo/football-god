@@ -1,0 +1,21 @@
+node_modules/
+dist/
+__pycache__/
+.DS_Store
+*.pyc
+
+# The published codebase has no local study or assembled single-file builds.
+/SF-Codex/
+/Football God*.html
+/Private*/
+/qa*/
+*.zip
+*.gz
+*.env
+.env.*
+*.mp4
+*.webm
+*.mov
+*.log
+.vercel/
+/qa*.mjs

@@ -1,0 +1,112 @@
+import React,{useState,useEffect,useMemo,useRef,useLayoutEffect} from 'react'
+import {createRoot} from 'react-dom/client'
+import {Search,Clapperboard,ChartNoAxesColumnIncreasing,Users,Files,ChevronDown,ChevronRight,ChevronLeft,X,SlidersHorizontal,Telescope,FolderOpen} from 'lucide-react'
+import '@fontsource/barlow-condensed/latin-800-italic.css'
+import '@fontsource/barlow-condensed/latin-700-italic.css'
+import '@fontsource/barlow-condensed/latin-700.css'
+import '@fontsource/ibm-plex-mono/latin-500.css'
+import '@fontsource/inter/latin-400.css'
+import '@fontsource/inter/latin-500.css'
+import '@fontsource/inter/latin-600.css'
+import '@fontsource/inter/latin-700.css'
+import './style.css'
+import {rows,byID,club,seasons,seasonWeek,games,gain,num,downText,result,label,matches,hosted} from './data'
+import Viewer from './Viewer'
+import Analysis from './Analysis.jsx'
+import Insights from './Insights'
+import {Players,Evidence} from './Library'
+import {newStudy} from './loader'
+function Index({row:r,pick,close}){
+ const [q,search]=useState(''),[side,team]=useState(''),[kind,show]=useState(''),[period,quarter]=useState('')
+ const [shut,fold]=useState([])
+ const list=useRef(),active=useRef()
+ const game=games.get(r.game_id)
+ const filtered=game.filter(p=>(!side||side===p.t)&&(!period||p.q==period)&&matches(p,q)&&(!kind||(
+ kind==='Film'?p.film==='Partial':kind==='3D'?p.frames:kind==='Scores'?p.points:kind==='Coaches'?p.coach:p.k===kind)))
+ useLayoutEffect(()=>{
+  if(!active.current)return
+  const el=list.current,btn=active.current
+  el.scrollTop=btn.offsetTop-el.clientHeight*.38
+ },[r.event,q,side,kind,period,shut])
+ function reset(){search('');team('');show('');quarter('');fold([])}
+ return <aside className="aside index">
+ <div className="bar"><h2>Play index <small>{filtered.length}</small></h2><button title="Clear filters" onClick={reset}><SlidersHorizontal size={16}/></button><button className="phone" onClick={close}><X size={19}/></button></div>
+ <label className="searchField"><Search size={15}/><input value={q} onChange={e=>search(e.target.value)} placeholder="Search this game" aria-label="Search this game"/>{q&&<button onClick={()=>search('')}><X size={13}/></button>}</label>
+ <div className="filters"><select aria-label="Quarter" value={period} onChange={e=>quarter(e.target.value)}><option value="">All Qtrs</option>{[...new Set(game.map(x=>x.q))].map(x=><option value={x} key={x}>Q{x}</option>)}</select>
+ <select aria-label="Play type" value={kind} onChange={e=>show(e.target.value)}><option value="">All plays</option>{['Film','3D','Scores','Coaches',...new Set(game.map(p=>p.k))].map(k=><option key={k}>{k}</option>)}</select>
+ <select aria-label="Play team" value={side} onChange={e=>team(e.target.value)}><option value="">Both</option><option>SF</option><option value={r.opp}>{club(r.opp)}</option></select></div>
+ <div className="playRow columns"><span>#</span><span>Team</span><span>Clock</span><span>Outcome</span><span>Yds</span></div>
+ <div ref={list} className="playList">
+ {Array.from(new Set(filtered.map(p=>p.q))).map(n=>{
+ const subset=filtered.filter(x=>x.q===n),hidden=shut.includes(n)
+ return <React.Fragment key={n}><button className="quarter" onClick={()=>fold(hidden?shut.filter(k=>k!==n):[...shut,n])}>{hidden?<ChevronRight size={15}/>:<ChevronDown size={15}/>}{n===5?'Overtime':'Quarter '+n}<small>{subset.length}</small></button>
+ {!hidden&&subset.map(p=><button key={p.event} data-id={p.event} ref={p===r?active:null} title={label(p)} className={'playRow '+(p===r?'chosen':'')} onClick={()=>pick(p.event)}><span>{num(p)}</span><span>{club(p.t)}</span><span>{p.clock}</span><span>{result(p)}{p.film==='Partial'&&<i title="Film reviewed in part"/>}</span><span>{gain(p)}</span></button>)}</React.Fragment>
+ })}
+ {!filtered.length&&<div className="empty">No plays match.<br/><button className="link" onClick={reset}>Clear filters</button></div>}
+ </div>
+ <div className="indexFoot"><i/>Partial film review <button className="link" onClick={()=>{reset();show('Film')}}>Show</button></div>
+ </aside>
+}
+function Finder({go,close}){
+ const [s,set]=useState('')
+ const list=s?rows.filter(r=>matches(r,s)):rows.filter(r=>r.frames||r.film==='Partial')
+ const dialog=useRef()
+ useEffect(()=>{dialog.current.showModal()},[])
+ return <dialog ref={dialog} onCancel={close} onClick={e=>{if(e.target===dialog.current)close()}}>
+ <div className="finder"><label className="searchField"><Search/><input autoFocus value={s} placeholder="Find a play, player or concept" onChange={e=>set(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'&&list[0])go(list[0].event)}}/><button onClick={close}><X size={18}/></button></label>
+ <h3>{s?list.length+' results':'Film selections'} · Both seasons</h3>
+ <nav>{list.slice(0,100).map(p=><button key={p.event} onClick={()=>go(p.event)}><b>{p.event}</b><span>{label(p)}<small>{p.season} · SF / {club(p.opp)} · Q{p.q} {p.clock} {p.frames?' · 3D':''}</small></span><ChevronRight size={16}/></button>)}
+ {list.length>100&&<p>First 100 results. Type more to narrow the list.</p>}</nav></div></dialog>
+}
+function App(){
+ const [r,set]=useState(()=>byID.get(location.hash.slice(1))||byID.get('W01-044')||rows[0])
+ const [tab,nav]=useState('Film room'),[dialog,find]=useState(false),[drawer,open]=useState(false)
+ const [focus,file]=useState(null),[person,who]=useState(null)
+ const [idx,setIdx]=useState(0),[selected,setSelected]=useState('')
+ const game=games.get(r.game_id),i=game.indexOf(r)
+ function go(id,save=true){
+  if(!byID.has(id))return
+  if(save&&location.hash!=='#'+id)history.pushState({},'','#'+id)
+  set(byID.get(id));nav('Film room');setIdx(0);setSelected('');find(false);open(false)
+  document.querySelector('.viewer')?.scrollTo(0,0)
+  if(innerWidth<900)window.scrollTo(0,0)
+ }
+ function openFile(name,query=''){file({file:name,query});nav('Evidence')}
+ function openPlayer(p){who(p);nav('Players')}
+ function move(by){const p=game[i+by];if(p)go(p.event)}
+ useEffect(()=>{
+  const pop=()=>go(location.hash.slice(1)||'W01-044',false)
+  const key=e=>{
+   if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();find(true);return}
+   if(dialog||e.target.closest('input,select,textarea,dialog'))return
+   if(e.key==='Escape')open(false)
+   if(tab==='Film room'&&['ArrowLeft','ArrowRight'].includes(e.key))move(e.key==='ArrowLeft'?-1:1)
+  }
+  window.addEventListener('hashchange',pop);window.addEventListener('keydown',key)
+  return ()=>{window.removeEventListener('hashchange',pop);window.removeEventListener('keydown',key)}
+ })
+ const opp=club(r.opp),season=seasons[r.season]
+ return <>
+ <header>
+ <button className="brand" onClick={()=>go('W01-044')} aria-label="Football God home">
+ <svg viewBox="0 0 58 36" fill="currentColor" width="45"><path d="M0 34 14 2h28l-3.4 7H20l-2.5 6H30l-3.2 7H14.5L9 34zM33 12h24l-3 7H38l-4 9h8l1.5-3H39l2-4.5h12L46.5 35H21.8z"/></svg><b>Football God</b></button>
+ <nav>{[['Film room',Clapperboard],['Insights',ChartNoAxesColumnIncreasing],['Players',Users],['Evidence',Files]].map(([k,Icon])=><button key={k} className={tab===k?'active':''} onClick={()=>{nav(k);open(false);if(k==='Players')who(null);if(k==='Evidence')file(null)}}><Icon size={19}/>{k}</button>)}</nav>
+ <button className="global" title="Search both seasons" onClick={()=>find(true)}><Search size={16}/><span>Search plays, players…</span><kbd>⌘ K</kbd></button>
+ {hosted&&<button className="switchStudy" onClick={newStudy} title="Close study and clear saved copy"><FolderOpen size={17}/></button>}
+ </header>
+ <section className="scorebar">
+ <div className="gameSelect"><select value={r.season} title="Season" onChange={e=>go(seasons[e.target.value].rows[0].event)}>{Object.keys(seasons).reverse().map(y=><option key={y}>{y}</option>)}</select>
+ <select title="Game" value={r.game_id} onChange={e=>go(games.get(e.target.value)[0].event)}>{[...games].filter(([id])=>id.startsWith(r.season)).map(([id,[p]])=><option value={id} key={id}>{seasonWeek(p)} · {club(p.opp)}</option>)}</select></div>
+ <div className="score"><span className="sf">SF</span><b>{r.sf_before}</b><em>vs</em><span>{opp}</span><b>{r.opp_before}</b></div>
+ <div className="clock">Q{r.q} <b>{r.clock}</b></div>
+ <div className="down">{downText(r)}</div><div className="spot">{r.spot||'—'}</div>
+ <div className="skip"><button className="phone basic" onClick={()=>open(!drawer)}>Plays</button><button className="basic" disabled={!i} title="Previous play" onClick={()=>move(-1)}><ChevronLeft size={16}/><span>Prev</span></button><button className="basic" disabled={i===game.length-1} title="Next play" onClick={()=>move(1)}><span>Next</span><ChevronRight size={16}/></button></div>
+ </section>
+ {tab==='Film room'?<div className={'dashboard'+(drawer?' drawer':'')}>
+ <Index row={r} key={r.game_id} pick={go} close={()=>open(false)}/>
+ <Viewer {...{row:r,idx,setIdx,selected,setSelected}}/>
+ <Analysis key={r.event} {...{row:r,idx,go,openFile,openPlayer,selected,setSelected}}/>
+ </div>:<div className="workspace">{tab==='Insights'?<Insights {...{row:r,rows,go,openFile}}/>:tab==='Evidence'?<Evidence {...{go,focus}}/>:<Players row={r} initial={person} go={go}/>}</div>}
+ {dialog&&<Finder close={()=>find(false)} go={go}/>}</>
+}
+createRoot(document.getElementById('root')).render(<App/>)

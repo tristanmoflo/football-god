@@ -1,0 +1,14 @@
+{
+  "installCommand": "npm ci --prefix football-god",
+  "buildCommand": "npm --prefix football-god run build",
+  "outputDirectory": "football-god/dist",
+  "headers": [{
+    "source": "/(.*)",
+    "headers": [
+      {"key":"Content-Security-Policy","value":"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"},
+      {"key":"Referrer-Policy","value":"no-referrer"},
+      {"key":"X-Content-Type-Options","value":"nosniff"},
+      {"key":"X-Robots-Tag","value":"noindex, nofollow"}
+    ]
+  }]
+}

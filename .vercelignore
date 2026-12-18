@@ -1,0 +1,8 @@
+SF-Codex/
+Football God*.html
+**/node_modules/
+**/dist/
+qa*/
+*.zip
+*.gz
+.env*

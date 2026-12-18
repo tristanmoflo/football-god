@@ -1,0 +1,53 @@
+import {zip,extras} from 'virtual:study'
+import {unzipSync,strFromU8} from 'fflate'
+import Papa from 'papaparse'
+import {pickArchive} from './loader'
+export const hosted=!zip
+export const bytes=hosted?await pickArchive():Uint8Array.from(atob(zip),c=>c.charCodeAt(0))
+const archive=unzipSync(bytes)
+export const files=Object.keys(archive).sort().concat(Object.keys(extras))
+export const readFile=name=>archive[name]?strFromU8(archive[name]):extras[name]||''
+export function readTable(name){return Papa.parse(readFile(name),{header:true,skipEmptyLines:true}).data}
+export function download(name,content,type='application/octet-stream'){
+ const url=URL.createObjectURL(new Blob([content],{type}))
+ const link=document.createElement('a')
+ link.href=url
+ link.download=name.replaceAll('/','-')
+ link.click()
+ setTimeout(()=>URL.revokeObjectURL(url),5000)
+}
+const current=JSON.parse(readFile('season.json'))
+export const seasons={2026:current,...current.history}
+export const rows=[...current.rows,...current.history[2025].rows]
+export const byID=new Map(rows.map(r=>[r.event,r]))
+export const club=t=>({LA:'LAR',ARZ:'ARI'})[t]||t
+export const startAt=r=>{
+ if(!r.spot||r.exclude||r.k==='Timeout')return null
+ if(r.spot==='50')return 50
+ const [side,y]=r.spot.split(' ')
+ return isFinite(+y)?club(side)===club(r.t)?+y:100-y:null
+}
+export const downText=r=>r.down?r.down+(['','st','nd','rd','th'][+r.down]||'')+' & '+(r.dist||'G'):r.k
+export const num=r=>String(r.id).padStart(3,'0')
+export const gain=r=>r.y==null?'—':(r.y>0?'+':'')+r.y
+export const seasonWeek=r=>r.phase==='POST'?(+r.w===19?'Wild Card':'Divisional'):'Week '+r.w
+export const result=r=>r.exclude?'Disputed':r.td?r.k+' TD':({INT:'Interception',Incomplete:'Incomplete',FG:'Field goal',XP:'Extra point'})[r.k]||r.k
+export const label=r=>r.k==='INT'&&r.names.length>=3?r.names[0].split('.').at(-1)+' intercepted by '+r.names[2].split('.').at(-1):result(r)+(r.names.length?' · '+r.names.slice(0,2).join(' / '):'')
+export const games=new Map()
+export const participation=new Map(readTable('2025/Participation.csv').map(x=>[x.event,x]))
+const search=new Map()
+for(const r of rows){
+ if(!games.has(r.game_id))games.set(r.game_id,[])
+ games.get(r.game_id).push(r)
+ const p=participation.get(r.event)
+ search.set(r.event,[r.event,r.season,r.t,club(r.opp),r.clock,r.k,r.dir,r.flag,r.chart,r.note,r.scorer,r.names,r.observations,r.mentions,r.views,r.segments,r.film,result(r),p?.offense_names,p?.defense_names,p?.defense_coverage_type].join(' ').toLowerCase())
+}
+export const matches=(r,s)=>!s||s.trim().toLowerCase().split(/\s+/).every(w=>search.get(r.event).includes(w))
+export const sourceFor=r=>{
+ const s=seasons[r.season]
+ const book=s.books[r.game_id]
+ return {book:book&&book+(r.page?'#page='+r.page:''),replay:s.replays[r.game_id],clip:r.replay&&r.replay!==s.replays[r.game_id]?r.replay:r.clip,coach:r.coach}
+}
+export const angles=new Map([...readTable('Angles.csv'),...readTable('2025/Angles.csv')].map(a=>[a.event,a]))
+export const summary=r=>(r.views||[]).length+' sampled segments'
+export const stops=readTable('PDF-Stoppages.csv')
