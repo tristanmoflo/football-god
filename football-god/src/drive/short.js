@@ -10,7 +10,7 @@ const key='football-god.short-yardage.v1'
 const binary=v=>typeof v==='boolean'
 const validSeed=seed=>Number.isSafeInteger(seed)&&seed>=0&&seed<=0x7fffffff
 const fresh=()=>({seed:Math.floor(Math.random()*0x80000000),rows:[]})
-export function situationFor(seed,index){
+export function situationFor(seed,index,field){
  if(!validSeed(seed)||!Number.isInteger(index)||index<0||index>=size)throw new RangeError('Bad rep')
  // A reproducible Fisher–Yates shuffle. Every series sees all six shells.
  const order=shells.map((_,i)=>i)
@@ -20,8 +20,9 @@ export function situationFor(seed,index){
    const j=Math.floor((k+1)*draw/4294967296)
    ;[order[j],order[k]]=[order[k],order[j]]
  }
- return {seed:(seed+index*149)>>>0,scheme:order[index],spot:index%2?89:72,
-   down:3,distance:1,concept:options[0]}
+ const {spot,down,distance}=field??{spot:index%2?89:72,down:3,distance:1}
+ if(![3,4].includes(down)||![1,2,3].includes(distance)||!Number.isInteger(spot)||spot<1||spot+distance>100)throw new RangeError('Bad situation')
+ return {seed:(seed+index*149)>>>0,scheme:order[index],spot,down,distance,concept:options[0]}
 }
 
 export function readEdge(s){
@@ -67,21 +68,22 @@ export function validSession(s){
    v&&options.includes(v.call)&&Number.isFinite(v.gain)&&Math.abs(v.gain)<=100&&typeof v.play==='string'&&
    v.play.length<=48&&[v.live,v.picked,v.other].every(binary))
 }
-let pending
-export function loadShort(){
- if(pending)return pending
+const pending=new Map()
+const seriesKey=id=>id?key+'.'+id:key
+export function loadShort(id){
+ if(pending.has(id))return pending.get(id)
  try{
-  const saved=JSON.parse(localStorage.getItem(key))
+  const saved=JSON.parse(localStorage.getItem(seriesKey(id)))
   if(validSession(saved))return saved
  }catch{}
  return fresh()
 }
-export function saveShort(series){
+export function saveShort(series,id){
  if(!validSession(series))return false
  try{
-   localStorage.setItem(key,JSON.stringify(series))
-   pending=null
+   localStorage.setItem(seriesKey(id),JSON.stringify(series))
+   pending.delete(id)
    return true
- }catch{pending=series;return false}
+ }catch{pending.set(id,series);return false}
 }
 export const newSeries=fresh

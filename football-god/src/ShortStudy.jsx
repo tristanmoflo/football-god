@@ -1,7 +1,7 @@
 import React,{useState,useRef,useMemo,useLayoutEffect} from 'react'
-import {ArrowUpRight,Download,ChevronRight,RotateCcw} from 'lucide-react'
+import {ArrowUpRight,Download,ChevronRight,RotateCcw,Gamepad2} from 'lucide-react'
 import {rows,readTable,download,label,club,downText} from './data'
-import {collectShort,initial,splitShort} from './shortStudy'
+import {collectShort,initial,splitShort,shortSpot} from './shortStudy.js'
 import {useReportHistory} from './reportHistory'
 import './ShortStudy.css'
 
@@ -32,6 +32,11 @@ export default function ShortStudy({row,resume,go}){
  const {summary:v,matrix,calls,list}=useMemo(()=>splitShort(all,query),[all,query])
  useLayoutEffect(()=>{if(Number.isFinite(resume?.offset))results.current.scrollTop=resume.offset},[resume])
  useReportHistory(route,row,query,results)
+ function rememberList(){
+  const state={route,filters:{...query,offset:results.current.scrollTop},event:row.event,
+   scroll:window.scrollY,workspace:document.querySelector('.workspace')?.scrollTop}
+  if(location.hash===route)history.replaceState(state,'',route)
+ }
  function change(fields){
   results.current.scrollTop=0
   apply({...query,offset:0,call:'',...fields})
@@ -90,14 +95,19 @@ export default function ShortStudy({row,resume,go}){
      {!list.length&&<p>No plays match. Clear a filter to widen the sample.</p>}
      {list.map(item=>{
        const {r}=item
-       return <button key={r.event} onClick={()=>go(r.event,route,{...query,offset:results.current.scrollTop})}>
+       return <div key={r.event} className="ydEntry"><button onClick={()=>go(r.event,route,{...query,offset:results.current.scrollTop})}>
         <span><small>{r.event} · {club(r.t)} at {r.spot} · Q{r.q} {r.clock} {item.mapped?' · 3D':''}</small>
         <b>{label(r)}</b>
         <small>{downText(r)} · {item.call} · {item.formation} · Box {item.box}</small></span>
         <em className={item.made?'converted':''}>{item.made?'Converted':'Stopped'}</em><ChevronRight size={14}/>
        </button>
+       {shortSpot(r)&&<a href={'#short/'+r.event} aria-label={'Practice '+r.event} title="Practice this down, distance and field position" onClick={rememberList}>
+        <Gamepad2 size={17}/><span>Practice</span>
+       </a>}
+       </div>
      })}
     </div>
+    <p>Practice loads the same spot, down and distance against six simulated defenses. Use Back to return to this list.</p>
     <p>List filters leave the rates above unchanged. Includes unflagged plays with a recorded conversion and complete game context. Dropbacks include scrambles and sacks. Motion, hash, box and play action come from FTN via nflverse. A missing tag stays unknown.</p>
    </section>
   </div>

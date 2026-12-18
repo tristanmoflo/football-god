@@ -11,6 +11,17 @@ function aligned(r,tag){
  return +year===r.season&&+week===+r.w&&sides.length===2&&sides.includes('SF')&&
    sides.map(club).includes(club(r.opp))
 }
+// The drill inherits the field situation. No player, result or chart
+// information is passed to the game engine.
+export function shortSpot(r){
+ if(!r||!yard(+r.dist)||!['3','4'].includes(String(r.down))||!forecastPoint(r,'convert'))return
+ const distance=+r.dist
+ const match=/^([A-Z]{2,3}) ([1-9]|[1-4]\d|50)$/.exec(r.spot)
+ if(r.spot!=='50'&&(!match||![club(r.t),club(r.t==='SF'?r.opp:'SF')].includes(club(match[1]))))return
+ const spot=r.spot==='50'?50:club(match[1])===club(r.t)?+match[2]:100-match[2]
+ if(spot+distance>100)return
+ return {down:+r.down,distance,spot}
+}
 export function collectShort(rows,charts){
  const chart=new Map()
  for(const c of charts)chart.set(c.event,chart.has(c.event)?null:c)

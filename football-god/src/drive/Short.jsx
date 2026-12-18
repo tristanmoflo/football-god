@@ -3,7 +3,8 @@ import {ArrowRight,ChevronLeft,Play,Repeat2,ScanLine} from 'lucide-react'
 import {calls} from './engine'
 import {shells} from './defense'
 import {options,size,loadShort,saveShort,newSeries,situationFor,readEdge,compareCalls,summarize,totals,converts} from './short'
-import {byID,demo} from '../data'
+import {byID,demo,club,downText,label as playLabel,rows} from '../data'
+import {shortSpot,collectShort} from '../shortStudy.js'
 import {fronts} from '../boxData'
 import {splitBox} from '../box'
 import './short.css'
@@ -14,8 +15,23 @@ const label=v=>v.touch?'TD':v.turnover?'INT':v.play==='Broken up'?'Broken up':v.
   (v.play==='Sack'?'Sack · ':'')+signed(v.gain)+(v.first?' · 1st':'')
 const trace=s=>s.rows.map(r=>r.live?'won':'stopped')
 const Return=()=> <a className="shortBack" href="#drive"><ChevronLeft size={15}/>Drive lab</a>
-const Film=React.memo(function Film(){
+const title=source=>+source?.down===4?'Fourth & short':'Third & short'
+const fromSpot=x=>x===50?'Midfield':x<50?'Own '+x:'Opp '+(100-x)
+const Film=React.memo(function Film({source,reviewed}){
  if(demo)return null
+ if(source){
+  const offense=club(source.t)
+  const peers=collectShort(rows,[]).filter(p=>p.down===String(source.down)&&p.yards===String(source.dist)&&p.unit===(offense==='SF'?'SF':'OPP'))
+  return <section className="shortFilm">
+   <h3>Study situation</h3>
+   <a href={'#'+source.event}>{source.event} · {offense} at {source.spot} <ArrowRight size={14}/></a>
+   <p>{downText(source)} · Q{source.q} {source.clock}</p>
+   {reviewed&&<p><b>Game record</b> · {playLabel(source)} · {source.converted?'Converted':'Stopped'}</p>}
+   <p>{offense==='SF'?'SF':'SF opponents'} converted <b>{peers.filter(v=>v.made).length} of {peers.length}</b> on this down and distance across all field positions in the loaded study.</p>
+   <small>Only the down, distance and field position carry over. All six defenses, both calls and the athletes are simulated.</small>
+   <div><a href="#short-study">Short-yardage dashboard <ArrowRight size={14}/></a></div>
+  </section>
+ }
  const history=fronts().filter(v=>v.unit==='SF'&&v.formation==='Under center'&&+v.r.down===3&&+v.r.dist===1)
  const {n,runs}=splitBox(history)
  return <section className="shortFilm">
@@ -28,7 +44,7 @@ const Film=React.memo(function Film(){
 })
 export function ShortHeader({drill,live}){
  return <>
-  <h1>Third &amp; short</h1>
+  <h1>{title(drill.source)}</h1>
   <div className="shortTrack" aria-label="Series progress">
     <strong>{drill.retry?'Retry':'Rep'} {drill.index+1}/{size}</strong>
     {Array.from({length:size},(_,i)=><i key={i} className={trace(drill.series)[i]||(drill.index===i?'current':'')}/>)}
@@ -40,7 +56,7 @@ export function Edge({s,drill,chosen}){
  const {number,width,box,deep}=readEdge(s)
  return <div className="shortEdge">
    <div className="driveHead"><h2>Read the flat</h2><ScanLine size={19}/></div>
-   <div className="shortMeter"><b>{box} in box</b><b>{deep} deep</b><b>Need 1 yd</b></div>
+   <div className="shortMeter"><b>{box} in box</b><b>{deep} deep</b><b>Need {s.distance} yd</b></div>
    <p>Find <strong>#{number}</strong> on the offense’s left. Check his starting width against the tight end and count the defenders inside.</p>
    <details><summary>Show coaching cue</summary>
      <p>#{number} starts <b>{Math.abs(width).toFixed(1)} yd {width>0?'outside':'inside'}</b> the tight end.
@@ -80,13 +96,13 @@ export function ShortReview({s,drill,alt,replay}){
  </div>
 }
 export function ShortFoot({drill}){
- return <>{!drill.saved&&<p role="status">Browser storage unavailable. Keep this tab open to retain your progress.</p>}<Film/></>
+ return <>{!drill.saved&&<p role="status">Browser storage unavailable. Keep this tab open to retain your progress.</p>}<Film source={drill.source} reviewed={!!drill.row}/></>
 }
-function Score({series,retry,restart,saved}){
+function Score({series,retry,restart,saved,source}){
  const stats=totals(series.rows)
  return <main className="shortScore">
   <Return/>
-  <div className="shortTitle"><h1>Third &amp; short</h1><button className="playGame" onClick={restart}>New series <ArrowRight size={16}/></button></div>
+  <div className="shortTitle"><h1>{title(source)}</h1><button className="playGame" onClick={restart}>New series <ArrowRight size={16}/></button></div>
   <div className="shortMetrics">
     <div><strong>{stats.live}/{size}</strong><b>Live conversions</b></div>
     <div><strong>{stats.split?stats.correct+'/'+stats.split:'—'}</strong><b>Call reads</b></div>
@@ -95,20 +111,20 @@ function Score({series,retry,restart,saved}){
   {!saved&&<p role="status">Browser storage unavailable. Keep this tab open to retain your progress.</p>}
   <div className="shortLog">
     {series.rows.map((r,i)=>{
-     const cfg=situationFor(series.seed,i)
+     const cfg=situationFor(series.seed,i,shortSpot(source))
      return <button key={i} onClick={()=>retry(i)}>
-       <b>{i+1}</b><span>{calls[r.call].name}<small>Opp {100-cfg.spot} · {shells[cfg.scheme]}</small></span>
+       <b>{i+1}</b><span>{calls[r.call].name}<small>{fromSpot(cfg.spot)} · {shells[cfg.scheme]}</small></span>
        <span className={r.live?'won':''}>{r.live?'Converted':'Stopped'}<small>{r.play} · {signed(r.gain)}</small></span>
        <span>{r.picked===r.other?'Tie':r.picked?'Right call':'Other call'}<small>Replay read</small></span>
        <em>Retry <Repeat2 size={15}/></em>
      </button>
     })}
   </div>
-  <Film/>
+  <Film source={source} reviewed/>
  </main>
 }
-export function ShortSeries({children}){
- const [series,setSeries]=useState(loadShort)
+export function ShortSeries({children,source}){
+ const [series,setSeries]=useState(()=>loadShort(source?.event))
  const [index,show]=useState(()=>series.rows.length)
  const [saved,persist]=useState(true)
  const [retry,practice]=useState(0)
@@ -116,13 +132,13 @@ export function ShortSeries({children}){
  const key=series.seed+'/'+index+'/'+retry
  useLayoutEffect(()=>{window.scrollTo(0,0);document.querySelector('.workspace')?.scrollTo(0,0)},[key])
  function store(next){
-  persist(saveShort(next))
+  persist(saveShort(next,source?.event))
   setSeries(next)
  }
  function repeat(i){practice(n=>n+1);show(i);review(null)}
  function advance(){show(series.rows.length);practice(0);review(null)}
- if(index===size)return <Score {...{series,saved}} retry={repeat} restart={()=>{store(newSeries());review(null);practice(0);show(0)}}/>
- const drill={series,index,retry,saved,...analysis,config:situationFor(series.seed,index),
+ if(index===size)return <Score {...{series,saved,source}} retry={repeat} restart={()=>{store(newSeries());review(null);practice(0);show(0)}}/>
+ const drill={series,index,retry,saved,source,...analysis,config:situationFor(series.seed,index,shortSpot(source)),
    finish(s){
     const choices=compareCalls(s),row=summarize(s,choices)
     if(!retry&&index===series.rows.length)store({...series,rows:series.rows.concat(row)})

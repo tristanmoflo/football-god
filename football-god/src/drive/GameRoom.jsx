@@ -28,7 +28,7 @@ export default function GameRoom(props){
  function leave(){if(after)change(after);resolve(null);props.setGame(false)}
  function start(){props.setGame(true)}
  function restart(){const next={...newMatch(undefined,m.length),opponent:m.opponent??null};commit(next);change(next);resolve(null);hurry(false)}
- if(props.short)return <ShortSeries>{(drill,key)=><Drive key={key} {...props} drill={drill}/>}</ShortSeries>
+ if(props.short)return <ShortSeries source={props.scenario}>{(drill,key)=><Drive key={key} {...props} drill={drill}/>}</ShortSeries>
  if(!active)return <Drive key="lab" {...props} startGame={start} saved={m.records.length>0} final={m.over}/>
  if(m.over)return <>
    {!storage&&<p role="status">Browser storage unavailable. Keep this tab open to retain your final score.</p>}

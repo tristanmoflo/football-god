@@ -45,6 +45,8 @@ Thirteen plays use Doubles, Trips, Bunch, Pistol and Wing alignments. Wing puts 
 
 [Third & short](https://football-god.vercel.app/#short) pairs the Wing calls over six third-and-one snaps. Read the highlighted defender, select a call with 1 or 2, then snap. Use 3 after the snap to target the tight end. The score separates live conversions from call selection. A call earns credit only when its automatic replay converts and the other fails. Both use the same starting defense, with no steering and a throw command at 1.15 seconds for the fake. Retry a snap without changing your score. The drill remembers your current series separately from free practice and games.
 
+In **Short yardage**, select the gamepad next to any eligible play to practice its exact down, distance and field position. Each play has its own six-look series. The drill shows the recorded outcome after the whistle. Its athletes, formations and defenses are fictional. Use the event link to open the original record or Back to return to the same filtered list.
+
 In Drive Lab, **Practice against** holds a defensive call fixed or rotates through six coverages. The practice report shows each call against its actual coverage. After a defensive snap, replay other coverages to see how the quarterback responds.
 
 When you throw after changing a route, **Decision review** can replay your routes and the original routes from the snap. Both use the same final play call, defensive coverage, target and throw timing. Automatic movement takes over in both, so a sack can happen before the throw. Compare original calls, audibles and hot routes in the practice report. A snap with an audible and a hot route counts once, under hot routes.
