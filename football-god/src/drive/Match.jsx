@@ -107,6 +107,9 @@ export function MatchLog({match,ready}){
  return <section className="gameLog">
   <details><summary>Box score · {box.records.length} snaps</summary><Summary m={box}/></details>
   {box.records.length>0&&<details><summary>Game log</summary><Ledger m={box}/></details>}
+  {match.profile.team&&<details><summary>{match.profile.team} profile</summary>
+   <small>Harbor uses all available meetings with {match.profile.team}. Historical run lanes and throw depth influence the simulated play mix. Actual reads and outcomes happen on the field. This is a retrospective practice setting.</small>
+  </details>}
   <details><summary>Game rules</summary>
    <small>You play as Forge in red. Switch sides at each change of possession. Four {m.length/60}-minute quarters, then a final score. Ties stand. A running clock costs 13 seconds between plays, or three in hurry-up. The clock stops for incomplete passes, out of bounds and possession changes. Halftime starts Harbor at its 30. A safety gives the defense two points and possession at its 40.</small>
    <small>Kickoffs use automatic placement at the 30. Interceptions stop at the catch. Punts end at the landing spot or a touchback. Extra points and two-point attempts use an untimed down. This is a fictional simulation.</small>
@@ -136,6 +139,13 @@ export function MatchOptions({match,s,choose}){
  return <div className="matchOptions">
    {m.records.length===0&&<label className="periodSelect">Quarter length
     <select aria-label="Quarter length" value={m.length} onChange={e=>match.length(+e.target.value)}>{[60,120,180].map(n=><option key={n} value={n}>{n/60} min</option>)}</select></label>}
+   {match.dossiers.size>0&&(m.records.length===0?
+    <label className="periodSelect">Harbor profile
+     <select aria-label="Harbor profile" value={match.profile.team||''} onChange={e=>match.select(e.target.value)}>
+      <option value="">All opponents</option>
+      {[...match.dossiers].map(([team,v])=><option key={team} value={team}>{team} · {v.games.length} {v.games.length===1?'game':'games'}</option>)}
+     </select>
+    </label>:match.profile.team&&<div className="gameOpponent">{match.profile.team} tendencies · Harbor</div>)}
    {!s.defend&&<div className="matchCalls">
      <button aria-pressed={!opted} onClick={()=>choose(null)}>{m.tryPlay?'Go for two':'Play'}</button>
      {m.tryPlay?<button aria-pressed={opted==='PAT'} onClick={()=>choose('PAT')}>Extra point</button>:<>
@@ -147,12 +157,13 @@ export function MatchOptions({match,s,choose}){
    {s.defend&&!m.tryPlay&&!opted&&<div className="scouting">
      <strong>Run tendency · {Math.round(config.runRate*100)}%</strong>
      <div><i style={{width:100*config.runRate+'%'}}/></div>
-     <small>{model?'Fit to '+model.n.toLocaleString('en-US')+' opponent snaps in '+model.games+' SF games. Game time scaled to regulation.':'Built-in computer tendencies.'} Late deficits favor passing.</small>
+     {config.attack?<small>{config.attack.scope} · {model.team} ran on {config.attack.runs}/{config.attack.n} plays. Combined with 16 plays at the estimated rate for other opponents. Late deficits favor passing.</small>:
+      <small>{model?'Fit to '+model.n.toLocaleString('en-US')+' opponent snaps in '+model.games+' SF games. Game time scaled to regulation.':'Built-in computer tendencies.'} Late deficits favor passing.</small>}
    </div>}
    {p&&!opted&&!tip&&<details className="scoutDetail">
      <summary>5+ rushers · {Math.round(100*(p.five+p.six)/p.n)}% in study</summary>
-     <small>{p.scope}. Opponents sent five on {p.five} plays and six or more on {p.six} of {p.n} SF dropbacks with at least four rushers across {p.games} games.</small>
-     <small>Harbor has a <b>{Math.round(100*config.rushRate)}% chance</b> of sending five or more now. Six or more maps to a six-man blitz. Coverage rotates separately.</small>
+     <small>{p.scope}. {match.profile.pooledRush?'Fewer than 24 eligible plays for '+match.profile.team+'. Using all opponents. ':''}{match.profile.pooledRush||!match.profile.team?'Opponents':match.profile.team} sent five on {p.five} plays and six or more on {p.six} of {p.n} SF dropbacks with at least four rushers across {p.games} games.</small>
+     <small>Harbor has a <b>{Math.round(100*config.rushRate)}% chance</b> of sending five or more now. Six or more maps to a six-man blitz. {p.cover?'Four-man coverage uses '+p.cover.length+' Cover 1, 2 and 3 tags from the study.':'Coverage rotates separately.'}</small>
      {config.read&&<small>Simulation rule · Each extra pass over runs in the last {config.read.total} plays adds two percentage points to the five-man chance. Each extra run takes two away.</small>}
    </details>}
    {tip&&<div className="scouting" role="status"><strong>{tip.heading}</strong><small>{tip.detail}</small></div>}

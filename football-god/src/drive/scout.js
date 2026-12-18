@@ -3,7 +3,7 @@
 // field bands as the pass rush report. Never read a result to make a call.
 import {distanceBand} from '../pocket.js'
 
-export function rushScout(list){
+export function rushScout(list,learnCoverage=false){
  const base=list.filter(x=>x.side==='SF'&&x.rush>=4&&x.zone!=='unknown')
  if(base.length<24)return null
  const cache=new Map()
@@ -19,6 +19,12 @@ export function rushScout(list){
   const five=sample.filter(x=>x.rush===5).length,six=sample.filter(x=>x.rush>=6).length
   const profile={n:sample.length,scope,five,six,yearCount:new Set(sample.map(x=>x.r.season)).size,
     games:new Set(sample.map(x=>x.r.game_id)).size}
+  if(learnCoverage){
+    // Use exact matches only. A 2-Man tag, for example, is not Cover 2.
+    const shells={COVER_1:1,COVER_2:2,COVER_3:4}
+    const cover=sample.filter(x=>x.rush===4&&Object.hasOwn(shells,x.coverage)).map(x=>shells[x.coverage])
+    if(cover.length>=8)profile.cover=cover
+  }
   cache.set(key,profile)
   return profile
  }
@@ -37,5 +43,6 @@ export function adjustedRush(profile,attempts,total){
 export function defensiveDraw(profile,draw,coverage,rate=adjustedRush(profile,0,0)){
  if(draw<profile.six/profile.n)return 5
  if(draw<rate)return 3
- return [0,1,2,4][Math.floor(coverage*4)]
+ const pool=profile.cover||[0,1,2,4]
+ return pool[Math.floor(coverage*pool.length)]
 }

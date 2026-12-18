@@ -66,3 +66,5 @@
 .fieldProgress b,.fieldProgress span{height:80%;background:white;width:2px;transform:translateX(-50%)}
 .fieldProgress b{height:8px;width:8px;border-radius:50%;background:var(--team);box-shadow:0 0 0 1px #0f1418}
 @media(max-width:700px){.seriesList{max-height:282px}.matchColumns>section{padding:12px}}
+.gameOpponent{font:500 11px var(--mono);color:#c8dbac;margin-bottom:9px}
+.periodSelect select{max-width:60%}

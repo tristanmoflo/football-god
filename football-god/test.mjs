@@ -130,3 +130,4 @@ import './test-book.mjs'
 import './test-rematch.mjs'
 
 import './test-motion.mjs'
+import './test-opponent.mjs'

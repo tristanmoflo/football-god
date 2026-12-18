@@ -29,7 +29,7 @@ export function loadMatch(){
   if(unsaved)return unsaved
   try{
     const m=JSON.parse(localStorage.getItem(key))
-    if(m&&Array.isArray(m.records)&&m.records.length<=1800&&m.records.every(validRecord)&&
+    if(m&&(m.opponent==null||/^[A-Z]{2,3}$/.test(m.opponent))&&Array.isArray(m.records)&&m.records.length<=1800&&m.records.every(validRecord)&&
       typeof m.over==='boolean'&&typeof m.tryPlay==='boolean'&&
       Number.isInteger(m.seed)&&[60,120,180].includes(m.length)&&
       Number.isInteger(m.seconds)&&m.seconds>=0&&m.seconds<=m.length&&[1,2,3,4].includes(m.q)&&
@@ -92,8 +92,10 @@ export function plan(m,model,scout){
   const scheme=defend?0:baseShell===3||baseShell===5?baseShell:
     repeated>=3&&draw<.62?2:user.length-attempts>attempts&&user.length>=3&&draw<.6?1:
     !profile&&attempts>user.length-attempts&&attempts>=3&&draw<.27?3:baseShell
-  const concept=defend?selectConcept(noise(seed+97)<runRate,noise(seed+19)):0
-  return {down,distance,spot,seed,defend,scheme,concept,defender:19,kick,tryPlay:m.tryPlay,runRate,profile,rushRate,
+  const source=defend?model?.direct?.({down,distance}):null
+  const concept=defend?(source?.choose||selectConcept)(noise(seed+97)<runRate,noise(seed+19)):0
+  const attack=source?{n:source.n,runs:source.runs,scope:source.scope}:null
+  return {down,distance,spot,seed,defend,scheme,concept,defender:19,kick,tryPlay:m.tryPlay,runRate,profile,rushRate,attack,
     read:user.length>=3?{attempts,total:user.length,deep:repeated}:null}
 }
 

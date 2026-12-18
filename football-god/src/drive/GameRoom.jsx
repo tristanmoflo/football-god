@@ -1,7 +1,6 @@
 import React,{useState,useMemo,useLayoutEffect} from 'react'
 import {sources} from '../dropbacks'
-import {rushScout} from './scout'
-import {opponentModel} from '../forecast'
+import {opponents,gameProfile} from '../opponent'
 import {demo,rows} from '../data'
 import Drive from './Drive.jsx'
 import {Final} from './Match.jsx'
@@ -20,8 +19,9 @@ export default function GameRoom(props){
      window.removeEventListener('pagehide',retrySave)
    }
  },[])
- const model=useMemo(()=>!active||demo?null:opponentModel(rows),[active])
- const scout=useMemo(()=>!active||demo?null:rushScout(sources()),[active])
+ const dossiers=useMemo(()=>!active||demo?new Map():opponents(rows,sources()),[active])
+ const profile=useMemo(()=>!active||demo?{}:gameProfile(rows,sources(),dossiers.get(m.opponent)),[active,dossiers,m.opponent])
+ const {model,scout}=profile
  const config=plan(m,model,scout)
  function commit(next){ok(saveMatch(next))}
  function leave(){if(after)change(after);resolve(null);props.setGame(false)}
@@ -32,7 +32,12 @@ export default function GameRoom(props){
    {!storage&&<p role="status">Browser storage unavailable. Keep this tab open to retain your final score.</p>}
    <Final m={m} restart={restart} leave={leave} practice={index=>props.trial(m,index)}/>
  </>
- const match={m,after,config,model,quick,hurry,leave,storage,
+ const match={m,after,config,model,quick,hurry,leave,storage,dossiers,profile,
+   select(team){
+     if(m.records.length||after)return
+     const next={...m,opponent:dossiers.has(team)?team:null}
+     change(next);commit(next)
+   },
    reset(){if(confirm('Start a new game and replace this score and game log? Your study and practice history will stay saved.')){restart();return true}return false},
    length(n){const next={...m,length:n,seconds:n};change(next);commit(next)},
    finish(s){
@@ -46,5 +51,5 @@ export default function GameRoom(props){
      if(after.awayBall!==m.awayBall)hurry(false)
      return after.over?null:plan(after,model,scout)
    }}
- return <Drive key={m.seed} {...props} retry={null} match={match}/>
+ return <Drive key={m.seed+'/'+(m.opponent||'')} {...props} retry={null} match={match}/>
 }
