@@ -1,13 +1,14 @@
 import React,{useMemo,useRef} from 'react'
 import {ArrowRight,Columns2} from 'lucide-react'
 import {demo,mapped,club,downText,gain,result} from './data'
-import {pairedFrames} from './pairing'
+import {pairedFrames,phaseAddress} from './pairing'
 import {similarPlays} from './similar.js'
 import './filmMatches.css'
 
 function pairURL(a,b){
- const overlap=pairedFrames(a,b).findIndex(p=>p.indices.every(i=>i>=0))
- return '#compare/'+a.event+'/'+b.event+'/phase/'+Math.max(0,overlap)
+ const items=pairedFrames(a,b)
+ const overlap=items.findIndex(p=>p.indices.every(i=>i>=0))
+ return '#compare/'+a.event+'/'+b.event+'/'+phaseAddress(items,Math.max(0,overlap))
 }
 export default function FilmMatches({source,other,compare,frame}){
  function remember(e,id){

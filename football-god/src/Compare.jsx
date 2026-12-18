@@ -8,7 +8,7 @@ import {timedSource} from './sources'
 import {setup} from './scene'
 import {Plot,useLight,overlapNote} from './Viewer'
 import {Link} from './Library'
-import {pairedFrames,pairedTimes} from './pairing'
+import {pairedFrames,pairedTimes,phaseAddress,bookmarkedPhase} from './pairing'
 import './Compare.css'
 
 const hasClock=r=>!!r.frames?.length&&r.frame_times?.length===r.frames.length&&r.frame_times.every((t,i,v)=>Number.isFinite(t)&&(!i||t>=v[i-1]))
@@ -190,12 +190,12 @@ function Panel({side,row,other,idx,choose,channel,camera,reset,go,step,locked,ni
 // A bookmark contains only play keys and the selected stop. The browser
 // resolves them against its own local archive when the page opens.
 export function readPair(hash){
- const [kind,a,b,mode,value]=hash.slice(1).split('/')
+ const [kind,a,b,mode,value,anchor]=hash.slice(1).split('/')
  if(kind!=='compare'||!enabled.has(a)||!enabled.has(b))return null
  const first=byID.get(a),second=byID.get(b)
  const timed=mode==='time'&&!demo&&[first,second].every(hasClock)
  const items=(timed?pairedTimes:pairedFrames)(first,second)
- const stop=timed?items.find(({indices:[i,j]})=>(i<0?second.frame_times[j]:first.frame_times[i])===Number(value)):items[Number(value)]
+ const stop=timed?items.find(({indices:[i,j]})=>(i<0?second.frame_times[j]:first.frame_times[i])===Number(value)):bookmarkedPhase(first,second,items,value,anchor)
  return {first,second,sync:timed?'time':'phase',cursor:(stop||items[0]).indices,hash}
 }
 const cameras=['3D view','End zone','Overhead','Low']
@@ -204,8 +204,9 @@ export function initialComparison(row){
  const match=presets.find(([,a,b])=>original.event===a||original.event===b)
  const other=match?byID.get(match[1]===original.event?match[2]:match[1]):mapped.find(r=>r!==original)
  const cursor=openingPair(original,other)
- const step=pairedFrames(original,other).findIndex(p=>p.indices.every((v,i)=>v===cursor[i]))
- return '#compare/'+original.event+'/'+other.event+'/phase/'+step
+ const items=pairedFrames(original,other)
+ const step=items.findIndex(p=>p.indices.every((v,i)=>v===cursor[i]))
+ return '#compare/'+original.event+'/'+other.event+'/'+phaseAddress(items,step)
 }
 export default function Compare({row,go,bookmark,resume}){
  const {first:original,second:other}=bookmark||readPair(initialComparison(row))
@@ -227,7 +228,7 @@ export default function Compare({row,go,bookmark,resume}){
  const index=Math.max(0,phases.findIndex(p=>p.indices.every((v,i)=>v===cursor[i])))
  const indices=locked?phases[index].indices:cursor
  const stop=timed?(pair[0].frame_times[indices[0]]??pair[1].frame_times[indices[1]]):index
- const href='#compare/'+pair[0].event+'/'+pair[1].event+'/'+(timed?'time':'phase')+'/'+stop
+ const href='#compare/'+pair[0].event+'/'+pair[1].event+'/'+(timed?'time/'+stop:phaseAddress(phases,index))
  const inspect=(id,frame)=>go(id,href,{camera,independent:locked?null:cursor},frame)
  // Keep the address copyable while seeking or replacing one side. The
  // history entry preceding this comparison still points to the film list.

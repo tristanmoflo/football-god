@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import {isSnap,pairedFrames,pairedTimes} from './src/pairing.js'
+import {isSnap,pairedFrames,pairedTimes,phaseAddress,bookmarkedPhase} from './src/pairing.js'
 
 const row=(labels,frame_times)=>({frames:labels.map(label=>[label]),frame_times})
 const at=(a,b)=>pairedFrames(a,b).map(s=>s.indices)
@@ -39,3 +39,15 @@ assert.deepEqual(at(
   row(['Snap','Throw','Catch','Landing','Run','Out']),
   row(['Snap','Pocket','Catch','Turn','Run','Tackle'])
 ),[[0,0],[1,1],[2,2],[3,3],[4,4],[5,5]])
+const updated=pairedFrames(short,deep)
+for(const [i,p] of updated.entries()){
+ const [,value,key]=phaseAddress(updated,i).split('/')
+ assert.equal(bookmarkedPhase(short,deep,updated,value,key),p)
+}
+assert.equal(bookmarkedPhase(short,deep,updated,'99999'),updated.at(-1))
+assert.equal(bookmarkedPhase(short,deep,updated,'NaN'),updated[0])
+assert.equal(bookmarkedPhase(short,deep,updated,'1','1,2'),updated[2])
+for(const [i,p] of pairedFrames(short,deep,true).entries()){
+ const now=bookmarkedPhase(short,deep,updated,String(i))
+ assert(now.indices.some((n,k)=>n>=0&&n===p.indices[k]))
+}
