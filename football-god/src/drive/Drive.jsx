@@ -210,6 +210,7 @@ export default function Drive({row,go,blocked,retry,report,match,startGame,saved
       g.remainder+=elapsed*pref.current.speed
       if(g.replay>=0){
         const delta=Math.floor(g.remainder*30)
+        if(!delta)return
         g.remainder-=delta/30
         g.replay=Math.min(tape(g).length-1,g.replay+delta)
         if(g.replay===tape(g).length-1)g.paused=true
@@ -246,7 +247,7 @@ export default function Drive({row,go,blocked,retry,report,match,startGame,saved
     window.addEventListener('blur',blur)
     return ()=>{cancelAnimationFrame(raf);window.removeEventListener('blur',blur);display.current?.dispose();display.current=null}
   },[])
-  useEffect(()=>{draw()},[view,night,fallback,trace,s.defend,match?.m,match?.after])
+  useEffect(()=>{draw()},[view,night,fallback,trace,radar,s.defend,match?.m,match?.after])
   useEffect(()=>{if(blocked&&live&&!g.paused)pause()},[blocked])
   useEffect(()=>{
     const down=e=>{

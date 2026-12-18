@@ -291,15 +291,18 @@ export function gameView(el,initial){
       if(!showPins){badge.hidden=true;continue}
       temp.set(p.x,2.38,p.z).project(cam)
       if(temp.z>1){badge.hidden=true;continue}
+      const edge=temp.x<-1?'left':temp.x>1?'right':''
+      if(badge.dataset.edge!==edge)badge.dataset.edge=edge
       const ax=clamp(w*(temp.x+1)/2,23,w-23),ay=clamp(h*(1-temp.y)/2,88,h-55)
       let left,top,best=Infinity
-      for(const dy of [0,-22,-42,22,42,-64,64])for(const dx of [0,-26,26,-44,44]){
+      for(const dy of [0,-22,-42,22,42,-64,64,-88,88])for(const dx of [0,-26,26,-44,44,-68,68,-92,92]){
+        if(edge&&dx)continue
         const x=clamp(ax+dx,23,w-23),y=clamp(ay+dy,88,h-55)
         const cost=(x-ax)**2+(y-ay)**2+(dy>0?500:0)
         if(cost>=best||(x>mapLeft&&y>mapTop))continue
         if(marks.some(([a,b])=>Math.abs(a-x)<39&&Math.abs(b-y)<39))continue
         const cover=bodies.some(b=>Math.abs(b.x-x)<b.radius+17&&y>b.y-4&&y<b.bottom+35)
-        const score=cost+(cover?3800:0)
+        const score=cost+(cover?22000:0)
         if(score<best){best=score;left=x;top=y}
       }
       badge.hidden=left==null
@@ -319,6 +322,7 @@ export function gameView(el,initial){
     actors.forEach(a=>free(a,false))
     lights.key.shadow.dispose()
     renderer.dispose()
+    renderer.forceContextLoss()
     canvas.remove()
   }}
 }

@@ -237,6 +237,6 @@ export function setup(el,select,sync=null){
   observer.disconnect();controls.dispose();clearActors();free(field);light.shadow.dispose()
   contactMap.dispose();shadeMaterial.dispose();shoeShadow.dispose()
   sync?.attach(null)
-  renderer.dispose();canvas.remove();for(const tag of tags)tag.element.remove()
+  renderer.dispose();renderer.forceContextLoss();canvas.remove();for(const tag of tags)tag.element.remove()
  }}
 }
