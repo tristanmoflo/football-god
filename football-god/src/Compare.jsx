@@ -1,6 +1,7 @@
 import {unitName} from './lineups'
 import React,{useEffect,useState,useRef} from 'react'
 import {ArrowUpRight,ArrowLeftRight,ChevronRight,ChevronLeft,Link2,Unlink,RotateCcw,Play,Pause,Moon,Sun} from 'lucide-react'
+import PairReport from './PairReport'
 import {byID,mapped,rows,lineup,club,downText,result,gain,positionOf,viewAt,demo} from './data'
 import {timedSource} from './sources'
 import {setup} from './scene'
@@ -251,6 +252,7 @@ export default function Compare({row,go,bookmark,resume}){
    <button aria-label="Later phase" disabled={index===phases.length-1} onClick={()=>to(index+1)}><ChevronRight size={19}/></button>
    <div className="duoRail">{phases.map((p,i)=><button key={i} className={i===index?'current':''} onClick={()=>to(i)}>{demo?['Formation','Front','Depth'][i]:phases.length>3?p.phase.replace('Development','Mid'):p.phase}</button>)}</div></>:<span>Choose each moment separately. Drag either camera to orbit.</span>}
   </div>
+  {!demo&&<PairReport pair={pair}/>}
   <div className="duoPair">{pair.map((r,i)=><Panel key={i} stamp={locked&&timed?phases[index].phase:null} row={r} side={i} other={pair[1-i]} idx={indices[i]} camera={camera} locked={locked} reset={reset} night={night} go={inspect}
    step={j=>step(i,j)} choose={id=>i?both(pair[0],byID.get(id)):both(byID.get(id),pair[1])}
    channel={{attach:fn=>bus.current.senders[i]=fn,last:()=>bus.current.linked&&bus.current.orbit,

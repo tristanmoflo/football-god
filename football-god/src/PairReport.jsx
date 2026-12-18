@@ -1,0 +1,98 @@
+import React from 'react'
+import {club,lineup,participation,readTable} from './data'
+import {alignment} from './alignment'
+import './PairReport.css'
+
+const scrimmage=new Set(['Run','Catch','Incomplete','INT','Scramble','Sack'])
+const count=(v,min=1)=>/^\d+$/.test(v)&&+v>=min&&+v<=11?+v:null
+const tag=v=>v?.replaceAll('_',' ').toLowerCase().replace(/^\w/,c=>c.toUpperCase())
+const samePlay=(r,p)=>!!r.pid&&!!r.game_id&&p?.game_id===r.game_id&&p.play_id===r.pid
+const charts=new Map()
+function chartFor(r){
+ if(!charts.has(r.season)){
+  const file=r.season===2025?'2025/Charting-2025.csv':'Charting-2026.csv'
+  charts.set(r.season,new Map(readTable(file).map(c=>[c.event,{
+   id:c.play_id,game:c.game_id,box:count(c.n_defense_box),rush:count(c.n_pass_rushers),blitz:count(c.n_blitzers,0)
+  }])))
+ }
+ const chart=charts.get(r.season).get(r.event)
+ if(!r.pid||chart?.id!==r.pid||!chart.game)return
+ // Charting uses nflverse season_week_away_home keys, including playoff weeks.
+ const [year,week,...teams]=chart.game.split('_')
+ if(+year===r.season&&+week===+r.w&&teams.length===2&&teams.includes('SF')&&
+    teams.map(club).includes(club(r.opp)))return chart
+}
+
+// Jersey numbers, names and the number of people visible in a frame
+// cannot establish whether the same eleven took both snaps.
+function personnel(r){
+ const offense=club(r.t),opp=club(r.opp)
+ if(!r.pid||!r.game_id||!opp||opp==='SF'||(offense!=='SF'&&offense!==opp))return {}
+ // opp always names SF's opponent, even when that team has the ball.
+ const defense=offense==='SF'?opp:'SF'
+ const listed=lineup(r),ftn=participation.get(r.event)
+ if(listed.some(p=>!samePlay(r,p.provider==='FTN'?ftn:p)))return {}
+ const seen=new Set(),units={}
+ for(const [side,team] of Object.entries({offense,defense})){
+  const players=listed.filter(p=>p.side===side)
+  if(players.some(p=>seen.has(p.gsis_id)))return {}
+  const ids=new Set(players.map(p=>p.gsis_id))
+  for(const id of ids)if(id)seen.add(id)
+  if(players.length!==11||ids.size!==11||players.some(p=>club(p.team)!==team||!/^00-(?!0000000)\d{7}$/.test(p.gsis_id)))continue
+  if(players[0].provider==='FTN'&&+ftn['n_'+side]!==11)continue
+  units[side]={team,ids}
+ }
+ return units
+}
+function sharedPersonnel(a,b){
+ if(club(a.t)!==club(b.t))return []
+ const left=personnel(a),right=personnel(b),labels=[]
+ for(const side of ['offense','defense']){
+  if(!left[side]||left[side].team!==right[side]?.team)continue
+  const n=[...left[side].ids].filter(id=>right[side].ids.has(id)).length
+  const unit=left[side].team+' '+side
+  labels.push(n===11?'Same 11 on '+unit:unit+' · '+n+' of 11 in common')
+ }
+ return labels
+}
+
+function tags(r){
+ const c=chartFor(r)
+ const p=participation.get(r.event)
+ const out={Formation:alignment(r),'In the box':c?.box}
+ if(r.k==='Run')return out
+ if(c?.rush){
+  out.Rushers=c.rush
+  out.Blitzers=c.blitz
+ }
+ if(!samePlay(r,p)||club(p.offense_team)!==club(r.t))return out
+ out.Coverage=tag(p.defense_coverage_type)
+ out['Man / zone']=({ZONE_COVERAGE:'Zone',MAN_COVERAGE:'Man'})[p.defense_man_zone_type]
+ if(['Catch','Incomplete','INT'].includes(r.k)){
+  out.Route=tag(p.route)
+  if(+p.time_to_throw>0)out['Time to throw']=p.time_to_throw+' s'
+ }
+ return out
+}
+
+const known=v=>v!=null&&v!==''
+function PairReport({pair}){
+ if(!pair.every(r=>!r.exclude&&r.t&&scrimmage.has(r.k)))return null
+ const [a,b]=pair.map(tags)
+ const fields=Object.keys(a).filter(k=>known(a[k])&&known(b[k]))
+ const shared=sharedPersonnel(...pair)
+ if(!fields.length&&!shared.length)return null
+ return <details className="pairReport">
+  <summary>{fields.length?'Compare tags':'Personnel'}{shared.map(label=><span key={label}>{label}</span>)}</summary>
+  {fields.length>0&&<table aria-label="Charted values available for both plays">
+   <thead><tr><th scope="col">Charting</th>{pair.map((r,i)=><th scope="col" key={i}>{i?'B':'A'} · {club(r.t)}</th>)}</tr></thead>
+   <tbody>{fields.map(k=><tr key={k} className={a[k]!==b[k]?'different':''}>
+    <th scope="row">{k}</th><td>{a[k]}</td><td>{b[k]}</td>
+   </tr>)}</tbody>
+  </table>}
+  <p>{fields.length>0||pair.some(r=>r.season===2025)?'FTN via nflverse. ':''}
+   {shared.length&&pair.some(r=>r.season===2026)?'NFL Pro lineups. ':''}
+   {fields.length>0&&'Only shared fields appear. Highlighted values differ.'}</p>
+ </details>
+}
+export default React.memo(PairReport)

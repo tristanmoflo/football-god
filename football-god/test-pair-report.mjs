@@ -1,0 +1,86 @@
+import assert from 'node:assert/strict'
+import {existsSync} from 'node:fs'
+import {createElement} from 'react'
+import {renderToStaticMarkup} from 'react-dom/server'
+import {createServer} from 'vite'
+import {preview} from './src/preview.js'
+
+// Render the real JSX and data loader in memory. Keep the optional local ZIP
+// out of transformed module source, error messages and build outputs.
+const archive=new URL('../SF-Codex/SF-Charting.zip',import.meta.url)
+const study=existsSync(archive)&&!process.env.VERCEL
+const server=await createServer({
+ root:import.meta.dirname,configFile:false,server:{middlewareMode:true,hmr:false,watch:null},
+ optimizeDeps:{noDiscovery:true},plugins:[{
+  name:'pair-report-fixture',
+  resolveId(id){if(id==='virtual:study')return '\0'+id},
+  load(id){
+   if(id!=='\0virtual:study')return
+   return study?
+    `import {readFileSync} from 'node:fs';export const extras={},zip=readFileSync(new URL(${JSON.stringify(archive.href)}),'base64')`:
+    `export const extras={},zip="${Buffer.from(preview()).toString('base64')}"`
+  }
+ }]
+})
+try{
+ const {default:PairReport}=await server.ssrLoadModule('/src/PairReport.jsx')
+ const {participation,mapped,club}=await server.ssrLoadModule('/src/data.js')
+ const report=(...pair)=>renderToStaticMarkup(createElement(PairReport,{pair}))
+ const [a,b]=['fixture-a','fixture-b'].map(event=>({event,season:2025,game_id:'test',pid:event,k:'Catch',t:'SF',opp:'ABC'}))
+ assert.equal(report(a,b),'')
+ assert.equal(report({...a,chart:'Shotgun'},b),'')
+ assert.equal(report({...a,chart:'Shotgun'},{...b,chart:'Under center',gun:true}),'')
+ const ids=offset=>Array.from({length:11},(_,i)=>'00-'+(9000000+offset+i))
+ function set(r,overrides={}){
+  participation.set(r.event,{game_id:r.game_id,play_id:r.pid,offense_team:'SF',defense_team:'ABC',
+   n_offense:'11',n_defense:'11',offense_players:ids(0).join(';'),defense_players:ids(20).join(';'),
+   route:'GO',...overrides})
+ }
+ set(a)
+ set(b,{offense_players:ids(0).reverse().join(';'),defense_players:ids(21).join(';'),route:'SLANT'})
+ const both=report(a,b)
+ assert.match(both,/Same 11 on SF offense/)
+ assert.match(both,/ABC defense · 10 of 11 in common/)
+ assert.match(both,/class="different".*Route.*Go.*Slant/)
+ assert.equal(report(a,{...b,exclude:true}),'')
+ assert.equal(report(a,{...b,k:'Timeout'}),'')
+ assert.doesNotMatch(report(a,{...b,k:'Run'}),/Route/)
+ set(b,{offense_players:ids(1).join(';'),route:''})
+ assert.match(report(a,b),/SF offense · 10 of 11 in common/)
+ assert.doesNotMatch(report(a,b),/Route/)
+ for(const overrides of [{n_offense:'10'},{offense_players:ids(0).slice(1).join(';')},
+   {offense_players:ids(0).fill(ids(0)[0],1,2).join(';')},{offense_players:ids(20).join(';')}]){
+  set(b,overrides)
+  assert.doesNotMatch(report(a,b),/SF offense/)
+ }
+ set(b,{play_id:'wrong'})
+ assert.equal(report(a,b),'')
+ set(b,{game_id:'wrong'})
+ assert.equal(report(a,b),'')
+
+ if(study){
+  // Find repeated personnel independently of event IDs or preset labels.
+  const seen=new Map()
+  let matches=0,charted=0
+  for(const r of mapped){
+   const p=participation.get(r.event)
+   if(!p||r.exclude||!['Run','Catch'].includes(r.k)||+p.n_offense!==11)continue
+   const ids=p.offense_players.split(';').sort()
+   if(ids.length!==11||new Set(ids).size!==11||ids.includes(''))continue
+   const key=club(r.t)+'/'+ids.join(';')
+   if(seen.has(key)){
+    const first=seen.get(key),html=report(first,r)
+    assert(html.includes('Same 11 on '+club(r.t)+' offense'))
+    if(html.includes('In the box')){
+     assert.doesNotMatch(report(first,{...r,w:0}),/In the box/)
+     charted++
+    }
+    matches++
+   }
+   seen.set(key,r)
+  }
+  assert(charted>0)
+  console.log('Verified repeated offensive personnel across',matches,'mapped pairs and',charted,'paired box counts')
+ }
+ console.log('Verified paired report omissions, joins, shared tags and lineup changes')
+}finally{await server.close()}

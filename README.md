@@ -9,8 +9,8 @@ Use the folder button **Manage local study → Connect study** to open a compati
 | View | What to look for |
 | --- | --- |
 | Film room | Search with Cmd/Ctrl + K. Step through events with the left and right arrows. Choose **3D** to browse plays with sampled positions. |
-| Compare | Align two plays by phase or, when available, time from the snap. Open the comparison in a new tab to bookmark it. |
-| [Study coverage](https://football-god.vercel.app/#coverage) | Find partial reviews, missing footage and conflicting formation tags. |
+| Compare | Align two plays by phase or, when available, time from the snap. Expand **Compare tags** to check lineup overlap, front, coverage and route where available. Open the comparison in a new tab to bookmark it. |
+| [Study coverage](https://football-god.vercel.app/#coverage) | Find partial reviews, missing footage, sideline views and conflicting formation tags. |
 | [Rematches](https://football-god.vercel.app/#rematches) | Compare two meetings, find repeated three-play sequences and test run predictions on later games. |
 | [Box count](https://football-god.vercel.app/#box) | Filter the run rate by box count and compare pre-snap forecasts on the same held-out plays. Inspect the error difference by game and export the underlying snaps. |
 | [Opponent scout](https://football-god.vercel.app/#scout) | Select an opponent, filter by game, score or down, inspect runs, throws and rush counts, then open a source play or launch a game. |
@@ -37,7 +37,9 @@ Practice either side in [Drive Lab](https://football-god.vercel.app/#drive) or t
 
 Eleven plays use Doubles, Trips, Bunch and Pistol alignments. The pre-snap count shows defenders in the box and at least ten yards deep. Those positions can suggest pressure or coverage but cannot establish a call. Orange lines mark your route changes. A new play call replaces those changes. The reset arrow restores the original huddle call. Practice retries keep the routes you ran.
 
- In Drive Lab, **Practice against** holds a defensive call fixed or rotates through six coverages. The practice report shows each call against its actual coverage. After a defensive snap, replay other coverages to see how the quarterback responds.
+In Drive Lab, **Practice against** holds a defensive call fixed or rotates through six coverages. The practice report shows each call against its actual coverage. After a defensive snap, replay other coverages to see how the quarterback responds.
+
+When you throw after changing a route, **Decision review** can replay your routes and the original routes from the snap. Both use the same final play call, defensive coverage, target and throw timing. Automatic movement takes over in both, so a sack can happen before the throw. Compare original calls, audibles and hot routes in the practice report. A snap with an audible and a hot route counts once, under hot routes.
 
 After the whistle, **Broadcast** cuts between views of the recorded snap. Scrub or change angles to inspect the ball and first contact. When you used a move, **Decision review** also shows four simulated endings. They start at your input and use automatic steering thereafter. The practice report counts only your live snaps. Average yards after a move include any subsequent steering and contact, so they do not measure the effect of the move alone.
 

@@ -1,0 +1,16 @@
+.pairReport{margin:0 0 10px;border:1px solid var(--line);border-radius:5px;background:#14191d;font-size:12px}
+.pairReport summary{padding:9px 13px;color:#d4dde4}
+.pairReport summary::marker,.pairReport summary span{color:var(--lime)}
+.pairReport summary span{display:inline-block;margin-left:12px;font-weight:600}
+.pairReport table{width:100%;max-width:820px;border-collapse:collapse;table-layout:fixed;text-align:left}
+.pairReport th,.pairReport td{border-top:1px solid var(--line);padding:4px 13px;overflow-wrap:anywhere}
+.pairReport th{font-weight:500;color:#b8c5ce}
+.pairReport thead th{font:11px var(--mono);color:#e5edf0}
+.pairReport .different td{background:#242f20;color:var(--lime);font-weight:700}
+.pairReport p{font-size:11px;color:#aab8c3;padding:8px 13px}
+@media(max-width:540px){
+ .pairReport summary{padding:10px 8px}
+ .pairReport summary span{display:block;margin:4px 0 0 14px}
+ .pairReport th,.pairReport td{padding:5px 7px}
+ .pairReport p{padding:8px}
+}
