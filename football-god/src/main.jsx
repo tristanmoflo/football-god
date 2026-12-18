@@ -11,7 +11,7 @@ import '@fontsource/inter/latin-600.css'
 import '@fontsource/inter/latin-700.css'
 import './style.css'
 import {rows,byID,club,seasons,seasonWeek,games,gain,num,downText,result,label,matches,hosted,demo,mapped} from './data'
-import Compare,{readPair} from './Compare'
+import Compare,{readPair,initialComparison} from './Compare'
 import Practice from './drive/Practice.jsx'
 import {loadMatch,saveMatch,newMatch} from './drive/match'
 import {trialFrom} from './drive/series'
@@ -77,7 +77,7 @@ function readLocation(){
  const hash=location.hash
  const pair=readPair(hash)
  const tab=pair?'Compare':(hash==='#drive'||hash==='#match')?'Drive':reports[hash]&&(!demo||hash==='#practice')?'Insights':'Film room'
- const saved=history.state?.route===hash&&tab!=='Film room'?history.state:null
+ const saved=history.state?.route===hash&&(tab!=='Film room'||history.state.matches)?history.state:null
  const play=pair?.first||byID.get(saved?.event)||byID.get(hash.slice(1))||byID.get('W01-044')||rows[0]
  let retry=hash==='#drive'&&saved?.trial?practiceLog().rows.find(s=>trialKey(s)===saved.trial):null
  if(hash==='#drive'&&Number.isInteger(saved?.snap)){
@@ -109,6 +109,21 @@ function App(){
  const [idx,setIdx]=useState(0),[selected,setSelected]=useState('')
  const saved=entry.saved?.route===location.hash?entry.saved:null
  useLayoutEffect(()=>{
+  if(tab==='Film room'&&saved?.matches&&r.event===saved.event){
+   const menu=document.querySelector('.analysis .filmMatches')
+   const {frame,id,list,panel}=saved.matches
+   const target=Array.from(menu?.querySelectorAll('a')||[]).find(a=>a.dataset.match===id)
+   if(target){
+    menu.open=true
+    if(r.frames?.[frame])setIdx(frame)
+    menu.closest('.sideBody')?.scrollTo(0,list||0)
+    menu.closest('.analysis')?.scrollTo(0,panel||0)
+    window.scrollTo(0,saved.scroll||0)
+    target.focus({preventScroll:true})
+    target.scrollIntoView({block:'nearest'})
+    return
+   }
+  }
   if(Number.isFinite(saved?.workspace))document.querySelector('.workspace')?.scrollTo(0,saved.workspace)
   if(Number.isFinite(saved?.scroll))window.scrollTo(0,saved.scroll)
   else if(innerWidth<900)window.scrollTo(0,0)
@@ -135,6 +150,11 @@ function App(){
   if(location.hash===route)history.replaceState(state,'',route)
   else history.pushState(state,'',route)
   go(id)
+ }
+ function openCompare(){
+  const route=initialComparison(r)
+  history.pushState({route,event:r.event},'',route)
+  enter(readLocation());nav('Compare');window.scrollTo(0,0)
  }
  function openReport(name){
   const route=Object.keys(reports).find(hash=>reports[hash]===name)
@@ -184,7 +204,7 @@ function App(){
  <header>
  <button className="brand" onClick={()=>go(demo?rows[0].event:'W01-044')} aria-label="Football God home">
  <svg viewBox="0 0 58 36" fill="currentColor" width="45"><path d="M0 34 14 2h28l-3.4 7H20l-2.5 6H30l-3.2 7H14.5L9 34zM33 12h24l-3 7H38l-4 9h8l1.5-3H39l2-4.5h12L46.5 35H21.8z"/></svg><b>Football God</b></button>
- <nav>{[['Film room',Clapperboard],...(mapped.length>=2?[['Compare',Columns2]]:[]),['Drive',Gamepad2],['Insights',ChartNoAxesColumnIncreasing],['Players',Users],['Evidence',Files]].map(([k,Icon])=><button key={k} aria-current={tab===k?'page':undefined} className={tab===k?'active':''} onClick={()=>{if(k==='Drive'&&tab!=='Drive')practice();else if(k==='Insights'&&tab!==k)openReport(demo?'Practice':report);else nav(k);open(false);if(k==='Players')who(null);if(k==='Evidence')file(null)}}><Icon size={19}/>{k}</button>)}</nav>
+ <nav>{[['Film room',Clapperboard],...(mapped.length>=2?[['Compare',Columns2]]:[]),['Drive',Gamepad2],['Insights',ChartNoAxesColumnIncreasing],['Players',Users],['Evidence',Files]].map(([k,Icon])=><button key={k} aria-current={tab===k?'page':undefined} className={tab===k?'active':''} onClick={()=>{if(k==='Drive'&&tab!=='Drive')practice();else if(k==='Compare'&&tab!==k)openCompare();else if(k==='Insights'&&tab!==k)openReport(demo?'Practice':report);else nav(k);open(false);if(k==='Players')who(null);if(k==='Evidence')file(null)}}><Icon size={19}/>{k}</button>)}</nav>
  <button className="global" title="Search both seasons" onClick={()=>find(true)}><Search size={16}/><span>Search plays, players…</span><kbd>⌘ K</kbd></button>
  {hosted&&<button className="switchStudy" onClick={()=>setFolder(!folder)} title="Manage local study"><FolderOpen size={18}/></button>}
  {folder&&<section className="studyMenu"><div className="bar"><h3>Device library</h3><button onClick={()=>setFolder(false)}><X size={16}/></button></div><p>{demo?'Practice mode':rows.length.toLocaleString('en-US')+' events · '+mapped.length+' plays in 3D'}</p><p className="sub">Your study stays on this device and opens automatically here.</p>

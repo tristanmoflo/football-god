@@ -9,7 +9,14 @@ function pairURL(a,b){
  const overlap=pairedFrames(a,b).findIndex(p=>p.indices.every(i=>i>=0))
  return '#compare/'+a.event+'/'+b.event+'/phase/'+Math.max(0,overlap)
 }
-export default function FilmMatches({source,other,compare}){
+export default function FilmMatches({source,other,compare,frame}){
+ function remember(e,id){
+  if(e.defaultPrevented||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||e.button!==0)return
+  const route='#'+source.event
+  const matches={id,frame,panel:menu.current.closest('.analysis')?.scrollTop,
+    list:menu.current.closest('.sideBody')?.scrollTop}
+  history.replaceState({route,event:source.event,matches,scroll:window.scrollY},'',route)
+ }
  const shown=useMemo(()=>demo?[]:similarPlays(source,other?mapped.filter(r=>r.event!==other.event):mapped),[source,other])
  const menu=useRef(null)
  if(!shown.length)return null
@@ -33,7 +40,7 @@ export default function FilmMatches({source,other,compare}){
        menu.current.open=false
        menu.current.querySelector('summary').focus({preventScroll:true})
      }}>{content}</button>
-     return <a key={r.event} href={pair?pairURL(source,r):'#'+r.event}>{content}</a>
+     return <a key={r.event} data-match={r.event} onClick={e=>remember(e,r.event)} href={pair?pairURL(source,r):'#'+r.event}>{content}</a>
     })}
    </div>
   </div>

@@ -9,7 +9,7 @@ Use the folder button **Manage local study → Connect study** to open a compati
 | View | What to look for |
 | --- | --- |
 | Film room | Search with Cmd/Ctrl + K. Step through events with the left and right arrows. Choose **3D** to browse plays with sampled positions. |
-| Compare | Align two plays by phase or, when available, time from the snap. Expand **Compare tags** to check lineup overlap, front, coverage and route where available. **A only** and **B only** show players who were listed on just one of the two plays. Open the comparison in a new tab to bookmark it. |
+| Compare | Use **Play phase** to line up snaps or **Snap clock** to compare samples at the same recorded second. A blank side means the study has no sample for that moment. Expand **Compare tags** to check lineup overlap, front, coverage and route where available. **A only** and **B only** show players who were listed on just one of the two plays. The address updates as you change the pair or pause at a new moment. Back returns you to the same **Similar situations** card. |
 | [Study coverage](https://football-god.vercel.app/#coverage) | Find partial reviews, missing footage, sideline views and conflicting formation tags. |
 | [Rematches](https://football-god.vercel.app/#rematches) | Compare two meetings, find repeated three-play sequences and test run predictions on later games. |
 | [Box count](https://football-god.vercel.app/#box) | Filter the run rate by box count and compare pre-snap forecasts on the same held-out plays. Inspect the error difference by game and export the underlying snaps. |

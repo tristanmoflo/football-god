@@ -176,10 +176,16 @@ export function readPair(hash){
  return {first,second,sync:timed?'time':'phase',cursor:(stop||items[0]).indices,hash}
 }
 const cameras=['3D view','End zone','Overhead','Low']
-export default function Compare({row,go,bookmark,resume}){
- const original=bookmark?.first||(enabled.has(row.event)?row:mapped[0])
+export function initialComparison(row){
+ const original=enabled.has(row.event)?row:mapped[0]
  const match=presets.find(([,a,b])=>original.event===a||original.event===b)
- const other=bookmark?.second||(match?byID.get(match[1]===original.event?match[2]:match[1]):mapped.find(r=>r!==original))
+ const other=match?byID.get(match[1]===original.event?match[2]:match[1]):mapped.find(r=>r!==original)
+ const cursor=openingPair(original,other)
+ const step=pairedFrames(original,other).findIndex(p=>p.indices.every((v,i)=>v===cursor[i]))
+ return '#compare/'+original.event+'/'+other.event+'/phase/'+step
+}
+export default function Compare({row,go,bookmark,resume}){
+ const {first:original,second:other}=bookmark||readPair(initialComparison(row))
  const [pair,setPair]=useState([original,other])
  const independent=Array.isArray(resume?.independent)&&resume.independent.length===2&&pair.every((p,i)=>{
   const idx=resume.independent[i]
@@ -200,6 +206,19 @@ export default function Compare({row,go,bookmark,resume}){
  const stop=timed?(pair[0].frame_times[indices[0]]??pair[1].frame_times[indices[1]]):index
  const href='#compare/'+pair[0].event+'/'+pair[1].event+'/'+(timed?'time':'phase')+'/'+stop
  const inspect=id=>go(id,href,{camera,independent:locked?null:cursor})
+ // Keep the address copyable while seeking or replacing one side. The
+ // history entry preceding this comparison still points to the film list.
+ useEffect(()=>{
+  if(run||!location.hash.startsWith('#compare/'))return
+  const filters={camera,independent:locked?null:cursor}
+  const prior=history.state?.route===location.hash?history.state:{}
+  if(location.hash===href&&JSON.stringify(prior.filters)===JSON.stringify(filters))return
+  try{
+   history.replaceState({...prior,route:href,event:pair[0].event,filters},'',href)
+  }catch{
+   // Browsers can throttle history writes during rapid scrubbing.
+  }
+ },[href,locked,cursor,camera,run])
  function changeSync(mode){
   play(false)
   const side=indices[0]>=0?0:1

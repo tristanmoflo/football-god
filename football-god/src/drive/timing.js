@@ -69,11 +69,13 @@ export function bestRead(choices,preferred){
 export function readLabel(v,tryPlay=false){
  if(tryPlay)return v.touch?'2PT':'NO'
  if(v.touch)return 'TD'
- if(v.turnover)return 'INT'
+ if(v.turnover)return v.spot===0?'PICK 6':'INT'
  if(v.safety)return 'SFY'
  if(v.play==='Incomplete')return 'INC'
  if(v.play==='Broken up')return 'PBU'
  if(v.play==='Sack')return 'SACK'
+ // A rounded gain can appear to reach the line to gain on fourth down.
+ if(v.downs)return 'SHORT'
  const y=Math.round(v.gain)
  return (y>0?'+':'')+y
 }

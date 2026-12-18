@@ -67,6 +67,26 @@ while(!attempt.throw){
 const attempts=compareThrows(attempt)
 assert.deepEqual(attempts.map(a=>readLabel(a.verdict,true)),['NO','NO','2PT','2PT','2PT'])
 assert(attempts.every(a=>a.frames.every(f=>f.tryPlay)))
+
+// Use the engine's exact spot before displaying rounded yards or points.
+function gridThrow(concept,seed,target,command=139,tryPlay=false){
+ const start=makeSnap({concept,seed,scheme:0,spot:tryPlay?98:1,down:tryPlay?1:4,distance:tryPlay?2:10})
+ start.tryPlay=tryPlay
+ return timedThrow({start,inputs:[]},{command,time:(command+Math.ceil(.18/TICK))*TICK},target).verdict
+}
+const short=gridThrow(6,17,5)
+assert(short.downs&&Math.round(short.gain)===10)
+assert.equal(readLabel(short),'SHORT')
+assert.equal(readLabel(gridThrow(6,17,2)),'PBU')
+const pickSix=gridThrow(0,2,3)
+assert(pickSix.turnover&&pickSix.spot===0)
+assert.equal(readLabel(pickSix),'PICK 6')
+assert.equal(readLabel(pickSix,true),'NO')
+const endZonePick=gridThrow(2,1017,1,201,true)
+assert(endZonePick.turnover&&endZonePick.spot===100)
+assert.equal(readLabel(endZonePick),'INT')
+assert.equal(readLabel(endZonePick,true),'NO')
+
 const gain={gain:9},pick={gain:44,turnover:true},first={gain:1,first:true},td={gain:1,touch:true}
 assert(compareOutcome(td,first)<0&&compareOutcome(first,gain)<0&&compareOutcome(gain,pick)<0)
 assert.equal(bestRead([{i:1,verdict:first},{i:2,verdict:first}],2).i,2)

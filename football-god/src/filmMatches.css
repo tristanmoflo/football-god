@@ -18,3 +18,11 @@
 .pairedMatches summary{justify-content:start}
 .pairedMatches summary span{margin-left:7px}
 .pairedMatches summary:after{margin-left:auto}
+@media(max-width:1050px){
+ .filmMatches summary,.matchChoices>:is(a,button){font-size:14px}
+ .filmMatches p,.filmMatches summary span,.matchChoices span,.matchChoices small{font-size:12px}
+}
+@media(min-width:561px) and (max-width:800px){
+ .analysis .sideBody:has(.filmMatches){display:block}
+ .analysis .matchChoices{grid-template-columns:1fr 1fr}
+}
