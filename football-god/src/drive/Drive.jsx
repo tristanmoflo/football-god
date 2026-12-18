@@ -114,6 +114,11 @@ export default function Drive({row,go,blocked,retry,report,match,startGame,saved
     if(!ready||!drill||!shortCalls.includes(concept))return
     selectCall(true)
     chooseCall({...drill.config,concept})
+    if(matchMedia('(max-width:950px)').matches)requestAnimationFrame(()=>{
+      snapButton.current?.focus({preventScroll:true})
+      if(innerHeight<=430&&innerWidth>innerHeight)mount.current?.scrollIntoView({block:'start'})
+      else snapButton.current?.parentElement.scrollIntoView({block:'nearest'})
+    })
   }
   function chooseCall(config){
     if(!config||g.s.phase!=='ready')return
