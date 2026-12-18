@@ -2,6 +2,8 @@ import React,{useEffect,useRef,useState} from 'react'
 import {ArrowRight,ArrowUpRight,Camera,Map,Moon,Pause,Play,RotateCcw,Sun,Timer,Volume2,VolumeX} from 'lucide-react'
 import {makeSnap,snap,tick,TICK,PRESSURE_YARDS,throwTo,nearest,names,calls,capture,compareThrows} from './engine'
 import {compareCoverages,skillMove,recordMoment} from './engine'
+import {SplitButton,DecisionSplit} from './DecisionSplit.jsx'
+import {hasDecisions} from './decisions.js'
 import Timing from './Timing.jsx'
 import {ShortHeader,Edge,Choice,ShortReview,ShortFoot} from './Short.jsx'
 import {options as shortCalls,size as seriesSize,readEdge} from './short'
@@ -74,6 +76,7 @@ export default function Drive({row,go,blocked,retry,report,match,startGame,saved
   const presets=valid(row)?[{name:'From '+row.event,spot:startAt(row),down:+row.down,distance:+row.dist},...choices]:choices
   // Practice records from before explicit shells used the original four-call cycle.
   const starts=retry?[{...retry,scheme:retry.scheme??retry.seed%4,name:'Retry snap'},...presets]:presets
+  const [split,compare]=useState(false)
   const [pan,lookSide]=useState(0)
   const [chosen,selectCall]=useState(false)
   const [start,choose]=useState(0),[night,lights]=useState(true),[view,setView]=useState('Wide')
@@ -116,10 +119,11 @@ export default function Drive({row,go,blocked,retry,report,match,startGame,saved
     if(canvas.current)drawMap(canvas.current,a)
   }
   function load(config){
+    compare(false)
     openMenu(null);lookSide(0)
     if(!g.beforeHit&&(view==='Ball cam'||view==='Broadcast'||view==='Spacing'||view==='Pass rush'||view==='Player cam'))setView('Wide')
     if(g.beforeHit){setView(g.beforeHit.view);tempo(g.beforeHit.speed);g.beforeHit=null}
-    g.s=startSnap(config,match);g.drop=null;g.alt=null;g.choices=null;g.release=null;g.cutPoint=null;g.moves=null;g.routeChoices=null;g.replay=-1;g.record=[];g.paused=false;g.remainder=0;g.queued=0
+    g.s=startSnap(config,match);g.drop=null;g.alt=null;g.choices=null;g.release=null;g.cutPoint=null;g.moves=null;g.routeChoices=null;g.replay=-1;g.record=[];g.actual=[];g.paused=false;g.remainder=0;g.queued=0
     keyboard.current.clear();controls.current={};draw();update()
   }
   function pickShort(concept){
@@ -176,7 +180,8 @@ export default function Drive({row,go,blocked,retry,report,match,startGame,saved
     if(!skillMove(g.s,kind))return
     // The input can occur between scheduled frames or on the tick of a handoff.
     if(g.record.at(-1)?.step===g.s.step)g.record.pop()
-    g.record.push(capture(g.s))
+    g.actual[g.s.step]=capture(g.s)
+    g.record.push(g.actual[g.s.step])
     g.cutPoint=origin
     update()
   }
@@ -210,7 +215,7 @@ export default function Drive({row,go,blocked,retry,report,match,startGame,saved
     if(!g.s.kick&&!g.s.defend&&!calls[g.s.concept].run)g.drop={start:capture(g.s),inputs:[]}
     sound.current?.update(g.s)
     revealField()
-    g.last=performance.now();g.remainder=0;g.record=[capture(g.s)];g.paused=false
+    g.last=performance.now();g.remainder=0;g.record=[capture(g.s)];g.actual=[g.record[0]];g.paused=false
     update()
   }
   function target(i){
@@ -320,7 +325,10 @@ export default function Drive({row,go,blocked,retry,report,match,startGame,saved
             else if(pref.current.match)pref.current.match.finish(g.s)
             else recordPractice(g.s,g.cutPoint,g.choices)
           }
-          if(recordMoment(g.s))g.record.push(capture(g.s))
+          // Keep the live snap at physics resolution only until the next
+          // snap. Ordinary replay and saved game records stay compact.
+          if(!g.s.kick)g.actual[g.s.step]=capture(g.s)
+          if(recordMoment(g.s))g.record.push(g.actual[g.s.step]??capture(g.s))
         }
       }
       draw()
@@ -402,6 +410,8 @@ export default function Drive({row,go,blocked,retry,report,match,startGame,saved
   const action=calls[s.concept],finished=s.verdict
   const pass=!s.kick&&!s.defend&&!action.run&&(s.phase==='read'||s.phase==='snap'||s.phase==='fake')
   const alt=g.alt
+  const compareReady=dead&&hasDecisions(g,drill)
+  const compareSnap=()=>{g.paused=true;compare(true)}
   const routeReplay=alt?.kind==='hot'||alt?.kind==='stock'
   const moveReplay=g.moves?.includes(alt)
   const now=alt?'What if · '+(alt.name||names[alt.i]):review?'Replay':g.paused&&live?'Paused':
@@ -411,6 +421,7 @@ export default function Drive({row,go,blocked,retry,report,match,startGame,saved
   const pressure=shown.phase==='read'?nearest(shown,0).distance:null
   const fromFilm=start===(retry?1:0)&&valid(row)
   return <div className={'drive'+(drill?' shortDrive':'')} data-choosing={!!drill&&ready}>
+    {split&&<DecisionSplit game={g} drill={drill} display={display} night={night} match={match} close={()=>{if(!review)g.paused=false;compare(false)}}/>}
     <div className="driveHeader">
       {drill?<ShortHeader {...{drill,live}}/>:match?<MatchHeader {...{match,shown,live,review}}/>:<><h1>Drive lab</h1>
       <div className="driveRoles" role="group" aria-label="Side of ball">
@@ -462,6 +473,7 @@ export default function Drive({row,go,blocked,retry,report,match,startGame,saved
               {s.throw&&!fallback&&<button onClick={reviewFlight}><Camera size={15}/>Flight</button>}
               {s.contact&&!fallback&&<button onClick={reviewHit}><Camera size={15}/>Tackle</button>}
             </div>
+            {compareReady&&<SplitButton open={compareSnap}/>}
             {!fallback&&<div className="inspectTools">
               <button onClick={inspectPlayer}><Camera size={14}/>Player cam</button>
               {!s.kick&&<button className="inspectSpacing" onClick={inspectSpacing}><Map size={14}/>Inspect spacing</button>}
@@ -499,6 +511,7 @@ export default function Drive({row,go,blocked,retry,report,match,startGame,saved
           'Snap with Space. Pass with 1–5 or tap a target. Steer with WASD, arrows or a drag on the field. The runner advances automatically. Press P to pause.'}</p>
       </div>
       <aside className="driveSide">
+        {compareReady&&review&&<SplitButton open={compareSnap}/>}
         {watching&&<PlayerReport branch={alt?now:null} frames={tape(g)} index={g.replay} lens={lens} jump={jumpToMoment}/>}
         {drill&&!finished&&<Edge {...{s,drill,chosen}}/>}
         {drill?.row&&finished&&<ShortReview {...{s,drill,alt}} replay={a=>replayAt(0,false,a)}/>}

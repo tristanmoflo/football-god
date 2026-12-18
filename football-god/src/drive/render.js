@@ -1,3 +1,4 @@
+import {splitCamera} from './splitCamera.js'
 import {lineView,rushOverlay} from './rushCam.js'
 import {aperture} from './aperture.js'
 import {playerCamera} from './playerLens.js'
@@ -119,7 +120,9 @@ export function gameView(el,initial){
   const aim=new T.Vector3(),eye=new T.Vector3(),temp=new T.Vector3(),target=new T.Vector3()
   let w=1,h=1,lastNight,paths,showing,lastTime=0,lastView,lastState
   const badges=[...el.querySelectorAll('[data-player]')]
+  let paired=false
   function resize(){
+    if(paired)return
     w=el.clientWidth||1;h=el.clientHeight||1
     renderer.setPixelRatio(Math.min(1.5,devicePixelRatio,Math.sqrt(2350000/(w*h))))
     renderer.setSize(w,h,false);cam.aspect=w/h
@@ -128,7 +131,10 @@ export function gameView(el,initial){
   }
   function draw(s,view,night,trace=false,frames=null,match=null,focus=0,reset=false,options={}){
     const {pending=false,pan=0}=options
-    lastState={args:[s,view,night,trace,frames,match,focus],options}
+    if(!options.split){
+      lastState={args:[s,view,night,trace,frames,match,focus],options}
+      if(paired)return
+    }
     const first=view==='Helmet'
     const mounted=first?wearer(s):-1
     const measuring=view==='Spacing'&&!!frames&&!s.kick
@@ -146,13 +152,13 @@ export function gameView(el,initial){
       actors=createSquads()
     }
     if(lastNight!==night){lights.set(night);lastNight=night}
-    if(showing!==s.paths){
+    if(!options.split&&showing!==s.paths){
       if(paths){scene.remove(paths);free(paths)}
       paths=routeArt(s)
       scene.add(paths);showing=s.paths
       reset=true
     }
-    paths.visible=ready&&!pending&&!s.defend&&!s.kick&&!directing
+    if(paths)paths.visible=ready&&!pending&&!s.defend&&!s.kick&&!directing
     los.visible=gain.visible=!s.kick&&!directing&&!isolated
     highlight.visible=los.visible&&!passRush&&!measuring&&!isolated
     los.position.x=s.spot;gain.position.x=s.spot+s.distance
@@ -272,6 +278,7 @@ export function gameView(el,initial){
       eye.set(k.launch-10*zoom+reach*((s.ball.x-k.launch)*.67+4*zoom),4.7+lift*.83,2.4*(1-reach))
       target.set(Math.max(k.launch+4,s.ball.x+3),Math.max(1.6,s.ball.y+.7),s.ball.z)
     }
+    if(view==='Follow'||view==='Locked')splitCamera(s,view==='Locked'?options.other:null,cam.aspect,eye,target)
     if(measuring)overhead(s,cam.aspect,eye,target)
     if(!measuring&&eye.x< -9.4){eye.y+=-9.4-eye.x;eye.x=-9.4}
     const fov=passRush?lineView(s,rush,cam.aspect,eye,target):first?helmetPose(s,actors[mounted].userData.helmet,cam.aspect,eye,target,pan):
@@ -296,7 +303,7 @@ export function gameView(el,initial){
       {...s,scoreboard:match?.m||null})
     placeCrew(s,cam.position)
     edge.visible=!!teaching&&!frames&&ready
-    if(teaching){
+    if(teaching&&!options.split){
       const key=s.players[+teaching.dataset.shortSpot]
       edge.position.set(key.x,.073,key.z)
       temp.set(key.x,2.38,key.z).project(cam)
@@ -309,6 +316,7 @@ export function gameView(el,initial){
       glass.render(scene,cam,aim)
     }else renderer.render(scene,cam)
     lastView=view;lastTime=s.time
+    if(options.split)return
     const label=el.querySelector('[data-defender]')
     if(label){
       temp.set(selected.x,2.38,selected.z).project(cam)
@@ -357,10 +365,50 @@ export function gameView(el,initial){
       marks.push([left,top])
     }
   }
+  // Temporarily move this canvas into the comparison. Render both tapes
+  // with the same stadium, shadows and 22 rigs, without opening new WebGL
+  // contexts. Each pane is a complete pose at the selected simulation tick.
+  function sideBySide(stage){
+    paired=true
+    stage.prepend(canvas)
+    let W=0,H=0
+    return {
+     show(pair,tapes,view,night,match,stacked){
+      if(W!==stage.clientWidth||H!==stage.clientHeight){
+       W=stage.clientWidth||1;H=stage.clientHeight||1
+       renderer.setPixelRatio(Math.min(1.5,devicePixelRatio,Math.sqrt(2350000/(W*H))))
+       renderer.setSize(W,H,false)
+      }
+      const left=Math.round(W/2),bottom=Math.floor(H/2)
+      const panes=stacked?[[0,bottom,W,H-bottom],[0,0,W,bottom]]:[[0,0,left,H],[left,0,W-left,H]]
+      renderer.setScissorTest(true)
+      try{
+       panes.forEach((rect,i)=>{
+        renderer.setViewport(...rect);renderer.setScissor(...rect)
+        cam.aspect=rect[2]/Math.max(1,rect[3]);cam.updateProjectionMatrix()
+        const frame=pair[i]
+        // The trajectory layers retain their original 30 Hz sample
+        // spacing, including the current intermediate physics tick.
+        const trailFrames=tapes[i].frames.filter(f=>f.step%4===0||f===frame)
+        draw(frame,view,night,true,trailFrames,match,frame.releaseInfo?.target||0,true,
+          {split:true,other:pair[1-i],rush:tapes[i].rush})
+       })
+      }finally{
+       renderer.setScissorTest(false)
+       renderer.setViewport(0,0,W,H)
+      }
+     },
+     dispose(){
+      paired=false
+      el.prepend(canvas)
+      resize()
+     }
+    }
+  }
   el.prepend(canvas)
   const observer=new ResizeObserver(resize);observer.observe(el)
   resize()
-  return {draw,get facing(){return {x:aim.x-cam.position.x,z:aim.z-cam.position.z}},dispose(){
+  return {draw,sideBySide,get facing(){return {x:aim.x-cam.position.x,z:aim.z-cam.position.z}},dispose(){
     observer.disconnect()
     if(paths)free(paths)
     turf.dispose()
