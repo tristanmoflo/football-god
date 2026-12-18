@@ -148,6 +148,18 @@ const presets=[
  ['Arizona · McCaffrey gains five twice on third down, angle vs hitch','2025-REG-03-055','2025-REG-03-074','shared'],
  ['Arizona · Pineiro ties from 38 and takes the lead from 51','2025-REG-03-056','2025-REG-03-076','shared'],
  ['Arizona · McCaffrey on two 2.4-second throws, 2 vs 13 yards after catch','2025-REG-03-074','2025-REG-03-081','shared'],
+ ['Arizona · Third and ten, Pearsall and Bourne on digs','2025-REG-03-066','2025-REG-03-084','shared'],
+ ['Arizona · Harrison on first down, two deep digs against Cover 3','2025-REG-03-088','2025-REG-03-127','shared'],
+ ['Arizona · Same 11 on third down, 13 air yards vs one','2025-REG-03-090','2025-REG-03-101','shared'],
+ ['Arizona · Conner and McBride gain 15 and 14 after the catch, one first down','2025-REG-03-009','2025-REG-03-093','shared'],
+ ['Arizona · Fourth down, Wilson at the sticks vs Pearsall deep','2025-REG-03-096','2025-REG-03-122','shared'],
+ ['Arizona · Follow the outside blocks for Benson and McCaffrey','2025-REG-03-098','2025-REG-03-106','shared'],
+ ['Arizona · Same 22, Ryland from 34 and 28 yards','2025-REG-03-046','2025-REG-03-102','shared'],
+ ['Arizona · Pearsall on two 18-yard digs, Cover 1 vs 2-Man','2025-REG-03-049','2025-REG-03-104','shared'],
+ ['Arizona · Same 11 for Jones, Bourne inside vs Pearsall outside','2025-REG-03-084','2025-REG-03-110','shared'],
+ ['Arizona · Pearsall against Cover 1, out at ten yards vs go at 28','2025-REG-03-110','2025-REG-03-122','shared'],
+ ['Arizona · Goal to go at the one, McCaffrey swing vs Juszczyk out','2025-REG-03-114','2025-REG-03-124','shared'],
+ ['Arizona · Fourth down at the Arizona one, SF throws and Arizona punts','2025-REG-03-114','2025-REG-03-118','shared'],
  ['Miami · three rushers vs seven, catch vs grounding','W02-111','W02-114','shared']
 ].filter(([,a,b])=>[a,b].every(id=>enabled.has(id)))
 // Some cuts start at different points in the play. Open these pairs on
