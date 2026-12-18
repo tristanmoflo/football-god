@@ -15,6 +15,10 @@ function outcome(v,attempt){
  if(v.turnover||v.safety||v.touch)return v.title
  return v.play+' · '+gain(v.gain)+(v.first?' · 1st':v.downs?' · Downs':'')
 }
+function rusherGap(s,i){
+ const qb=s.players[0],p=s.players[i]
+ return '#'+p.number+' to QB · '+Math.hypot(p.x-qb.x,p.z-qb.z).toFixed(1)+' yd'
+}
 function measure(s){
  if(s.verdict)return 'Whistle · '+clock(s.time)
  if(s.phase==='flight')return names[s.target]+' · '+nearest(s,s.target).distance.toFixed(1)+' yd to defense'
@@ -156,7 +160,7 @@ export function DecisionSplit({game,drill,night,match,display,close,head,lesson,
     {frames.map((s,i)=><div className={'dsPane ds'+(i?'B':'A')} key={i}>
      {flat&&<Radar state={s} frames={tapes[i].frames} end={tapes[i].frames.indexOf(s)}/>}
      <div><b>{i?'B':'A'}</b><strong>{describeFrame(s)}</strong><small>{exact(s.time)}</small></div>
-     <span>{!flat&&camera==='Pass rush'&&'#'+s.players[tapes[i].rush].number+' · '}{measure(s)}</span>
+     <span>{!flat&&camera==='Pass rush'?rusherGap(s,tapes[i].rush):measure(s)}</span>
     </div>)}
    </div>
    <div className="dsScrub">

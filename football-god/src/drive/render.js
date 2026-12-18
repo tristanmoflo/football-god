@@ -281,7 +281,7 @@ export function gameView(el,initial){
     if(view==='Follow'||view==='Locked')splitCamera(s,view==='Locked'?options.other:null,cam.aspect,eye,target)
     if(measuring)overhead(s,cam.aspect,eye,target)
     if(!measuring&&eye.x< -9.4){eye.y+=-9.4-eye.x;eye.x=-9.4}
-    const fov=passRush?lineView(s,rush,cam.aspect,eye,target):first?helmetPose(s,actors[mounted].userData.helmet,cam.aspect,eye,target,pan):
+    const fov=passRush?lineView(s,rush,options.rushAspect??cam.aspect,eye,target,options.other,options.otherRush):first?helmetPose(s,actors[mounted].userData.helmet,cam.aspect,eye,target,pan):
       isolated?playerCamera(s,isolated,cam.aspect,eye,target,renderer.domElement.clientHeight):directing?broadcast(frames,s,cam.aspect,eye,target):43
     const near=first?.044:.12
     if(cam.fov!==fov||cam.near!==near){cam.fov=fov;cam.near=near;cam.updateProjectionMatrix()}
@@ -381,6 +381,8 @@ export function gameView(el,initial){
       }
       const left=Math.round(W/2),bottom=Math.floor(H/2)
       const panes=stacked?[[0,bottom,W,H-bottom],[0,0,W,bottom]]:[[0,0,left,H],[left,0,W-left,H]]
+      // When dimensions are odd, frame both pockets for the narrower pane.
+      const rushAspect=stacked?W/(H-bottom):Math.max(1,W-left)/H
       renderer.setScissorTest(true)
       try{
        panes.forEach((rect,i)=>{
@@ -391,7 +393,7 @@ export function gameView(el,initial){
         // spacing, including the current intermediate physics tick.
         const trailFrames=tapes[i].frames.filter(f=>f.step%4===0||f===frame)
         draw(frame,view,night,true,trailFrames,match,frame.releaseInfo?.target||0,true,
-          {split:true,other:pair[1-i],rush:tapes[i].rush})
+          {split:true,other:pair[1-i],rush:tapes[i].rush,otherRush:tapes[1-i].rush,rushAspect})
        })
       }finally{
        renderer.setScissorTest(false)

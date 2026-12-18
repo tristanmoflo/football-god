@@ -113,7 +113,17 @@ const presets=[
  ['Saints · Pearsall and Bourne over the middle','2025-REG-02-111','2025-REG-02-114','shared'],
  ['Miami and New Orleans · red zone scores against five','W02-073','2025-REG-02-108','shared'],
  ['Seattle and New Orleans · field goal setups','2025-REG-01-081','2025-REG-02-118','shared'],
- ['Saints · four shared linemen, quick out vs sack','2025-REG-02-075','2025-REG-02-022','shared']
+ ['Saints · four shared linemen, quick out vs sack','2025-REG-02-075','2025-REG-02-022','shared'],
+ ['Seattle · Smith-Njigba wheels against Cover 4','2025-REG-01-028','2025-REG-01-074','shared'],
+ ['Seattle · same 22, dig vs deep out','2025-REG-01-155','2025-REG-01-156','shared'],
+ ['Seattle · out vs go from the same spot','2025-REG-01-156','2025-REG-01-157','shared'],
+ ['Saints · second down, two throws behind the line','2025-REG-02-100','2025-REG-02-123','shared'],
+ ['Saints · two scores from the three','2025-REG-02-108','2025-REG-02-148','shared'],
+ ['Saints · Olave hitch vs wheel against Cover 1','2025-REG-02-121','2025-REG-02-147','shared'],
+ ['Miami and New Orleans · 17 air yards on third-and-11','W02-083','2025-REG-02-131','shared'],
+ ['Miami · Douglas on third down','W02-063','W02-118','shared'],
+ ['Miami · two ways to move the chains on third-and-four','W02-111','W02-131','shared'],
+ ['Miami · three rushers vs seven, catch vs grounding','W02-111','W02-114','shared']
 ].filter(([,a,b])=>[a,b].every(id=>enabled.has(id)))
 // Some cuts start at different points in the play. Open these pairs on
 // the first sample visible on both sides, leaving earlier frames seekable.

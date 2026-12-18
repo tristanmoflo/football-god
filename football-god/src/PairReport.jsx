@@ -7,6 +7,7 @@ import {linePeers} from './lineStudy.js'
 import './PairReport.css'
 
 const scrimmage=new Set(['Run','Catch','Incomplete','INT','Scramble','Sack'])
+const passes=new Set(['Catch','Incomplete','INT'])
 const count=(v,min=1)=>/^\d+$/.test(v)&&+v>=min&&+v<=11?+v:null
 const tag=v=>v?.replaceAll('_',' ').toLowerCase().replace(/^\w/,c=>c.toUpperCase())
 const flag=v=>v==='TRUE'?'Yes':v==='FALSE'?'No':undefined
@@ -28,6 +29,31 @@ function chartFor(r){
  const [year,week,...teams]=chart.game.split('_')
  if(+year===r.season&&+week===+r.w&&teams.length===2&&teams.includes('SF')&&
     teams.map(club).includes(club(r.opp)))return chart
+}
+
+const targets=new Map()
+const yards=v=>/^-?\d+$/.test(v)?+v:null
+function targetFor(r){
+ if(!r.pid||!r.game_id||!passes.has(r.k))return
+ if(!targets.has(r.season)){
+  const index=new Map()
+  for(const e of readTable(r.season===2025?'2025/Events.csv':'Events.csv')){
+   if(+e.season!==r.season||e.official_event!=='1'||!passes.has(e.type)||!e.receiver_player_name)continue
+   const key=e.game_id+'/'+e.source_play_id
+   const air=yards(e.air_yards),yac=yards(e.yards_after_catch),credit=yards(e.receiving_yards)
+   const lateral=e.lateral_reception==='1'?true:e.lateral_reception==='0'?false:null
+   // On a lateral the first receiver's credit can differ from the play's net gain.
+   const split=e.type==='Catch'&&air!=null&&yac!=null&&air+yac===credit
+   index.set(key,index.has(key)?null:{event:e.event,team:e.team,type:e.type,
+    receiver:e.receiver_player_name,air,credit,lateral,yac:split?yac:null})
+  }
+  targets.set(r.season,index)
+ }
+ const t=targets.get(r.season).get(r.game_id+'/'+r.pid)
+ if(!t||t.event!==r.event||t.type!==r.k||club(t.team)!==club(r.t))return
+ if(r.k==='Catch'&&!t.lateral&&r.y!==t.credit)return
+ return {Target:t.receiver,'Air yards':t.air,YAC:t.yac,
+  Lateral:t.yac==null||t.lateral==null?null:t.lateral?'Yes':'No'}
 }
 
 // Jersey numbers, names and the number of people visible in a frame
@@ -79,7 +105,7 @@ function tags(r){
  out.Coverage=tag(p.defense_coverage_type)
  out.Pressure=flag(p.was_pressure)
  out['Man / zone']=({ZONE_COVERAGE:'Zone',MAN_COVERAGE:'Man'})[p.defense_man_zone_type]
- if(['Catch','Incomplete','INT'].includes(r.k)){
+ if(passes.has(r.k)){
   out.Route=tag(p.route)
   if(+p.time_to_throw>0)out['Time to throw']=p.time_to_throw+' s'
  }
@@ -120,8 +146,9 @@ function LineLink({pair,openLine}){
 }
 function PairReport({pair,openLine}){
  if(!pair.every(r=>!r.exclude&&r.t&&scrimmage.has(r.k)))return null
- const [a,b]=pair.map(tags)
- const fields=Object.keys(a).filter(k=>known(a[k])&&known(b[k]))
+ const [a,b]=pair.map(r=>({...tags(r),...targetFor(r)}))
+ const fields=Object.keys(a).filter(k=>known(a[k])&&known(b[k])&&
+  (k!=='Lateral'||a[k]==='Yes'||b[k]==='Yes'))
  const shared=sharedPersonnel(...pair)
  const changes=shared.filter(({delta})=>delta.out.length)
  if(!fields.length&&!shared.length)return null
@@ -139,6 +166,9 @@ function PairReport({pair,openLine}){
   {openLine&&<LineLink pair={pair} openLine={openLine}/>}
   <p>{fields.length>0||pair.some(r=>r.season===2025)?'FTN via nflverse. ':''}
    {shared.length&&pair.some(r=>r.season===2026)?'NFL Pro lineups. ':''}
+   {fields.includes('Target')&&'Targets and yardage from nflverse play-by-play. '}
+   {fields.includes('YAC')&&'YAC is yards after catch. '}
+   {fields.includes('YAC')&&fields.includes('Lateral')&&'On laterals, YAC covers the first receiver only. '}
    {fields.length>0&&'Only shared fields appear. Highlighted values differ.'}</p>
  </details>
 }

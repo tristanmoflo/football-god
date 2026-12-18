@@ -12,10 +12,15 @@ export function rushLeader(frames){
  }
  return marker
 }
-export function lineView(s,i,aspect,eye,target){
+export function lineView(s,i,aspect,eye,target,other,j=i){
  const qb=s.players[0],r=s.players[i]
- const x=(qb.x+r.x)*.5,z=(qb.z+r.z)*.5
- const run=Math.abs(qb.x-r.x),width=Math.abs(qb.z-r.z)
+ // In a split replay, give the two pockets one field of view. The camera
+ // must not zoom toward a free rusher on just one side of the comparison.
+ const qb2=other?other.players[0]:qb,r2=other?other.players[j]:r
+ const backX=Math.min(qb.x,r.x,qb2.x,r2.x),frontX=Math.max(qb.x,r.x,qb2.x,r2.x)
+ const left=Math.min(qb.z,r.z,qb2.z,r2.z),right=Math.max(qb.z,r.z,qb2.z,r2.z)
+ const x=(backX+frontX)*.5,z=(left+right)*.5
+ const run=frontX-backX,width=right-left
  // The axis behind the pocket rotates toward vertical near the end line.
  const distance=Math.max(9,run*1.52+5.7,(width+5.7)*1.58/aspect)
  const back=Math.max(.08,Math.min(x+9.25,distance*.68))
