@@ -122,7 +122,7 @@ export function gameView(el,initial){
       scene.add(paths);showing=s.paths
       reset=true
     }
-    paths.visible=ready
+    paths.visible=ready&&!s.defend
     los.position.x=s.spot;gain.position.x=s.spot+s.distance
     for(const p of s.players){
       const actor=actors[p.i]
@@ -139,7 +139,8 @@ export function gameView(el,initial){
       shadows[p.i].position.set(p.x,.015,p.z)
     }
     const tracked=s.players[s.carrier>=0?s.carrier:s.target]
-    highlight.position.set(tracked.x,.046,tracked.z)
+    const selected=s.defend?s.players[s.defender]:tracked
+    highlight.position.set(selected.x,.046,selected.z)
     ball.position.set(s.ball.x,s.ball.y,s.ball.z)
     shadow.position.set(s.ball.x,.022,s.ball.z)
     trail.count=0
@@ -184,8 +185,23 @@ export function gameView(el,initial){
       const behind=Math.min(need*.925,31,Math.max(7,x+8.7))
       eye.set(x-behind,Math.sqrt(Math.max(8.5**2,need**2-behind**2))+1.35,z)
     }
+    if(s.defend){
+      // Look through the secondary toward the offense. Keep the selected
+      // defender and the action in view unless the player chooses a tight angle.
+      const focusX=inPlay?x:s.spot+2.5
+      const focusZ=inPlay?z:0
+      const cx=close?selected.x:(focusX+selected.x)*.5
+      const cz=close?selected.z:(focusZ+selected.z)*.5
+      const span=Math.hypot((selected.x-focusX)*.72,(selected.z-focusZ)/cam.aspect)
+      const reach=close?9*offset:Math.max(inPlay?15*offset:Math.max(24,46/cam.aspect),span*1.72+8)
+      const back=Math.max(.4,Math.min(31,reach*.88,108.7-cx))
+      const lift=Math.sqrt(Math.max(0,reach**2-back**2))
+      target.set(cx-(close?4.8:1.6),.7,cz)
+      eye.set(cx+back,lift+1,cz)
+    }
     if(view==='Sky'){
-      target.set(x+4,0,z);eye.set(x+3.99,Math.max(40,52/cam.aspect),z)
+      const mid=s.defend?(x+selected.x)/2:x+4
+      target.set(mid,0,z);eye.set(mid+(s.defend?.01:-.01),Math.max(40,52/cam.aspect),z)
     }
     if(view==='Sideline'){
       target.set(x+3,1,z);eye.set(x-4,10,z+23*offset)
@@ -200,10 +216,17 @@ export function gameView(el,initial){
     lights.key.position.set(x-21,35,z-16)
     renderer.render(scene,cam)
     lastView=view;lastTime=s.time
+    const label=el.querySelector('[data-defender]')
+    if(label){
+      temp.set(selected.x,2.38,selected.z).project(cam)
+      label.style.left=clamp(w*(temp.x+1)/2,56,w-56)+'px'
+      label.style.top=clamp(h*(1-temp.y)/2,69,h-49)+'px'
+      label.hidden=!s.defend||s.phase==='dead'
+    }
     const marks=[]
     for(const badge of badges){
       const i=+badge.dataset.player,p=s.players[i]
-      const visible=!calls[s.concept].run&&['ready','snap','read'].includes(s.phase)
+      const visible=!s.defend&&!calls[s.concept].run&&['ready','snap','read'].includes(s.phase)
       badge.hidden=!visible
       if(!visible)continue
       temp.set(p.x,2.38,p.z).project(cam)

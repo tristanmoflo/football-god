@@ -53,3 +53,21 @@
 .driveDebrief .originalReplay{margin:10px 0 0}
 @media(max-width:670px){.driveAlternates button{min-height:44px}}
 .driveControls .trace[aria-pressed=true]{color:var(--lime);border-color:#86ae40}
+.driveRoles{display:flex;padding:3px;border-radius:4px;background:#1a2229;border:1px solid #394550}
+.driveRoles button{font:italic 700 16px var(--display);text-transform:uppercase;padding:3px 12px;color:#b1bfcb;border-radius:3px}
+.driveRoles button[aria-pressed=true]{background:var(--lime);color:#152108;opacity:1}
+.defenseControls{display:flex;flex:1;align-items:stretch;gap:8px;min-width:0;height:40px}
+.defenseControls>button,.defenseControls>select{flex:1;font-size:13px;font-weight:600;min-width:0}
+.defenseControls kbd{font:600 10px var(--mono);border:1px solid #63724d;color:var(--lime);border-radius:3px;padding:2px 4px}
+.controlTag{position:absolute;z-index:2;pointer-events:none;transform:translate(-50%,-100%) skew(-5deg);background:var(--lime);color:#0e1908;font:italic 700 16px var(--display);text-transform:uppercase;border-radius:3px;white-space:nowrap;box-shadow:0 2px 8px #0007;padding:2px 9px}
+.controlTag:after{content:'';position:absolute;left:calc(50% - 5px);top:99%;border:5px solid transparent;border-top-color:var(--lime)}
+@media(max-width:1210px){.driveMode{display:none}.defenseControls kbd{display:none}}
+@media(max-width:820px){.driveHeader{flex-wrap:wrap}.driveRoles button{font-size:14px;padding-inline:8px}}
+@media(max-width:620px){
+ .driveHeader .driveRoles{order:0}.driveOptions{margin-left:auto!important}
+ .driveControls:has(.defenseControls){row-gap:7px}.driveControls .defenseControls{flex-basis:100%}
+ .defenseControls{gap:4px}.defenseControls>button,.defenseControls>select{padding:4px 2px;font-size:11px}.defenseControls>select{flex:1.25}
+ .driveControls:has(.defenseControls)>button{flex:1}
+ .driveHud{font-size:14px}.controlTag{font-size:13px}
+}
+@media(max-width:420px){.defensiveCalls button{white-space:normal}}

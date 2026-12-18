@@ -8,7 +8,7 @@ const ratio=(a,b)=>b?a+' / '+b:'—'
 const decimal=n=>n==null?'—':n.toFixed(1)
 const avg=(val,suffix='')=>val==null?'—':decimal(val)+suffix
 const signed=v=>(v>0?'+':'')+decimal(v)
-const shell=r=>r.seed%shells.length
+const shell=r=>r.defend?r.scheme:r.seed%shells.length
 const label=r=>['','1st','2nd','3rd','4th'][r.down]+' & '+(r.spot+r.distance>=99.999?'goal':Math.ceil(r.distance-1e-6))
 function Band({title,rows}){
  const s=statsFor(rows)
@@ -21,8 +21,10 @@ function Band({title,rows}){
 export default function Practice({start}){
  const [{rows,volatile},set]=useState(practiceLog)
  const [filter,pick]=useState([-1,-1]),[count,more]=useState(12)
+ const [defending,role]=useState(!!rows.at(-1)?.defend)
+ const side=rows.filter(r=>!!r.defend===defending)
  const [call,def]=filter
- const shown=rows.filter(r=>(call<0||call===r.concept)&&(def<0||def===shell(r)))
+ const shown=side.filter(r=>(call<0||call===r.concept)&&(def<0||def===shell(r)))
  const stats=statsFor(shown),throws=shown.filter(r=>r.release!=null)
  const choose=(i,j)=>{pick([i,j]);more(12)}
  return <main className="practice">
@@ -33,30 +35,36 @@ export default function Practice({start}){
   {!rows.length?<div className="practiceIntro">
    <h2>Run your first play</h2>
    <p>Pick a concept, snap the ball and test a throw or handoff. Your results appear here after the whistle.</p>
-   <p>Replays and alternate throws stay out of your totals.</p>
+   <p>Replays and alternate calls stay out of your totals.</p>
   </div>:<>
    <div className="practiceFilters">
+    <select aria-label="Practice side" value={defending?'Defense':'Offense'} onChange={e=>{role(e.target.value==='Defense');choose(-1,-1)}}>
+      <option>Offense</option><option>Defense</option>
+    </select>
     <select aria-label="Practice call" value={call} onChange={e=>choose(+e.target.value,def)}><option value="-1">All calls</option>{calls.map((c,i)=><option key={i} value={i}>{c.name}</option>)}</select>
     <select aria-label="Practice defense" value={def} onChange={e=>choose(call,+e.target.value)}><option value="-1">All defenses</option>{shells.map((c,i)=><option key={i} value={i}>{c}</option>)}</select>
     <button className="link" onClick={()=>choose(-1,-1)} disabled={call<0&&def<0}>Reset</button>
    </div>
-   <div className="practiceTotals">{[
+   <div className="practiceTotals">{(defending?[
+    ['Snaps',stats.n],['Yards / snap',avg(stats.avg)],['Your tackles',stats.tackles],['Team sacks',stats.sacks],
+    ['3rd & 4th stops',ratio(stats.attempts-stats.converted,stats.attempts)],['TDs allowed',stats.td],['Possessions won',stats.loss]
+   ]:[
     ['Snaps',stats.n],['Yards / snap',avg(stats.avg)],['Completions',ratio(stats.completions,stats.throws)],
     ['Avg. release',avg(stats.release,'s')],['3rd & 4th down',ratio(stats.converted,stats.attempts)],['Touchdowns',stats.td],['Possessions lost',stats.loss]
-   ].map(([label,v])=><div key={label}><small>{label}</small><strong>{v}</strong></div>)}</div>
+   ]).map(([label,v])=><div key={label}><small>{label}</small><strong>{v}</strong></div>)}</div>
    <div className="practicePanels">
     <section><h2>Yards per snap</h2><p>Select a matchup to filter the report.</p>
     <div className="matchMatrix"><span/>{shells.map(d=><span key={d}>{d}</span>)}
      {calls.map(({name},i)=><React.Fragment key={name}><span>{name}</span>{shells.map((d,j)=>{
-       const cell=statsFor(rows.filter(r=>r.concept===i&&shell(r)===j))
+       const cell=statsFor(side.filter(r=>r.concept===i&&shell(r)===j))
        return <button key={j} aria-label={name+' vs '+d} aria-pressed={call===i&&def===j} disabled={!cell.n}
-        style={{background:cell.avg>0?'rgba(181,244,77,'+Math.min(.4,.1+cell.avg/40)+')':cell.avg<0?'#512c30':undefined}}
+        style={{background:(defending&&cell.n?-cell.avg:cell.avg)>0?'rgba(181,244,77,'+Math.min(.4,.1+Math.abs(cell.avg)/40)+')':(defending&&cell.n?-cell.avg:cell.avg)<0?'#512c30':undefined}}
         onClick={()=>call===i&&def===j?choose(-1,-1):choose(i,j)}>
          {cell.n?<>{signed(cell.avg)}<small>{cell.n} {cell.n===1?'snap':'snaps'}</small></>:'—'}
        </button>
      })}</React.Fragment>)}
     </div></section>
-    <section><h2>Passing windows</h2><p>Completions by space at release</p>
+    <section><h2>{defending?'Opponent passing':'Passing windows'}</h2><p>Completions by space at release</p>
      <Band title="Under 1 yd" rows={throws.filter(r=>r.space<1)}/>
      <Band title="1 to under 3 yd" rows={throws.filter(r=>r.space>=1&&r.space<3)}/>
      <Band title="3 yd or more" rows={throws.filter(r=>r.space>=3)}/>
@@ -71,12 +79,12 @@ export default function Practice({start}){
      <div><b>{label(r)}</b><small>{r.spot<50?'Own ':'Opp '}{decimal(Math.min(r.spot,100-r.spot))}</small></div>
      <div>{calls[r.concept].name}<small>{shells[shell(r)]}</small></div>
      <div>{r.target?names[r.target]+' · '+r.release.toFixed(2)+'s':calls[r.concept].run?'Handoff':'QB'}<small>{r.target?decimal(r.space)+' yd open':decimal(r.elapsed)+'s to whistle'}</small></div>
-     <div><b>{r.play}</b><small>{r.interception?'Possession lost':signed(r.gain)+' yd'}</small></div>
+     <div><b>{r.play}</b><small>{defending&&r.credit?'You · '+r.credit:r.interception?(defending?'Takeaway':'Possession lost'):signed(r.gain)+' yd'}</small></div>
      <button className="basic" onClick={()=>start(r)}><RotateCcw size={13}/>Retry</button>
     </div>)}
     {count<shown.length&&<button className="link" onClick={()=>more(count+12)}>Show earlier snaps</button>}
    </section>
-   <footer>Only the last 200 live simulation results are kept here. Replays and alternate throws are excluded. Interceptions count as zero yards. Possessions lost includes interceptions, turnovers on downs and safeties. Small samples and repeated trials can skew averages.
+   <footer>Only the last 200 live simulation results are kept here. Replays and alternate calls are excluded. Interceptions count as zero yards. Possession changes include interceptions, turnovers on downs and safeties. Your tackles include sacks made by the defender you controlled at contact. Small samples and repeated trials can skew averages.
     <button className="link" onClick={()=>{if(confirm('Clear your simulated results on this device? The film study will stay saved.')){set(clearLog());choose(-1,-1)}}}>Clear practice results</button>
    </footer>
   </>}

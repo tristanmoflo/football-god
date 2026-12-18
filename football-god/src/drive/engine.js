@@ -1,3 +1,4 @@
+import {shells,readField,isDefender} from './defense.js'
 // An original, fictional scrimmage. Units are yards and seconds.
 // The only study inputs are the situation (spot, down and distance).
 const clamp = (x,a,b) => Math.max(a,Math.min(x,b))
@@ -19,9 +20,10 @@ export const calls=[
 ]
 const jersey=[12,81,17,89,16,28,72,61,55,66,74,93,91,97,90,29,24,52,21,54,30,31]
 const speed=[6.7,9.3,9,8.1,9.4,8.5,5,5,5,5,5,6.8,5.9,6.4,6.9,9,8.8,7.8,9.1,7.7,8.7,8.8]
-export function makeSnap({spot=25,down=1,distance=10,concept=0,seed=1}={}){
+export function makeSnap({spot=25,down=1,distance=10,concept=0,seed=1,defend=false,scheme=seed%4,defender=19}={}){
   const call=calls[concept]
-  const shell=['Split zone','Man free','Two deep','Slot pressure'][seed%4]
+  if(!isDefender(defender))defender=19
+  const shell=shells[scheme]
   const deep=Math.min(13,100-spot+3)
   const offense=[[-5,0],[-.35,-16],[-1,-8],[-1,4],[-.35,16],[-5.5,2.4],[-.6,-2.8],[-.5,-1.4],[-.25,0],[-.5,1.4],[-.6,2.8]]
   const defense=[[.7,-3.6],[.6,-1.6],[.6,1],[.7,3.55],[4,-15.6],[4,-7],[3,5],[5,16],[4,1.2],[deep,-8],[deep,8]]
@@ -45,6 +47,7 @@ export function makeSnap({spot=25,down=1,distance=10,concept=0,seed=1}={}){
     return points
   })
   return {spot,down,distance:Math.min(distance,100-spot),concept,seed,shell,players,paths,
+    defend,scheme,defender,startDefender:defender,burst:0,cooldown:0,chaser:-1,
     time:0,phase:'ready',ball:{x:spot,y:.14,z:0},carrier:0,throw:null,target:0,verdict:null,
     catchTime:null,drop:0,releaseInfo:null,active:0,step:0}
 }
@@ -124,7 +127,11 @@ function release(s){
   const pressure=nearest(s,0).distance
   const error=Math.max(0,PRESSURE_YARDS-pressure)*.95+Math.hypot(qb.vx,qb.vz)*.072
   const side=Math.sin(s.seed*16.36+s.target*2.7+s.time*3)
-  b.z+=side*error
+  // Longer throws demand a more precise lead. Retain the same timing
+  // error when replaying the identical release for a different defense.
+  const drift=Math.max(0,flight-.48)*1.13
+  b.x+=Math.cos(s.seed*4.394+s.time*2.7)*drift
+  b.z+=side*(error+.65*drift)
   b.x-=Math.abs(side)*error*.44
   s.throw={a,b,t:s.time,duration:flight}
   s.releaseInfo={time:s.time,pressure,space:nearest(s,s.target).distance,
@@ -145,6 +152,15 @@ function pass(s){
     for(let i=11;i<22;i++){
       const d=dist(s.players[i],ball)
       if(d<.58&&d+.1<gap){
+        const defender=s.players[i]
+        // A defender breaking across a throw can get a hand on it even
+        // without squaring up to secure the ball.
+        const facing=Math.cos(defender.heading)*(a.x-b.x)-Math.sin(defender.heading)*(a.z-b.z)
+        const chance=Math.cos(3.21*s.seed+2.17*i+s.time*2.9)
+        if(facing<0||chance<.34){
+          s.breakup=i
+          return end(s,'Broken up',s.spot)
+        }
         s.carrier=i
         return end(s,'Intercepted',ball.x,true)
       }
@@ -154,9 +170,22 @@ function pass(s){
   const space=nearest(s,s.target).distance
   s.releaseInfo.atCatch=space
   if(gap>1.12||Math.abs(p.z)>=EDGE)return end(s,'Incomplete',s.spot)
-  if(space<.72)return end(s,'Broken up',s.spot)
+  const contest=.77+.34*(1+Math.sin(s.seed*5.31+s.target*2.8+s.time*1.6))
+  if(space<contest){s.breakup=nearest(s,s.target).marker;return end(s,'Broken up',s.spot)}
   s.carrier=s.target;s.active=s.target;s.phase='carry';s.catchTime=s.time
   if(p.x>=100)end(s,'Complete',100)
+}
+function direct(s,p,dt,control){
+  if(s.burst>s.time&&s.chaser===p.i){
+    const aim=s.phase==='flight'?s.throw.b:s.players[s.carrier]
+    const lead=s.phase==='flight'?0:Math.min(.5,dist(p,aim)/(p.top+3))
+    return move(p,aim.x+(aim.vx||0)*lead,aim.z+(aim.vz||0)*lead,dt,p.top*1.08,23)
+  }
+  if(control.x||control.z){
+    const x=clamp(p.x+control.x*4,-9,109),z=clamp(p.z+control.z*4,-EDGE+.25,EDGE-.25)
+    return move(p,x,z,dt,p.top,18)
+  }
+  cover(s,p,dt)
 }
 function cover(s,p,dt){
   const i=p.i,all=s.players,carrier=all[s.carrier]||all[0]
@@ -193,7 +222,9 @@ function cover(s,p,dt){
   const zone=s.shell==='Split zone'||s.shell==='Two deep'
   if(afterThrow&&(safety||i-14===s.target||dist(p,s.throw.b)<11)){
     const aim=s.throw.b
-    return move(p,aim.x,aim.z,dt,p.top,12)
+    const left=s.throw.t+s.throw.duration-s.time
+    const carry=left<.38&&all[s.target].vx>5&&p.x>aim.x&&p.x-aim.x<4
+    return move(p,aim.x+(carry?.5:0),aim.z,dt,p.top,16)
   }
   if(safety){
     if(s.shell==='Slot pressure'&&i===20){
@@ -205,18 +236,25 @@ function cover(s,p,dt){
       const rank=v.x-Math.abs(p.homeZ-v.z)*.66
       if(rank>best){best=rank;deep=v}
     }
-    const depth=s.shell==='Man free'&&i===21?5:12
-    return move(p,Math.min(108,Math.max(s.spot+depth,deep.x+3)),p.homeZ*.55+deep.z*.45,dt,6.8,11,Math.PI)
+    const robber=s.shell==='Man free'&&i===21
+    const vertical=deep.x>s.spot+5&&deep.vx>4.6&&!robber
+    const depth=robber?5:12
+    const goal=robber?s.spot+depth:Math.max(s.spot+depth,deep.x+(vertical?5.4:3))
+    const shade=vertical?.88:.51
+    return move(p,Math.min(108,goal),p.homeZ*(1-shade)+deep.z*shade,dt,vertical?p.top:6.8,14,vertical?undefined:Math.PI)
   }
   const target=all[i-14]
   if(zone){
     const depth=i===15||i===18?(s.shell==='Two deep'?6:11):5
+    if((i===15||i===18)&&target.vx>3.5&&target.x+3.3>=s.spot+depth&&Math.abs(target.z-p.homeZ)<6){
+      return move(p,Math.min(108,target.x+3.6),target.z,dt,p.top,18)
+    }
     const x=Math.min(105,s.spot+depth)
     const close=Math.abs(target.z-p.homeZ)<5&&Math.abs(target.x-x)<4
     return move(p,close?target.x+1:x,close?target.z:p.homeZ,dt,p.top*.87,12,Math.PI)
   }
-  const cushion=target.x<s.spot+4?1.6:.6
-  return move(p,target.x+cushion,target.z+Math.sin(i)*.6,dt,p.top*.96,12,target.x<p.x-1.6?Math.PI:undefined)
+  const cushion=target.vx>5?3.5:target.x<s.spot+4?1.6:.6
+  return move(p,target.x+cushion,target.z+Math.sin(i)*.6,dt,p.top,16,target.x<p.x-1.6?Math.PI:undefined)
 }
 function offense(s,p,dt,control){
   if(p.i>=6){
@@ -246,8 +284,16 @@ export function tick(s,control={}){
   if(s.phase==='ready'||s.verdict)return
   const dt=TICK
   s.time=++s.step*dt
-  for(let i=0;i<11;i++)offense(s,s.players[i],dt,control)
-  for(let i=11;i<22;i++)cover(s,s.players[i],dt)
+  if(s.defend&&s.phase==='read'&&s.step%8===0){
+    const target=readField(s)
+    if(target)throwTo(s,target)
+  }
+  const input=s.defend?{}:control
+  for(let i=0;i<11;i++)offense(s,s.players[i],dt,input)
+  for(let i=11;i<22;i++){
+    if(s.defend&&i===s.defender)direct(s,s.players[i],dt,control)
+    else cover(s,s.players[i],dt)
+  }
   // Resolve overlapping blocks along the contact normal without moving the ball carrier.
   for(let i=6;i<11;i++)for(let j=11;j<22;j++){
     const a=s.players[i],b=s.players[j],d=dist(a,b)
@@ -329,4 +375,20 @@ export function steering(s,x,z,touch){
   if(x||z)return {x:x||(carry?.75:0),z}
   if(!carry||touch.x===undefined)return touch
   return {x:Math.max(.75,touch.x),z:touch.z}
+}
+
+// Compare the four fronts against the identical offensive concept. The CPU
+// re-reads the new coverage. Each trial has all 11 defenders on assignment.
+export function compareCoverages(s){
+  if(!s.defend||!s.verdict)return []
+  return shells.map((name,scheme)=>{
+    const alt=makeSnap({...s,defender:s.startDefender,scheme})
+    snap(alt)
+    const frames=[capture(alt)]
+    while(!alt.verdict){
+      tick(alt)
+      if(alt.step%4===0||alt.verdict)frames.push(capture(alt))
+    }
+    return {i:scheme,name,frames,verdict:alt.verdict,read:alt.releaseInfo?.target}
+  })
 }
