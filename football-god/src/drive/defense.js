@@ -27,7 +27,7 @@ export function cpuCall(seed,down,distance){
 }
 
 export function changeDefender(s,index){
-  if(!s.defend||s.verdict)return false
+  if(!s.defend||s.verdict||s.contact)return false
   if(index==null){
     const focus=s.phase==='flight'?s.players[s.target]:s.players[s.carrier]
     // Switch to the next closest defender instead of toggling an arbitrary pair.
@@ -42,7 +42,7 @@ export function changeDefender(s,index){
 }
 
 export function breakOnBall(s){
-  if(!s.defend||s.phase==='ready'||s.verdict||s.time<s.cooldown)return false
+  if(!s.defend||s.contact||s.phase==='ready'||s.verdict||s.time<s.cooldown)return false
   s.burst=s.time+.51
   s.cooldown=s.time+1.85
   s.chaser=s.defender

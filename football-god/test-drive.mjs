@@ -133,3 +133,29 @@ const cut=(touch,batch)=>{
 }
 assert.deepEqual(cut(true,1),cut(false,8))
 assert.deepEqual(cut(true,12),cut(false,1))
+
+for(const wrap of [true,false])for(const lean of [-1,1])for(let i=0;i<32;i++){
+ const u=i/31
+ model.userData.move({t:u,stride:8*u,pace:7*(1-u),collapse:u,wrap,lean,receiving:0})
+ model.updateMatrixWorld()
+ const bounds=new Box3().setFromObject(model,true)
+ assert(bounds.min.y>-.025&&bounds.min.y<.22&&bounds.max.y>1&&bounds.max.y<2.35)
+}
+for(let seed=0;seed<12;seed++){
+ const s=makeSnap({seed,concept:3,spot:50})
+ snap(s)
+ let last=-Infinity,frames=0
+ while(!s.verdict){
+  tick(s)
+  if(s.contact){
+    assert(s.progress>=last)
+    last=s.progress
+    frames++
+  }
+ }
+ assert(frames>=45&&frames<=82)
+ assert.equal(s.collapse,1)
+ assert.equal(s.verdict.spot,last)
+ assert(s.time>s.contact.from)
+}
+console.log('Contact timing, kneeling poses and forward progress passed')

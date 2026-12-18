@@ -130,12 +130,15 @@ export function gameView(el,initial){
       const catchDelta=s.throw?s.time-s.throw.t-s.throw.duration:-10
       const reaching=p.i===s.target?clamp(1-Math.abs(catchDelta)/.29,0,1):0
       const throwing=p.i===0&&s.throwAt?clamp((s.time-s.throwAt+.18)/.4,0,1):0
-      const block=p.i>=6&&p.i<15&&speed<4.2&&s.time<3.12
+      const wrap=s.contact&&p.i===s.tackler
+      const runner=s.contact&&s.carrier===p.i
+      const block=!wrap&&p.i>=6&&p.i<15&&speed<4.2&&s.time<3.12
       actor.position.set(p.x,0,p.z)
       actor.rotation.y=p.heading
       actor.userData.move({t:s.time,pace:speed,stride:p.stride,ready,blocking:block,
-        receiving:reaching,passing:p.i===0&&s.carrier===0&&s.phase!=='carry',
-        carrying:s.carrier===p.i&&s.phase==='carry',throwing:throwing===1?0:throwing})
+        collapse:(wrap||runner)?s.collapse||0:0,wrap,lean:s.contact?.side||1,
+        receiving:reaching,passing:!runner&&p.i===0&&s.carrier===0&&s.phase!=='carry',
+        carrying:s.carrier===p.i&&(s.phase==='carry'||runner),throwing:runner||throwing===1?0:throwing})
       shadows[p.i].position.set(p.x,.015,p.z)
     }
     const tracked=s.players[s.carrier>=0?s.carrier:s.target]
@@ -167,7 +170,7 @@ export function gameView(el,initial){
       ball.quaternion.setFromUnitVectors(xAxis,temp);ball.rotateX((s.time-t)*44)
     }else ball.rotation.set(.1,.22,-.1)
     const flight=s.phase==='flight'
-    const follow=(s.phase==='carry'||s.phase==='dead')&&s.carrier>=0
+    const follow=(s.phase==='carry'||s.phase==='contact'||s.phase==='dead')&&s.carrier>=0
     const qb=s.players[0]
     const x=flight?s.ball.x:follow?tracked.x:qb.x+4
     const z=flight?s.ball.z:follow?tracked.z:qb.z*.55
@@ -206,9 +209,17 @@ export function gameView(el,initial){
     if(view==='Sideline'){
       target.set(x+3,1,z);eye.set(x-4,10,z+23*offset)
     }
+    if(view==='Field level'){
+      const fx=s.phase==='flight'?s.ball.x:tracked.x,fz=s.phase==='flight'?s.ball.z:tracked.z
+      const dir=s.defend?1:-1
+      target.set(fx,flight?s.ball.y:.97-.4*(s.collapse||0),fz)
+      const scale=cam.aspect<1?1.32:1
+      eye.set(fx+dir*4.15*scale,2.1,fz-dir*5.45*scale)
+      if(eye.x>109){eye.y+=eye.x-109;eye.x=109}
+    }
     if(eye.x< -9.4){eye.y+=-9.4-eye.x;eye.x=-9.4}
     const jump=reset||lastView!==view||ready||s.time<lastTime||Math.abs(lastTime-s.time)>.16
-    const alpha=jump?1:1-Math.exp(-9*Math.abs(lastTime-s.time))
+    const alpha=jump?1:1-Math.exp(-(view==='Field level'?18:9)*Math.abs(lastTime-s.time))
     cam.position.lerp(eye,alpha);aim.lerp(target,alpha)
     cam.up.copy(up)
     cam.lookAt(aim)

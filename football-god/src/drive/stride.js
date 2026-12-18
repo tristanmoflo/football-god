@@ -33,11 +33,14 @@ export function makeRig(group,pivot,root,torso,helmet,legs,arms,hip,section,clot
     const speed=clamp(pace/7.6,0,1)
     const set=ready?1:1-clamp(pace/1.6,0,1)
     const bob=Math.cos(2*stride)
-    const height=blocking?.77:.95-.053*set+(.035+.026*bob)*speed
+    const {collapse=0,wrap=false,lean=1}=state
+    const height=mix(blocking?.77:.95-.053*set+(.035+.026*bob)*speed,wrap?.58:.519,collapse)
     pivot.position.y=pelvis.position.y=height
     pivot.rotation.z=blocking?-.72:passing?-.07:ready?-.35:-.13-speed*.12+.013*sin(t*4)
     pivot.rotation.y=throwing ? .65*Math.sin(throwing*2*PI) : -.15*speed*sin(stride)
-    const reach=receiving
+    pivot.rotation.z=mix(pivot.rotation.z,wrap?-1.03:-.88,collapse)
+    pivot.rotation.x=collapse*lean*(wrap?.22:-.33)
+    const reach=(receiving||0)*(1-collapse)
     bones.forEach(({upper,shin,boot,hipAngle,kneeAngle,shoulder,forearm},i)=>{
       const side=i*2-1
       const u=(stride/(2*PI)+.5*i)%1
@@ -46,11 +49,12 @@ export function makeRig(group,pivot,root,torso,helmet,legs,arms,hip,section,clot
       const reachX=(.24+.32*speed)*Math.min(1,pace/1.25)
       const x=u<plant ? reachX*(1-2*u/plant) : -reachX*cos(flight*PI)-.14*speed*sin(flight*2*PI)
       const flex=Math.max(0,sin(flight*PI))
-      const pitch=-speed*flex*(1.15-.95*flight)
-      const dx=mix(x,.15*side,set)
+      const trailing=side===lean
+      const pitch=mix(-speed*flex*(1.15-.95*flight),trailing?-1.18:-.035,collapse)
+      const dx=mix(mix(x,.15*side,set),trailing?-.71:.38,collapse)
       const dz=(.025+.075*set+(blocking?.1:0))*side
       const lift=flex*(.085+.43*speed)*(1.57-1.08*flight)*Math.min(1,pace/1.25)
-      const dy=height-.098-lift
+      const dy=height-.098-lift*(1-collapse)-(trailing?.185:.01)*collapse
       const length=clamp(hypot(dx,dy,dz),.18,.98)
       const angle=atan2(dx,dy)+acos(clamp((.502**2+length**2-.479**2)/(1.004*length),-1,1))
       const knee=-acos(clamp((length**2-.502**2-.479**2)/(2*.502*.479),-1,1))
@@ -68,6 +72,8 @@ export function makeRig(group,pivot,root,torso,helmet,legs,arms,hip,section,clot
         arm=mix(-1.3,1.31,throwing)
         bend=mix(2.35,-.67,throwing)
       }
+      arm=mix(arm,wrap?1.98:i===1?.59:1.04,collapse)
+      bend=mix(bend,wrap?.42:i===1?1.24:.5,collapse)
       shoulder.rotation.z=mix(arm,1.39,reach)
       shoulder.rotation.x=side*mix(-.12-.12*speed,.3,reach)
       forearm.rotation.z=mix(bend,-.79,reach)

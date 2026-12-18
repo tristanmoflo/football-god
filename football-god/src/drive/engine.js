@@ -1,3 +1,4 @@
+import {wrap,settle} from './contact.js'
 import {shells,readField,isDefender} from './defense.js'
 // An original, fictional scrimmage. Units are yards and seconds.
 // The only study inputs are the situation (spot, down and distance).
@@ -284,6 +285,10 @@ export function tick(s,control={}){
   if(s.phase==='ready'||s.verdict)return
   const dt=TICK
   s.time=++s.step*dt
+  if(s.phase==='contact'){
+    if(settle(s,dt,EDGE))end(s,s.contact.label,s.progress)
+    return
+  }
   if(s.defend&&s.phase==='read'&&s.step%8===0){
     const target=readField(s)
     if(target)throwTo(s,target)
@@ -334,8 +339,7 @@ export function tick(s,control={}){
     if(Math.abs(runner.z)>=EDGE)return end(s,'Out of bounds',runner.x)
     const near=nearest(s,runner.i)
     if(near.distance<(carry?1.08:.89)&&s.time>.48){
-      s.tackler=near.marker
-      return end(s,carry?s.throw?'Complete':s.carrier?'Run':'Scramble':'Sack',runner.x)
+      return wrap(s,runner,s.players[near.marker],carry?s.throw?'Complete':s.carrier?'Run':'Scramble':'Sack')
     }
     if(!carry&&s.time>5.5)return end(s,'Throw clock expired',runner.x)
     if(carry&&s.time>17)return end(s,'Whistle',runner.x)
