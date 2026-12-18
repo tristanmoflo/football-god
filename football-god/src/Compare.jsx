@@ -220,7 +220,7 @@ export function initialComparison(row){
  const step=items.findIndex(p=>p.indices.every((v,i)=>v===cursor[i]))
  return '#compare/'+original.event+'/'+other.event+'/'+phaseAddress(items,step)
 }
-export default function Compare({row,go,bookmark,resume}){
+export default function Compare({row,go,bookmark,resume,openLine}){
  const {first:original,second:other}=bookmark||readPair(initialComparison(row))
  const [pair,setPair]=useState([original,other])
  const independent=Array.isArray(resume?.independent)&&resume.independent.length===2&&pair.every((p,i)=>{
@@ -318,7 +318,7 @@ export default function Compare({row,go,bookmark,resume}){
    <div className="duoRail">{phases.map((p,i)=><button key={i} className={i===index?'current':''} onClick={()=>to(i)}>{demo?['Formation','Front','Depth'][i]:phases.length>3?p.phase.replace('Development','Mid'):p.phase}</button>)}</div></>:<span>Choose each moment separately. Drag either camera to orbit.</span>}
   </div>
   {!demo&&<FilmMatches key={pair[0].event} source={pair[0]} other={pair[1]} compare={both}/>}
-  {!demo&&<PairReport pair={pair}/>}
+  {!demo&&<PairReport pair={pair} openLine={openLine}/>}
   {pair.some(r=>r.down==='3'&&+r.dist===1)&&<a className="shortLink compareDrill" href="#short">Practice third &amp; short <ArrowUpRight size={14}/></a>}
   <div className="duoPair">{pair.map((r,i)=><Panel key={i} stamp={locked&&timed?phases[index].phase:null} row={r} side={i} other={pair[1-i]} idx={indices[i]} camera={camera} locked={locked} reset={reset} night={night} go={id=>inspect(id,indices[i])}
    step={j=>step(i,j)} choose={id=>i?both(pair[0],byID.get(id)):both(byID.get(id),pair[1])}

@@ -2,6 +2,8 @@ import React from 'react'
 import {club,lineup,participation,readTable} from './data'
 import {alignment} from './alignment'
 import {changedPlayers} from './substitutions'
+import {lineFor} from './lineData'
+import {linePeers} from './lineStudy.js'
 import './PairReport.css'
 
 const scrimmage=new Set(['Run','Catch','Incomplete','INT','Scramble','Sack'])
@@ -75,6 +77,7 @@ function tags(r){
  }
  if(!samePlay(r,p)||club(p.offense_team)!==club(r.t))return out
  out.Coverage=tag(p.defense_coverage_type)
+ out.Pressure=flag(p.was_pressure)
  out['Man / zone']=({ZONE_COVERAGE:'Zone',MAN_COVERAGE:'Man'})[p.defense_man_zone_type]
  if(['Catch','Incomplete','INT'].includes(r.k)){
   out.Route=tag(p.route)
@@ -101,7 +104,21 @@ function PlayerChanges({changes}){
 }
 
 const known=v=>v!=null&&v!==''
-function PairReport({pair}){
+function LineLink({pair,openLine}){
+ const [a,b]=pair.map(lineFor)
+ if(!a||!b||a.team!==b.team)return null
+ const same=a.unit===b.unit
+ if(!same&&!linePeers(a,[b]).length)return null
+ const names=g=>g.line.map(p=>p.full_name).sort().join(' · ')
+ return <div className="pairLine">
+  <div><strong>{same?'Same '+a.line.length+' listed linemen':'Four linemen in common'}</strong>
+   <div>{same?'':'A · '}{names(a)}</div>
+   {!same&&<div>B · {names(b)}</div>}
+  </div>
+  <button className="basic" onClick={()=>openLine({team:a.team,unit:a.unit,other:same?'':b.unit})}>{same?'Study this unit':'Compare units'}</button>
+ </div>
+}
+function PairReport({pair,openLine}){
  if(!pair.every(r=>!r.exclude&&r.t&&scrimmage.has(r.k)))return null
  const [a,b]=pair.map(tags)
  const fields=Object.keys(a).filter(k=>known(a[k])&&known(b[k]))
@@ -119,6 +136,7 @@ function PairReport({pair}){
   </table>}
   {changes.length>0&&<PlayerChanges changes={changes}/>}
   </div>
+  {openLine&&<LineLink pair={pair} openLine={openLine}/>}
   <p>{fields.length>0||pair.some(r=>r.season===2025)?'FTN via nflverse. ':''}
    {shared.length&&pair.some(r=>r.season===2026)?'NFL Pro lineups. ':''}
    {fields.length>0&&'Only shared fields appear. Highlighted values differ.'}</p>

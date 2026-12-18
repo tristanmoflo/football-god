@@ -1,15 +1,11 @@
 import React,{useState,useMemo,useRef,useLayoutEffect} from 'react'
 import {Download,ArrowUpRight,RotateCcw} from 'lucide-react'
-import {readTable,club,downText,label,lineup,download} from './data'
-import {sources} from './dropbacks'
-import {lineRecords,groupLines,linePeers,matchedLines,lineSensitivity} from './lineStudy.js'
+import {club,downText,label,download} from './data'
+import {lineDrops} from './lineData'
+import {groupLines,linePeers,matchedLines,lineSensitivity} from './lineStudy.js'
 import {useReportHistory} from './reportHistory'
 import './lineStudy.css'
 
-let cache
-function all(){
- return cache??=lineRecords(sources(),lineup,[...readTable('Gamebook-Rosters.csv'),...readTable('2025/Gamebook-Rosters.csv')])
-}
 const start={team:'SF',year:'',rush:'',player:'',unit:'',other:'',filter:'All',side:'Both',cell:'',details:false,limit:40}
 const clear={filter:'All',side:'Both',cell:'',details:false,limit:40}
 const count=(n,label)=>n+' '+label+(n===1?'':'s')
@@ -50,7 +46,7 @@ export default function LineStudy({row,go,resume}){
  useReportHistory('#line',row,q)
  const update=patch=>set(prev=>({...prev,...patch}))
  const reset=patch=>update({...clear,unit:'',other:'',...patch})
- const records=all()
+ const records=lineDrops()
  const {base,groups,people,tags}=useMemo(()=>{
   const base=records.filter(d=>d.team===q.team&&(!q.year||String(d.r.season)===q.year)&&(!q.rush||(q.rush==='?'?d.rush==null:d.rush!=null&&String(d.rush)===q.rush)))
   const groups=groupLines(base)

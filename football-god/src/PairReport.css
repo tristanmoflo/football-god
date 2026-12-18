@@ -33,3 +33,6 @@
  .pairDelta section>div{gap:10px}
  .pairDelta li{font-size:11px;gap:5px;grid-template-columns:24px minmax(0,1fr)}
 }
+.pairLine{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;border-top:1px solid var(--line);padding:10px 13px;color:#cbd2d7;line-height:1.6}
+.pairLine strong{color:white}
+.pairLine button{color:var(--lime)}
