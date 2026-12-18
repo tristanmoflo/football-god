@@ -1,4 +1,4 @@
-import React,{useState,useMemo} from 'react'
+import React,{useState,useMemo,useRef,useLayoutEffect} from 'react'
 import {Download,ArrowUpRight,RotateCcw} from 'lucide-react'
 import {readTable,club,downText,label,lineup,download} from './data'
 import {sources} from './dropbacks'
@@ -12,6 +12,7 @@ function all(){
 }
 const start={team:'SF',year:'',rush:'',player:'',unit:'',other:'',filter:'All',side:'Both',cell:'',details:false,limit:40}
 const clear={filter:'All',side:'Both',cell:'',details:false,limit:40}
+const count=(n,label)=>n+' '+label+(n===1?'':'s')
 const pct=n=>n==null?'—':(100*n).toFixed(1)+'%'
 const gap=n=>n==null?'—':(n>0?'+':'')+(100*n).toFixed(1)+' pp'
 const unique=a=>[...new Set(a)].sort()
@@ -28,13 +29,13 @@ function Unit({g,other,side}){
  const s=g.stats
  const order=[...g.line].sort((a,b)=>Number(shared(other,b))-Number(shared(other,a))||surname(a).localeCompare(surname(b)))
  return <article className={'olUnit ol'+side}>
-  <div className="olHead"><span className="olBadge">{side}</span><strong>{other?different(g,other).full_name:g.team+' · '+g.line.length+' listed linemen'}</strong><small>{s.n} drops · {g.games} {g.games===1?'game':'games'}</small></div>
+  <div className="olHead"><span className="olBadge">{side}</span><strong>{other?different(g,other).full_name:g.team+' · '+g.line.length+' listed linemen'}</strong><small>{count(s.n,'drop')} · {g.games} {g.games===1?'game':'games'}</small></div>
   <div className="olFive">{order.map(p=><div key={p.gsis_id} className={other&&!shared(other,p)?'olDiff':''}><small>{p.full_name.split(' ')[0]}</small>{p.full_name.slice(p.full_name.indexOf(' ')+1)}</div>)}</div>
   <div className="olNums">
    <div>Pressure<strong>{pct(s.pressure)}</strong><small>{s.pressures} / {s.tags} tagged</small></div>
-   <div>Sacks<strong>{pct(s.sackRate)}</strong><small>{s.sacks} / {s.n} drops</small></div>
+   <div>Sacks<strong>{pct(s.sackRate)}</strong><small>{s.sacks} / {count(s.n,'drop')}</small></div>
    <div>Net yd / drop<strong>{s.net?.toFixed(2)??'—'}</strong><small>{s.netN} measured</small></div>
-   <div>Time to throw<strong>{s.seconds==null?'—':s.seconds.toFixed(2)+'s'}</strong><small>{s.clockN} throws</small></div>
+   <div>Time to throw<strong>{s.seconds==null?'—':s.seconds.toFixed(2)+'s'}</strong><small>{count(s.clockN,'throw')}</small></div>
   </div>
  </article>
 }
@@ -59,6 +60,15 @@ export default function LineStudy({row,go,resume}){
  const choices=groups.filter(g=>!q.player||g.line.some(p=>p.gsis_id===q.player))
  const a=choices.find(g=>g.unit===q.unit)||choices[0],peers=linePeers(a,groups)
  const b=peers.find(g=>g.unit===q.other)||peers[0]
+ const rail=useRef(null)
+ useLayoutEffect(()=>{
+  const list=rail.current
+  const selected=list?.querySelector('[aria-pressed=true]')
+  if(!selected)return
+  const rect=selected.getBoundingClientRect(),box=list.getBoundingClientRect()
+  if(rect.left<box.left||rect.right>box.right)list.scrollLeft+=rect.left-box.left-2
+  if(rect.top<box.top||rect.bottom>box.bottom)list.scrollTop+=rect.top-box.top-2
+ },[a])
  const match=useMemo(()=>b?{...matchedLines(a,b),sensitivity:lineSensitivity(a,b)}:null,[a,b])
  const show=match&&match.weight>0
  const units=[a,b].filter(Boolean)
@@ -73,29 +83,29 @@ export default function LineStudy({row,go,resume}){
  const refine=patch=>update({limit:40,...patch})
  return <section className="olPage">
   <div className="olTitle"><div><small>PASS PROTECTION / {q.team}</small><h2>Offensive line</h2></div>
-   <div><b>{linked} / {base.length}</b> dropbacks linked<br/>{tags} pressure tags · {base.length-linked} without a verified unit</div></div>
+   <div><b>{linked} / {base.length}</b> dropbacks linked<br/>{count(tags,'pressure tag')} · {base.length-linked} without a verified unit</div></div>
   <div className="olTools">
    <Pick title="Offense" value={q.team} change={v=>pick('team',v)}>{unique(records.map(d=>d.team)).map(t=><option key={t}>{t}</option>)}</Pick>
    <Pick title="Season" value={q.year} change={v=>pick('year',v)}><option value="">All seasons</option>{unique(records.map(d=>d.r.season)).reverse().map(y=><option key={y}>{y}</option>)}</Pick>
-   <Pick title="Rushers" value={q.rush} change={v=>pick('rush',v)}><option value="">All counts</option>{unique(records.map(d=>d.rush).filter(v=>v!=null)).map(n=><option value={n} key={n}>{n} rushers</option>)}<option value="?">Unknown</option></Pick>
+   <Pick title="Rushers" value={q.rush} change={v=>pick('rush',v)}><option value="">All counts</option>{unique(records.map(d=>d.rush).filter(v=>v!=null)).map(n=><option value={n} key={n}>{count(n,'rusher')}</option>)}<option value="?">Unknown</option></Pick>
    <Pick title="Player in A" value={q.player} change={v=>reset({player:v})}><option value="">All linemen</option>{people.map(([id,n])=><option key={id} value={id}>{n}</option>)}</Pick>
    <button onClick={()=>set(start)}><RotateCcw size={14}/> Reset</button>
   </div>
   {a?<div className="olGrid">
    <div className="olRail"><h3>Unit A <small>{choices.length} {choices.length===1?'unit':'units'}</small></h3>
-   <div className="olChoices">{choices.map(g=><button key={g.unit} aria-pressed={a===g} onClick={()=>reset({unit:g.unit})}>
-    <span>{g.line.map(surname).join(' · ')}</span><small>{g.stats.n} drops · {pct(g.stats.pressure)} pressure</small>
+   <div ref={rail} className="olChoices">{choices.map(g=><button key={g.unit} aria-pressed={a===g} onClick={()=>reset({unit:g.unit})}>
+    <span>{g.line.map(surname).join(' · ')}</span><small>{count(g.stats.n,'drop')} · {pct(g.stats.pressure)} pressure</small>
    </button>)}</div></div>
    <div className="olMain">
-    {b&&<div className="olPeer"><b>Four shared linemen</b><Pick title="Unit B" value={b.unit} change={v=>update({...clear,other:v})}>{peers.map(g=><option key={g.unit} value={g.unit}>{different(g,a).full_name} for {surname(different(a,g))} · {g.stats.n} drops</option>)}</Pick></div>}
+    {b&&<div className="olPeer"><b>Four shared linemen</b><Pick title="Unit B" value={b.unit} change={v=>update({...clear,other:v})}>{peers.map(g=><option key={g.unit} value={g.unit}>{different(g,a).full_name} for {surname(different(a,g))} · {count(g.stats.n,'drop')}</option>)}</Pick></div>}
     <div className="olPair"><Unit g={a} other={b} side="A"/>{b&&<Unit g={b} other={a} side="B"/>}</div>
-    {!b&&<p>No other five-man unit shares exactly four linemen in this sample. Six- and seven-man groups are shown separately.</p>}
+    {!b&&<p>{a.line.length===5?'No other five-man unit shares exactly four linemen in this sample.':'Comparison requires exactly five listed linemen. This group has '+a.line.length+'.'}</p>}
     <p>These are unit results. The participation list does not identify a blocker’s assignment or who allowed pressure. Names are sorted by surname, with the change highlighted.</p>
     {b&&<div className="olMatch">
      <h3>Pressure in similar situations</h3>
      {show?<><div className="olBars">{match.rates.map((rate,i)=><div className={i?'olB':'olA'} key={i}>
-      <span className="olBadge">{i?'B':'A'}</span><span className="olTrack"><i style={{width:pct(rate)}}/></span><strong>{pct(rate)}</strong><small>{match.n[i]} plays</small></div>)}</div>
-     <div className="olDelta"><b>A − B &nbsp; {gap(match.delta)}</b><span>{match.cells.length} shared situations · {match.weight} weighted drops per unit</span></div>
+      <span className="olBadge">{i?'B':'A'}</span><span className="olTrack"><i style={{width:pct(rate)}}/></span><strong>{pct(rate)}</strong><small>{count(match.n[i],'play')}</small></div>)}</div>
+     <div className="olDelta"><b>A − B &nbsp; {gap(match.delta)}</b><span>{count(match.cells.length,'shared situation')} · {count(match.weight,'weighted drop')} per unit</span></div>
      <p>Leaving one game out at a time{match.sensitivity.valid?' gives a gap of '+gap(match.sensitivity.lo)+' to '+gap(match.sensitivity.hi)+'.':' removes all matches.'} {match.sensitivity.valid} of {match.sensitivity.games} omissions retained matches. This range measures sensitivity to the games included.</p></>:<p>No shared situations with enough data for a comparison.</p>}
      <details open={q.details} onToggle={e=>{if(e.currentTarget.open!==q.details)update({details:e.currentTarget.open})}}><summary>How the comparison works</summary><p>{method} The gap is in percentage points (pp). Small samples can swing sharply.</p></details>
     </div>}

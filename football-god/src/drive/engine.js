@@ -83,6 +83,9 @@ export function snap(s){
 }
 export function throwTo(s,n){
   if(s.phase!=='read'||!Number.isInteger(n)||n<1||n>5)return false
+  // Crossing the line during the windup cancels the pass and clears
+  // target. A protection replay still needs the original throw input.
+  s.commandTarget=n
   s.target=n
   s.phase='windup'
   s.throwAt=s.time+.18

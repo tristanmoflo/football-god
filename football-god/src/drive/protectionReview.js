@@ -17,7 +17,7 @@ export function protectionReview(s,drop){
    const frames=[capture(sim)]
    let stop=null,first=null,index=0,minGap=Infinity
    while(!sim.verdict){
-     if(sim.step===command)throwTo(sim,s.target)
+     if(sim.step===command)throwTo(sim,s.commandTarget??s.target)
      tick(sim,sim.carrier===0&&sim.phase!=='carry'?drop.inputs[sim.step]:undefined)
      let save=false
      if(!stop){

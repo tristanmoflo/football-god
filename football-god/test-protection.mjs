@@ -74,4 +74,40 @@ for(const [concept,c] of calls.entries()){
  }
 }
 assert(stops>0)
+// A quarterback can cross the line after a legal throw command but
+// before the release. Keep the windup unless pressure ends the drop first.
+{
+ const s=makeSnap({concept:0,scheme:0,seed:3})
+ snap(s)
+ const drop={start:capture(s),inputs:[]}
+ const control={x:1,z:0},command=116
+ let runAt=null
+ while(!s.verdict){
+  if(s.step===command)assert.equal(throwTo(s,3),true)
+  recordDrop(drop,s,control)
+  tick(s,control)
+  if(s.phase==='carry')runAt??=s.time
+ }
+ assert.equal(s.verdict.play,'Scramble')
+ assert.equal(s.target,0)
+ assert.equal(s.throw,null)
+ assert(runAt>=s.throwAt&&runAt<s.throwAt+TICK)
+ const plans=protectionReview(s,drop)
+ assert.equal(plans.length,3)
+ for(const plan of plans){
+  const winding=plan.frames.find(f=>f.phase==='windup')
+  if(plan.stop.time<=command*TICK){
+   assert.equal(plan.selected,false)
+   assert.equal(plan.stop.signal,'Contact')
+   assert.equal(winding,undefined)
+   continue
+  }
+  assert.equal(winding?.target,3)
+  assert.equal(winding.throwAt,s.throwAt)
+  if(plan.selected){
+   assert.equal(plan.stop.signal,'Run')
+   assert.equal(plan.stop.time,runAt)
+  }
+ }
+}
 console.log('Verified',n,'pass sets including',stops,'slot blitzes stopped before a throw')

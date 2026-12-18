@@ -23,3 +23,9 @@
 .rushBar select{font-size:13px;font-weight:600;height:34px;color:#ffb579;background:#282722;border-color:#785e45}
 .rushBar b[data-close=true]{color:#ffb579}
 @media(max-width:520px){.rushBar{gap:6px;font-size:11px}.rushBar select{max-width:106px;font-size:11px}.rushBar .basic{padding-inline:6px;font-size:12px}}
+@media(max-width:950px) and (max-height:430px) and (orientation:landscape){
+ .driveMain:has(.rushBar) .driveField{height:calc(100dvh - 106px)}
+}
+@media(min-width:801px) and (max-width:950px) and (max-height:450px) and (orientation:landscape){
+ .driveMain:has(.rushBar) .driveField{height:calc(100dvh - 164px)}
+}

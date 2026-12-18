@@ -100,7 +100,19 @@ const presets=[
  ['Saints · same 22 on the left side','2025-REG-02-064','2025-REG-02-066','shared'],
  ['Saints · Jennings short and deep with the same 22','2025-REG-02-075','2025-REG-02-079','shared'],
  ['Saints · Jones faces four twice','2025-REG-02-058','2025-REG-02-059','shared'],
- ['Miami and Seattle · third-and-goal retreats','W02-042','2025-REG-01-069','shared']
+ ['Miami and Seattle · third-and-goal retreats','W02-042','2025-REG-01-069','shared'],
+ ['Miami · third down against five and three','W02-063','W02-078','shared'],
+ ['Miami · two gains of 21 against four','W02-083','W02-085','shared'],
+ ['Miami · consecutive first downs against six and four','W02-084','W02-085','shared'],
+ ['Seattle · Darnold short left twice','2025-REG-01-090','2025-REG-01-092','shared'],
+ ['Seattle · same 22 on two left-side throws','2025-REG-01-092','2025-REG-01-157','shared'],
+ ['Seattle · both quarterbacks face five','2025-REG-01-089','2025-REG-01-092','shared'],
+ ['Saints · same line under pressure against four','2025-REG-02-056','2025-REG-02-098','shared'],
+ ['Saints · same 22 on third-and-six','2025-REG-02-079','2025-REG-02-117','shared'],
+ ['Saints · third down against Cover 1','2025-REG-02-086','2025-REG-02-117','shared'],
+ ['Saints · Pearsall and Bourne over the middle','2025-REG-02-111','2025-REG-02-114','shared'],
+ ['Miami and New Orleans · red zone scores against five','W02-073','2025-REG-02-108','shared'],
+ ['Seattle and New Orleans · field goal setups','2025-REG-01-081','2025-REG-02-118','shared']
 ].filter(([,a,b])=>[a,b].every(id=>enabled.has(id)))
 // Some cuts start at different points in the play. Open these pairs on
 // the first sample visible on both sides, leaving earlier frames seekable.
