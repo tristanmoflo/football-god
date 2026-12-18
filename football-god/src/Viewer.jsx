@@ -1,5 +1,5 @@
 import React,{useState,useEffect,useRef} from 'react'
-import {Play,Pause,SkipBack,SkipForward,Maximize,Minimize,RotateCcw,Layers,ScanLine,Camera,Eye,Focus} from 'lucide-react'
+import {Play,Pause,SkipBack,SkipForward,Maximize,Minimize,RotateCcw,Layers,ScanLine,Camera,Eye,Focus,Moon,Sun,Check} from 'lucide-react'
 import {setup} from './scene'
 import {startAt,club,downText,label,num,gain,participation} from './data'
 export function Plot({row,frame,large=false}){
@@ -15,9 +15,17 @@ export function Plot({row,frame,large=false}){
  {points.map(([t,n,d,l])=><g key={t+n}><circle cx={x+d} cy={l} r={large?1.6:1.1} stroke="white" strokeWidth=".25" fill={t==='SF'?'#df273b':'#1761d4'}/>{large&&<text x={x+d} y={l+.55} fill="white" fontSize="1.5" fontWeight="700" textAnchor="middle">{n}</text>}</g>)}
  </svg>
 }
+export function defaultLight(){
+ try{return localStorage.getItem('fg-light')==='night'}catch{return false}
+}
+export function useLight(){
+ const [night,change]=useState(defaultLight)
+ return [night,()=>{try{localStorage.setItem('fg-light',night?'day':'night')}catch{}change(!night)}]
+}
 export default function Viewer({row:r,idx,setIdx,selected,setSelected}){
  const [camera,setCam]=useState('3D view'), [lines,setLines]=useState(true),[fallback,setFallback]=useState(false)
  const [playing,run]=useState(false),[speed,setSpeed]=useState(1),[expand,expandTo]=useState(false)
+ const [night,toggleLight]=useLight(),[layers,setLayers]=useState(false),[tags,setTags]=useState(true)
  const ref=useRef(),scene=useRef(),player=useRef()
  const practice=r.phase==='LAB'
  const frames=r.frames||[],frame=frames[idx],view=r.views?.[idx]
@@ -31,10 +39,11 @@ export default function Viewer({row:r,idx,setIdx,selected,setSelected}){
   return ()=>{scene.current?.dispose()}
  },[])
  useEffect(()=>{scene.current?.load(r,frame,camera,selected,lines)},[r,frame,camera,selected,lines])
+ useEffect(()=>{scene.current?.settings(night,tags)},[night,tags])
  useEffect(()=>{run(false);player.current?.scrollTo(0,0)},[r])
  useEffect(()=>{
   function hot(e){
-   if(e.key==='Escape')expandTo(false)
+   if(e.key==='Escape'){if(layers)setLayers(false);else expandTo(false)}
    if(e.target.closest('input,select,button,textarea,dialog'))return
    if(e.code==='Space'&&canPlay){e.preventDefault();if(idx===n-1)step(0);run(p=>!p)}
   }
@@ -53,14 +62,19 @@ export default function Viewer({row:r,idx,setIdx,selected,setSelected}){
  const missing=startAt(r)==null
  const description=r.exclude?'Only the original log lists this event. Excluded from totals.':r.k==='Timeout'?'Administrative event. The charged team is recorded.':r.film==='Unreviewed'?'This event has no sampled film yet. The field marks show recorded yard lines only.':'Only the observations below were recorded.'
  return <main className={'viewer'+(expand?' expanded':'')} ref={player}>
- <div className="screen">
+ <div className="screen" onPointerDown={e=>{if(!e.target.closest(".screenActions"))setLayers(false)}}>
  <div ref={ref} className="canvas"/>
  {fallback&&<Plot row={r} frame={frame} large/>}
  <div className="screenTop"><span className="status"><i/>{practice?'Illustration':frame?'Estimated positions':missing?'No field action':'Field position only'}</span>
  {!fallback&&<div className="screenActions"><div className="camGroup">{['3D view','Overhead'].map(v=><button className={camera===v?'active':''} key={v} onClick={()=>{setCam(v);scene.current.align()}}>{v}</button>)}</div>
  <button title="Cycle between low and end zone cameras" className={['Low','End zone'].includes(camera)?'active':''} onClick={()=>setCam(camera==='Low'?'End zone':'Low')}><Camera size={17}/>{['Low','End zone'].includes(camera)?camera:''}</button>
  <button title="Reset camera" onClick={()=>{setSelected('');scene.current.align()}}><RotateCcw size={16}/></button>
- <button className={lines?'':'muted'} title="Toggle yard lines" onClick={()=>setLines(!lines)}><Layers size={16}/></button></div>}</div>
+ <button title="View settings" aria-expanded={layers} className={layers?'active':''} onClick={()=>setLayers(!layers)}><Layers size={16}/></button>
+ {layers&&<div className="viewPrefs">
+ <button onClick={toggleLight} aria-pressed={night}>{night?<Moon size={15}/>:<Sun size={15}/>} Stadium lights {night&&<Check size={15}/>}</button>
+ <button onClick={()=>setLines(!lines)} aria-pressed={lines}><ScanLine size={15}/> Yard lines {lines&&<Check size={15}/>}</button>
+ <button onClick={()=>setTags(!tags)} aria-pressed={tags}><Eye size={15}/> Player labels {tags&&<Check size={15}/>}</button>
+ </div>}</div>}</div>
  {missing&&<div className="fieldAlert">{description}</div>}
  <div className="lower"><span>{practice?'Formation study':frame?frame[1]+'  /  '+frame[2]+(dt!=null?'  ·  '+(dt>0?'+':'')+dt+'s':'')+'   ·   ±4 yd':r.spot&& !missing?club(r.t)+'   →   '+r.spot+'   ·   '+downText(r):r.event}</span>
  <span>{fallback?'Diagram mode':!frame?'No tracked positions':frame[3].length+' of 22 located'}</span></div>

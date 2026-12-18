@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
 import {createAthlete} from './athlete'
+import {lighting} from './lighting'
 import {buildStadium} from './stadium'
 import {club, startAt, positionOf} from './data'
 const clamp=T.MathUtils.clamp
@@ -56,11 +57,8 @@ export function setup(el,select,sync=null){
   })
   stage.clear()
  }
- const light=new T.DirectionalLight(0xfff2d8,2.3)
- light.castShadow=true;light.shadow.mapSize.set(2048,2048)
- Object.assign(light.shadow.camera,{left:-26,right:26,bottom:-26,top:26,near:2,far:122})
- light.shadow.normalBias=.013;light.shadow.bias=-.00015;light.shadow.radius=2
- scene.add(light,light.target,new T.HemisphereLight(0xe1ebff,0xaeb592,1.56))
+ const {key:light,set:illuminate}=lighting(scene,field)
+ let showLabels=true
  const stage=new T.Group()
  scene.add(stage)
  let tags=[],focus,mode,camPos,selection,ptr,landmarks=[]
@@ -85,7 +83,7 @@ export function setup(el,select,sync=null){
   for(const t of tags){
    const p=t.point.clone().project(cam)
    const x=(1+p.x)*el.clientWidth/2,y=(1-p.y)*el.clientHeight/2-(mode==='Overhead'?17:0)
-   const show=x>45&&x<el.clientWidth-45&&y>59&&y<el.clientHeight-30&&p.z<1&&!occupied.some(([a,b])=>Math.abs(a-x)<104&&Math.abs(b-y)<33)
+   const show=showLabels&&x>45&&x<el.clientWidth-45&&y>59&&y<el.clientHeight-30&&p.z<1&&!occupied.some(([a,b])=>Math.abs(a-x)<104&&Math.abs(b-y)<33)
    t.element.hidden=!show
    if(show){
     t.element.style.left=x+'px';t.element.style.top=y+'px'
@@ -222,7 +220,7 @@ export function setup(el,select,sync=null){
   id=requestAnimationFrame(animate)
   return stop
  }
- return {load,align,pan,dispose(){
+ return {load,align,pan,settings(night,labels){illuminate(night);showLabels=labels;draw()},dispose(){
   observer.disconnect();controls.dispose();clearActors();free(field);light.shadow.dispose()
   contactMap.dispose();shadeMaterial.dispose();shoeShadow.dispose()
   sync?.attach(null)
