@@ -64,8 +64,9 @@ export function DecisionSplit({game,drill,night,match,display,close,head,lesson,
  },[items])
  const tapes=useMemo(()=>keys.map(id=>{
   const item=materialize(g,items.find(v=>v.id===id))
-  return {...item,rush:rushLeader(item.frames)}
- }),[keys,items,g])
+  const focus=lesson?.id==='protection'&&item.frames[0].players.find(p=>p.i>=11&&p.number===24)
+  return {...item,rush:focus?focus.i:rushLeader(item.frames)}
+ }),[keys,items,g,lesson])
  const replay=useMemo(()=>dualTape(...tapes),[tapes])
  const {rows,duration,moments,separation}=replay
  const [at,seek]=useState(()=>turningPoint(replay))
@@ -155,7 +156,7 @@ export function DecisionSplit({game,drill,night,match,display,close,head,lesson,
     {frames.map((s,i)=><div className={'dsPane ds'+(i?'B':'A')} key={i}>
      {flat&&<Radar state={s} frames={tapes[i].frames} end={tapes[i].frames.indexOf(s)}/>}
      <div><b>{i?'B':'A'}</b><strong>{describeFrame(s)}</strong><small>{exact(s.time)}</small></div>
-     <span>{measure(s)}</span>
+     <span>{!flat&&camera==='Pass rush'&&'#'+s.players[tapes[i].rush].number+' · '}{measure(s)}</span>
     </div>)}
    </div>
    <div className="dsScrub">

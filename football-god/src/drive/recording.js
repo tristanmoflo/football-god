@@ -28,16 +28,24 @@ function trajectory(frames){
  }
  return h>>>0
 }
+// The first library release saved only a trajectory. Keep those playable.
+function inputDigest({cfg,controls,move,command,mode}){
+ const value=JSON.stringify([cfg,controls,move,command,mode])
+ let h=2166136261
+ for(let i=0;i<value.length;i++)h=Math.imul(h^value.charCodeAt(i),16777619)
+ return h>>>0
+}
 export function encodeSnap(g,mode,now=Date.now()){
  const {s}=g
  if(!hasDecisions(g,mode==='Drill')||!g.actual?.length||!g.controls?.length)return null
  const {seed,concept,scheme,down,spot,distance,defend,startDefender,adjustment,game,tryPlay}=s
  const cfg={seed,concept,scheme,down,spot,distance,defend,defender:startDefender,adjustment,game,tryPlay:!!tryPlay}
  const checksum=trajectory(g.actual)
- return {id:now+'-'+checksum,now,mode,cfg,checksum,controls:g.controls,
+ const clip={id:now+'-'+checksum,now,mode,cfg,checksum,controls:g.controls,
   move:s.skill?[Math.round(s.skill.from/TICK),s.skill.kind]:null,
   command:!defend&&Number.isFinite(s.throwAt)?[Math.round((s.throwAt-.18)/TICK),s.commandTarget]:null,
   end:s.step,title:s.verdict.title,gain:s.verdict.gain}
+ return {...clip,inputs:inputDigest(clip)}
 }
 const between=(x,a,b)=>Number.isFinite(x)&&x>=a&&x<=b
 const index=(x,a,b)=>Number.isInteger(x)&&between(x,a,b)
@@ -55,7 +63,7 @@ export function validClip(data){
 }
 // This path never commits a result to the match, drill or practice history.
 export function reconstruct(data,example=false){
- if(!example&&!validClip(data))return null
+ if(!example&&(!validClip(data)||('inputs' in data&&inputDigest(data)!==data.inputs)))return null
  const {cfg,controls,move,command}=data
  const s=makeSnap(cfg)
  if(cfg.tryPlay)s.tryPlay=true

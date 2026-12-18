@@ -65,6 +65,16 @@ try{
   }
   assert.equal(reconstruct({...data,checksum:data.checksum^1}),null)
   assert(!validClip({...data,controls:[]}))
+  assert.equal(reconstruct({...data,cfg:{...data.cfg,down:1}}),null)
+  assert.equal(reconstruct({...data,cfg:{...data.cfg,distance:7}}),null)
+  const altered=structuredClone(data)
+  altered.controls[0][1]=.7
+  assert.equal(reconstruct(altered),null)
+  if(count===1){
+   const legacy={...data}
+   delete legacy.inputs
+   assert(reconstruct(legacy))
+  }
   assert(!validClip({...data,command:[-10,15]}))
   assert(!validClip({...data,cfg:{...data.cfg,scheme:-1}}))
   assert(keepSnap(g,data.mode))

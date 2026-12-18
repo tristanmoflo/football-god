@@ -96,8 +96,8 @@
  .dsField{flex-basis:310px}
 }
 @media(max-height:520px) and (orientation:landscape){
- .dsField{flex-basis:max(157px,calc(100dvh - 151px))}
- .dsPick span{display:none}
+ .dsField{flex-basis:max(157px,calc(100dvh - 169px))}
+ .dsPick span{font-size:11px;min-height:0}
  .dsChoices{padding:4px 0}
  .dsSwap{height:30px}
  .dsTop{padding:2px 0}
@@ -114,7 +114,8 @@
 .dsMissing{max-width:680px;margin:12vh auto;padding:24px;display:grid;gap:18px}
 .dsMissing select{flex:1}
 @media(max-width:1390px){.driveHeader:has(.dsLaunch){flex-wrap:wrap}}
-@media(max-width:1010px){.dsTop:has(.dsSource)>span,.dsTry span{display:none}.dsSource select{width:min(37vw,370px)}}
+@media(max-width:374px){.dsTry span{display:none}}
+@media(max-width:1010px){.dsTop:has(.dsSource)>span{display:none}.dsSource select{width:min(37vw,370px)}}
 @media(max-width:670px){
  .dsTop:has(.dsSource) h2{display:none}
  .dsSource{flex:1;gap:4px}

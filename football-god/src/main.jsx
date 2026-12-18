@@ -25,7 +25,7 @@ import Pocket from './Pocket.jsx'
 import Box from './Box.jsx'
 import Rematch from './Rematch.jsx'
 import Opponent from './Opponent.jsx'
-import ReplayLibrary from './drive/ReplayLibrary.jsx'
+import ReplayLibrary,{replayTrial} from './drive/ReplayLibrary.jsx'
 import {lessonRoute} from './drive/lessons'
 import GameRoom from './drive/GameRoom.jsx'
 import Game from './Game'
@@ -89,19 +89,21 @@ function readLocation(){
  const saved=history.state?.route===hash&&(tab!=='Film room'||history.state.matches||Number.isInteger(history.state.frame))?history.state:null
  const play=scenario||pair?.first||byID.get(saved?.event)||byID.get(hash.slice(1))||byID.get('W01-044')||rows[0]
  let retry=hash==='#drive'&&saved?.trial?practiceLog().rows.find(s=>trialKey(s)===saved.trial):null
+ if(hash==='#drive'&&saved?.replay)retry=replayTrial(saved.replay)
  if(hash==='#drive'&&Number.isInteger(saved?.snap)){
   const game=loadMatch()
   if(game?.over&&game.seed===saved.gameSeed)retry=trialFrom(game,saved.snap)
  }
  const frame=tab==='Film room'&&play.event===saved?.event&&Number.isInteger(saved.frame)&&play.frames?.[saved.frame]?saved.frame:0
- return {tab,pair,frame,library:lessonRoute(hash),report:reports[hash]||'Study coverage',game:hash==='#match',short,scenario,play,saved,retry}
+ const library=lessonRoute(hash)?{choice:hash.split('/')[1]||saved?.clip}:null
+ return {tab,pair,frame,library,report:reports[hash]||'Study coverage',game:hash==='#match',short,scenario,play,saved,retry}
 }
 function App(){
  const [entry,enter]=useState(readLocation)
  const [r,set]=useState(entry.play)
  const [retry,repeat]=useState(entry.retry)
- function practice(snap,fromGame){
-  history.pushState({route:'#drive',event:r.event,...(fromGame||{trial:snap?trialKey(snap):null})},'','#drive')
+ function practice(snap,origin){
+  history.pushState({route:'#drive',event:r.event,...(origin||{trial:snap?trialKey(snap):null})},'','#drive')
   enter({tab:'Drive',play:r,game:false})
   repeat(snap||null);nav('Drive');window.scrollTo(0,0)
  }
@@ -248,7 +250,7 @@ function App(){
  <Index row={r} key={r.game_id} pick={go} close={()=>open(false)}/>
  <Viewer {...{row:r,idx,setIdx,selected,setSelected}} opponents={saved?.opponents&&sharedPairs().find(pair=>pair.identity===saved.opponents)}/>
  <Analysis openForecast={()=>openReport('Pre-snap')} key={r.event} {...{row:r,idx,go,openFile,openPlayer,selected,setSelected}}/>
- </div>:<div className="workspace" key={tab}>{tab==='Drive'&&entry.library?<ReplayLibrary start={practice}/>:tab==='Drive'?<GameRoom trial={(m,i)=>practice(trialFrom(m,i),{gameSeed:m.seed,snap:i})} key={entry.short?'short/'+(entry.scenario?.event||''):entry.game?'game':'lab'} short={entry.short} scenario={entry.scenario} game={entry.game} setGame={game=>{
+ </div>:<div className="workspace" key={tab}>{tab==='Drive'&&entry.library?<ReplayLibrary start={practice} choice={entry.library.choice} choose={choice=>enter({...entry,library:{choice}})}/>:tab==='Drive'?<GameRoom trial={(m,i)=>practice(trialFrom(m,i),{gameSeed:m.seed,snap:i})} key={entry.short?'short/'+(entry.scenario?.event||''):entry.game?'game':'lab'} short={entry.short} scenario={entry.scenario} game={entry.game} setGame={game=>{
   const route=game?'#match':'#drive'
   history.replaceState({route,event:r.event},'',route)
   enter({play:r,tab:'Drive',game})

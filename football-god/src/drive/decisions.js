@@ -56,7 +56,7 @@ export function decisionList(g,drill=false){
    v.source?.kind==='call'&&v.source.concept===alt.concept||
    v.slot&&alt.kind==='timing'&&v.i===alt.i&&v.slot.command===alt.command))
  const alternatives=items.filter(v=>!v.repeat&&v.verdict)
- const suggested=current||alternatives.slice().sort((a,b)=>compareOutcome(a.verdict,b.verdict))[0]||items[0]
+ const suggested=current||alternatives.slice().sort((a,b)=>s.defend?compareOutcome(b.verdict,a.verdict):compareOutcome(a.verdict,b.verdict))[0]||items[0]
  if(!suggested)return []
  return [original,...items.map(v=>({...v,suggested:v===suggested}))]
 }
