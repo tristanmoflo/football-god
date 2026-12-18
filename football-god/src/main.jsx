@@ -11,7 +11,7 @@ import '@fontsource/inter/latin-600.css'
 import '@fontsource/inter/latin-700.css'
 import './style.css'
 import {rows,byID,club,seasons,seasonWeek,games,gain,num,downText,result,label,matches,hosted,demo,mapped} from './data'
-import Compare from './Compare'
+import Compare,{readPair} from './Compare'
 import Practice from './drive/Practice.jsx'
 import Coverage from './Coverage.jsx'
 import Drive from './drive/Drive.jsx'
@@ -64,12 +64,26 @@ function Finder({go,close,initial}){
  <nav>{list.slice(0,cap).map(p=><button key={p.event} onClick={()=>go(p.event)}><b>{p.event}</b><span>{label(p)}<small>{p.season} · SF / {club(p.opp)} · Q{p.q} {p.clock} {p.frames?' · 3D':''}</small></span><ChevronRight size={16}/></button>)}
  {list.length>cap&&<button className="link" onClick={()=>more(n=>n+100)}>Show {Math.min(100,list.length-cap)} more results</button>}</nav></div></dialog>
 }
+function readLocation(){
+ const hash=location.hash
+ const pair=readPair(hash)
+ const tab=pair?'Compare':hash==='#drive'?'Drive':hash==='#coverage'&&!demo?'Insights':'Film room'
+ return {tab,pair,play:pair?.first||byID.get(hash.slice(1))||byID.get('W01-044')||rows[0]}
+}
 function App(){
- const [r,set]=useState(()=>byID.get(location.hash.slice(1))||byID.get('W01-044')||rows[0])
+ const [entry,enter]=useState(readLocation)
+ const [r,set]=useState(entry.play)
  const [retry,repeat]=useState(null)
  function practice(snap){repeat(snap||null);nav('Drive');window.scrollTo(0,0)}
- const [tab,nav]=useState('Film room'),[dialog,find]=useState(false),[drawer,open]=useState(false)
- const [report,setReport]=useState('Decision trends')
+ const [tab,nav]=useState(entry.tab),[dialog,find]=useState(false),[drawer,open]=useState(false)
+ const [report,setReport]=useState(entry.tab==='Insights'?'Study coverage':'Decision trends')
+ useLayoutEffect(()=>{
+  if(tab===entry.tab&&(location.hash!=='#coverage'||report==='Study coverage'))return
+  if(location.hash.startsWith('#compare/')||location.hash==='#drive'||location.hash==='#coverage'){
+   history.replaceState(null,'','#'+r.event)
+   enter({tab:'Film room',play:r})
+  }
+ },[tab,report,entry,r])
  const [folder,setFolder]=useState(false)
  const [focus,file]=useState(null),[person,who]=useState(null)
  const [idx,setIdx]=useState(0),[selected,setSelected]=useState('')
@@ -91,7 +105,11 @@ function App(){
  function openPlayer(p){who(p);nav('Players')}
  function move(by){const p=game[i+by];if(p)go(p.event)}
  useEffect(()=>{
-  const pop=()=>go(location.hash.slice(1)||'W01-044',false)
+  const pop=()=>{
+   const next=readLocation()
+   enter(next);repeat(null);go(next.play.event,false);nav(next.tab)
+   if(next.tab==='Insights')setReport('Study coverage')
+  }
   const key=e=>{
    if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();find(true);return}
    if(dialog||e.target.closest('input,select,textarea,dialog'))return
@@ -124,7 +142,7 @@ function App(){
  <Index row={r} key={r.game_id} pick={go} close={()=>open(false)}/>
  <Viewer {...{row:r,idx,setIdx,selected,setSelected}}/>
  <Analysis openForecast={()=>{nav('Insights');setReport('Pre-snap')}} key={r.event} {...{row:r,idx,go,openFile,openPlayer,selected,setSelected}}/>
- </div>:<div className="workspace" key={tab}>{tab==='Drive'?<Drive row={r} go={go} retry={retry} report={()=>{setReport('Practice');nav('Insights');window.scrollTo(0,0)}} blocked={!!dialog||folder}/>:tab==='Compare'?<Compare row={r} go={go}/>:tab==='Insights'&&demo?<Practice start={practice}/>:tab==='Insights'?<><div className="reportNav">{['Decision trends','Pre-snap','Game report','Study coverage','Practice'].map(name=><button key={name} aria-current={report===name?'page':undefined} className={report===name?'current':''} onClick={()=>setReport(name)}>{name}</button>)}</div>{report==='Study coverage'?<Coverage {...{row:r,go,openFile}}/>:report==='Practice'?<Practice start={practice}/>:report==='Pre-snap'?<Forecast row={r} go={go} openFile={openFile}/>:report==='Game report'?<Game row={r} go={go}/>:<Insights {...{row:r,rows,go,openFile}}/>}</>:tab==='Evidence'?<Evidence {...{go,focus}}/>:<Players row={r} initial={person} go={go}/>}</div>}
+ </div>:<div className="workspace" key={tab}>{tab==='Drive'?<Drive row={r} go={go} retry={retry} report={()=>{setReport('Practice');nav('Insights');window.scrollTo(0,0)}} blocked={!!dialog||folder}/>:tab==='Compare'?<Compare key={entry.pair?.hash} row={r} go={go} bookmark={entry.pair}/>:tab==='Insights'&&demo?<Practice start={practice}/>:tab==='Insights'?<><div className="reportNav">{['Decision trends','Pre-snap','Game report','Study coverage','Practice'].map(name=><button key={name} aria-current={report===name?'page':undefined} className={report===name?'current':''} onClick={()=>setReport(name)}>{name}</button>)}</div>{report==='Study coverage'?<Coverage {...{row:r,go,openFile}}/>:report==='Practice'?<Practice start={practice}/>:report==='Pre-snap'?<Forecast row={r} go={go} openFile={openFile}/>:report==='Game report'?<Game row={r} go={go}/>:<Insights {...{row:r,rows,go,openFile}}/>}</>:tab==='Evidence'?<Evidence {...{go,focus}}/>:<Players row={r} initial={person} go={go}/>}</div>}
  {dialog&&<Finder initial={dialog} close={()=>find(false)} go={go}/>}</>
 }
 createRoot(document.getElementById('root')).render(<App/>)

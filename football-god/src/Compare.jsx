@@ -122,22 +122,35 @@ function Panel({side,row,other,idx,choose,channel,camera,reset,go,step,locked,ni
   {!frame&&row.frames&&<p className="duoNote">This angle does not have a position estimate at {stamp||(locked?'the matching phase':'this point')}. Choose a sampled moment above.</p>}
  </section>
 }
-export default function Compare({row,go}){
- const original=enabled.has(row.event)?row:mapped[0]
+// A bookmark contains only play keys and the selected stop. The browser
+// resolves them against its own local archive when the page opens.
+export function readPair(hash){
+ const [kind,a,b,mode,value]=hash.slice(1).split('/')
+ if(kind!=='compare'||!enabled.has(a)||!enabled.has(b))return null
+ const first=byID.get(a),second=byID.get(b)
+ const timed=mode==='time'&&!demo&&[first,second].every(hasClock)
+ const items=(timed?pairedTimes:pairedFrames)(first,second)
+ const stop=timed?items.find(({indices:[i,j]})=>(i<0?second.frame_times[j]:first.frame_times[i])===Number(value)):items[Number(value)]
+ return {first,second,sync:timed?'time':'phase',cursor:(stop||items[0]).indices,hash}
+}
+export default function Compare({row,go,bookmark}){
+ const original=bookmark?.first||(enabled.has(row.event)?row:mapped[0])
  const match=presets.find(([,a,b])=>original.event===a||original.event===b)
- const other=match?byID.get(match[1]===original.event?match[2]:match[1]):mapped.find(r=>r!==original)
+ const other=bookmark?.second||(match?byID.get(match[1]===original.event?match[2]:match[1]):mapped.find(r=>r!==original))
  const [pair,setPair]=useState([original,other])
- const [cursor,seek]=useState(()=>pairedFrames(original,other)[0].indices),[locked,lock]=useState(true)
+ const [cursor,seek]=useState(()=>bookmark?.cursor||pairedFrames(original,other)[0].indices),[locked,lock]=useState(true)
  const [camera,view]=useState('3D view'),[reset,refit]=useState(0),[run,play]=useState(false)
  const [night,toggle]=useLight()
  const bus=useRef({senders:[],linked:true})
  bus.current.linked=locked
- const [sync,chooseSync]=useState('phase')
+ const [sync,chooseSync]=useState(bookmark?.sync||'phase')
  const canTime=!demo&&pair.every(hasClock)
  const timed=canTime&&sync==='time'
  const phases=timed?pairedTimes(...pair):pairedFrames(...pair)
  const index=Math.max(0,phases.findIndex(p=>p.indices.every((v,i)=>v===cursor[i])))
  const indices=locked?phases[index].indices:cursor
+ const stop=timed?(pair[0].frame_times[indices[0]]??pair[1].frame_times[indices[1]]):index
+ const href='#compare/'+pair[0].event+'/'+pair[1].event+'/'+(timed?'time':'phase')+'/'+stop
  function changeSync(mode){
   play(false)
   const side=indices[0]>=0?0:1
@@ -185,6 +198,7 @@ export default function Compare({row,go}){
    <select aria-label="Study pair" value={presets.find(([,a,b])=>pair[0].event===a&&pair[1].event===b)?.[0]||''} onChange={e=>{const [,a,b]=presets.find(p=>p[0]===e.target.value);both(byID.get(a),byID.get(b))}}>
     <option value="" disabled>Custom pair</option>{presets.map(([name])=><option key={name}>{name}</option>)}
    </select>
+   {locked&&<a href={href} className="basic" target="_blank" rel="noreferrer" title="Open this comparison in a new tab" aria-label="Open this comparison in a new tab"><ArrowUpRight size={16}/></a>}
    <button className="basic" title="Swap plays" onClick={()=>both(pair[1],pair[0])}><ArrowLeftRight size={16}/></button>
    <div className="duoCams">{['3D view','End zone','Overhead','Low'].map(v=><button key={v} className={camera===v?'current':''} onClick={()=>{bus.current.orbit=null;view(v);refit(n=>n+1)}}>{v}</button>)}</div>
    <button className="basic" title="Stadium lights" aria-pressed={night} onClick={toggle}>{night?<Moon size={15}/>:<Sun size={15}/>}</button>
