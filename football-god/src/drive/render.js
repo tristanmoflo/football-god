@@ -1,3 +1,4 @@
+import {football} from './football'
 import * as T from 'three'
 import {buildStadium} from '../stadium'
 import {lighting} from '../lighting'
@@ -15,18 +16,6 @@ function plane(width,height,material,y){
   const mesh=new T.Mesh(new T.PlaneGeometry(width,height),material)
   mesh.rotation.x=-Math.PI*.5;mesh.position.y=y
   return mesh
-}
-function football(){
-  const group=new T.Group()
-  const ball=new T.Mesh(new T.SphereGeometry(.102,24,16),new T.MeshStandardMaterial({color:'#843a1c',roughness:.5}))
-  ball.scale.x=1.69;ball.castShadow=true
-  group.add(ball)
-  const white=mat('#fff2d6')
-  for(let i=-3;i<=3;i++){
-    const lace=new T.Mesh(new T.BoxGeometry(.008,.009,.048),white)
-    lace.position.set(.017*i,.1-.00055*i*i,0);group.add(lace)
-  }
-  return group
 }
 function routeArt(s){
   const group=new T.Group()
@@ -169,6 +158,10 @@ export function gameView(el,initial){
       temp.set(b.x-a.x,b.y-a.y+5.364*duration*(duration-2*(s.time-t)),b.z-a.z).normalize()
       ball.quaternion.setFromUnitVectors(xAxis,temp);ball.rotateX((s.time-t)*44)
     }else ball.rotation.set(.1,.22,-.1)
+    // The spiral ends at possession. Tuck it with the carrier as he turns.
+    if(s.carrier>=0&&(s.catchTime!=null||s.phase==='contact')){
+      ball.rotation.set(.28,tracked.heading-.22,.34-.47*(s.collapse||0),'YXZ')
+    }
     const flight=s.phase==='flight'
     const follow=(s.phase==='carry'||s.phase==='contact'||s.phase==='dead')&&s.carrier>=0
     const qb=s.players[0]
@@ -217,8 +210,25 @@ export function gameView(el,initial){
       eye.set(fx+dir*4.15*scale,2.1,fz-dir*5.45*scale)
       if(eye.x>109){eye.y+=eye.x-109;eye.x=109}
     }
+    if(view==='Ball cam'){
+      // Anchor every replay sample to the ball so a seek cannot accumulate
+      // lag. Frame the release and the catch wider than the spiral itself.
+      let dx=1,dz=0,distance=4
+      if(s.throw){
+        const {a,b,t,duration}=s.throw
+        const reach=Math.hypot(b.x-a.x,b.z-a.z)||1
+        dx=(b.x-a.x)/reach;dz=(b.z-a.z)/reach
+        const travel=clamp((s.time-t)/duration,0,1)
+        const widen=Math.abs(2*travel-1)**3
+        distance=1.18+2.7*widen
+      }
+      const d=distance*(cam.aspect<1?1.26:1)
+      target.copy(ball.position)
+      eye.set(target.x+(-dx*.65-dz*.72)*d,target.y+.33*d,target.z+(-dz*.65+dx*.72)*d)
+      if(eye.x>109){eye.y+=eye.x-109;eye.x=109}
+    }
     if(eye.x< -9.4){eye.y+=-9.4-eye.x;eye.x=-9.4}
-    const jump=reset||lastView!==view||ready||s.time<lastTime||Math.abs(lastTime-s.time)>.16
+    const jump=view==='Ball cam'||reset||lastView!==view||ready||s.time<lastTime||Math.abs(lastTime-s.time)>.16
     const alpha=jump?1:1-Math.exp(-(view==='Field level'?18:9)*Math.abs(lastTime-s.time))
     cam.position.lerp(eye,alpha);aim.lerp(target,alpha)
     cam.up.copy(up)
@@ -235,15 +245,39 @@ export function gameView(el,initial){
       label.hidden=!s.defend||s.phase==='dead'
     }
     const marks=[]
+    const showPins=!s.defend&&!calls[s.concept].run&&['ready','snap','read'].includes(s.phase)
+    const radar=showPins&&el.querySelector('.driveRadar')
+    const mapLeft=radar?w-radar.clientWidth-37:w,mapTop=radar?h-radar.clientHeight-21:h
+    // Protect helmets and torsos in screen space, including foreshortened
+    // overhead views. Pin coordinates use the bottom centre of the button.
+    const bodies=[]
+    if(showPins)for(const p of s.players){
+      temp.set(p.x,2.1,p.z).applyMatrix4(cam.matrixWorldInverse)
+      if(temp.z>=-.12)continue
+      const radius=clamp(.24*h*cam.projectionMatrix.elements[5]/-temp.z,6,38)
+      temp.applyMatrix4(cam.projectionMatrix)
+      const x=w*(temp.x+1)/2,y=h*(1-temp.y)/2
+      temp.set(p.x,.55,p.z).project(cam)
+      bodies.push({x,y,bottom:h*(1-temp.y)/2,radius})
+    }
     for(const badge of badges){
       const i=+badge.dataset.player,p=s.players[i]
-      const visible=!s.defend&&!calls[s.concept].run&&['ready','snap','read'].includes(s.phase)
-      badge.hidden=!visible
-      if(!visible)continue
+      if(!showPins){badge.hidden=true;continue}
       temp.set(p.x,2.38,p.z).project(cam)
-      const left=clamp(w*(temp.x+1)/2,23,w-23)
-      let top=clamp(h*(1-temp.y)/2,57,h-55)
-      for(let j=0;j<4&&marks.some(([x,y])=>Math.abs(x-left)<42&&Math.abs(y-top)<39);j++)top+=41
+      if(temp.z>1){badge.hidden=true;continue}
+      const ax=clamp(w*(temp.x+1)/2,23,w-23),ay=clamp(h*(1-temp.y)/2,88,h-55)
+      let left,top,best=Infinity
+      for(const dy of [0,-22,-42,22,42,-64,64])for(const dx of [0,-26,26,-44,44]){
+        const x=clamp(ax+dx,23,w-23),y=clamp(ay+dy,88,h-55)
+        const cost=(x-ax)**2+(y-ay)**2+(dy>0?500:0)
+        if(cost>=best||(x>mapLeft&&y>mapTop))continue
+        if(marks.some(([a,b])=>Math.abs(a-x)<39&&Math.abs(b-y)<39))continue
+        const cover=bodies.some(b=>Math.abs(b.x-x)<b.radius+17&&y>b.y-4&&y<b.bottom+35)
+        const score=cost+(cover?3800:0)
+        if(score<best){best=score;left=x;top=y}
+      }
+      badge.hidden=left==null
+      if(badge.hidden)continue
       badge.style.left=left+'px';badge.style.top=top+'px'
       marks.push([left,top])
     }
@@ -251,7 +285,7 @@ export function gameView(el,initial){
   el.prepend(canvas)
   const observer=new ResizeObserver(resize);observer.observe(el)
   resize()
-  return {draw,dispose(){
+  return {draw,get facing(){return {x:aim.x-cam.position.x,z:aim.z-cam.position.z}},dispose(){
     observer.disconnect()
     if(paths)free(paths)
     free(field);free(layer)

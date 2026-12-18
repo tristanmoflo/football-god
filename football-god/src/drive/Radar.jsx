@@ -19,14 +19,16 @@ export function Radar({state:s,frames,end}){
   }).join(' ')
   const line=(d,stroke,w)=>y(d)>1&&y(d)<43?<path key={d} d={'M3.3 '+y(d)+'H56.7'} stroke={stroke} strokeWidth={w}/>:null
   const read=offense&&!calls[s.concept].run&&['ready','snap','read'].includes(s.phase)
+  const numbered=p=>read&&p.i>=1&&p.i<=5
+  const dots=read?[...s.players].sort((a,b)=>Number(numbered(a))-Number(numbered(b))):s.players
   return <svg className="driveRadar" viewBox="0 0 60 44" role="img" aria-label="Live field map. Your team faces up. The green ring shows your player.">
     {Array.from({length:21},(_,i)=>line(i*5,i%20?'#475752':'#f8ffed',i%20?.16:.43))}
     <path d="M3.3 0V44 M56.7 0V44" stroke="#92aa97" strokeWidth=".24"/>
     <path d="M27 0V44 M33 0V44" stroke="#8a938c" strokeDasharray=".24 1" strokeWidth=".32"/>
     {line(s.spot,'#55cfff',.43)}{line(s.spot+s.distance,'#ffda3e',.43)}
     {history.length>1&&[-1,focus].map(n=><polyline key={n} points={trail(n)} fill="none" stroke={n<0?'#ffc249':'#bff856'} strokeWidth=".45"/>)}
-    {s.players.map(p=>{
-      const mark=read&&p.i>=1&&p.i<=5
+    {dots.map(p=>{
+      const mark=numbered(p)
       return <g transform={'translate('+x(p.z)+' '+y(p.x)+')'} key={p.i}>
         {focus===p.i&&<circle r="2" fill="none" stroke="#c1fa4b" strokeWidth=".55"/>}
         <circle r={mark?1.98:.88} fill={p.i<11?'#f45063':'#e6eeff'} stroke="#0a1115" strokeWidth=".24"/>

@@ -77,7 +77,7 @@ export default function Viewer({row:r,idx,setIdx,selected,setSelected}){
  <div className="screen" onPointerDown={e=>{if(!e.target.closest(".screenActions"))setLayers(false)}}>
  <div ref={ref} className="canvas"/>
  {fallback&&<Plot row={r} frame={frame} large/>}
- <div className="screenTop"><span className="status"><i/>{practice?'Illustration':selected&&!frame?.[3].some(p=>p[0]+p[1]===selected)?'No estimate':frame?'Estimated positions':missing?'No field action':'Field position only'}</span>
+ <div className="screenTop"><span className="status"><i/>{practice?'Illustration':selected&&!frame?.[3].some(p=>p[0]+p[1]===selected)?'No estimate · #'+(active?.[1]??'—'):frame?'Estimated positions':missing?'No field action':'Field position only'}</span>
  {!fallback&&<div className="screenActions"><div className="camGroup">{['3D view','Overhead'].map(v=><button className={camera===v?'active':''} key={v} onClick={()=>{setCam(v);scene.current.align()}}>{v}</button>)}</div>
  <button title="Cycle between low and end zone cameras" className={['Low','End zone'].includes(camera)?'active':''} onClick={()=>setCam(camera==='Low'?'End zone':'Low')}><Camera size={17}/>{['Low','End zone'].includes(camera)?camera:''}</button>
  <button title="Reset camera" onClick={()=>{setSelected('');scene.current.align()}}><RotateCcw size={16}/></button>

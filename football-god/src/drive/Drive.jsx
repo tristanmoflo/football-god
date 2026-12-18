@@ -1,11 +1,12 @@
 import React,{useEffect,useRef,useState} from 'react'
 import {ArrowRight,ArrowUpRight,Camera,Map,Moon,Pause,Play,RotateCcw,Sun,Timer} from 'lucide-react'
-import {makeSnap,snap,tick,TICK,PRESSURE_YARDS,throwTo,nearest,names,calls,capture,compareThrows,steering} from './engine'
+import {makeSnap,snap,tick,TICK,PRESSURE_YARDS,throwTo,nearest,names,calls,capture,compareThrows} from './engine'
 import {compareCoverages} from './engine'
-import {cpuCall,changeDefender,defenderName,breakOnBall,defenseStick} from './defense'
+import {cpuCall,changeDefender,defenderName,breakOnBall} from './defense'
 import {DefenseControls,DefensiveCall,DefenseReview} from './Defense.jsx'
 import {recordPractice} from './practice'
 import {gameView} from './render'
+import {driveInput} from './input'
 import {Radar,ReplayMoments} from './Radar.jsx'
 import {demo,startAt,rows,club,downText,result} from '../data'
 import {situation} from '../analysis'
@@ -60,6 +61,7 @@ export default function Drive({row,go,blocked,retry,report}){
     if(canvas.current)drawMap(canvas.current,a)
   }
   function load(config){
+    if(!g.beforeHit&&view==='Ball cam')setView('Wide')
     if(g.beforeHit){setView(g.beforeHit.view);tempo(g.beforeHit.speed);g.beforeHit=null}
     g.s=makeSnap(config);g.alt=null;g.choices=null;g.release=null;g.replay=-1;g.record=[];g.paused=false;g.remainder=0;g.queued=0
     keyboard.current.clear();controls.current={};draw();update()
@@ -108,10 +110,16 @@ export default function Drive({row,go,blocked,retry,report}){
     update()
   }
   function replayAt(i,paused=true,alt=i<0?null:g.alt){
+    if(i<0&&!g.beforeHit&&view==='Ball cam')setView('Wide')
     if(i<0&&g.beforeHit){setView(g.beforeHit.view);tempo(g.beforeHit.speed);g.beforeHit=null}
     g.alt=alt
     if(i>=0&&!paused&&innerWidth<=950)mount.current?.scrollIntoView({block:'nearest'})
     g.replay=i;g.paused=paused;g.remainder=0;g.last=performance.now();draw();update()
+  }
+  function reviewFlight(){
+    g.beforeHit??={view,speed}
+    setView('Ball cam');tempo(.15)
+    replayAt(Math.max(0,g.record.findIndex(f=>f.throw)-2),false,null)
   }
   function reviewHit(){
     g.beforeHit??={view,speed}
@@ -145,7 +153,7 @@ export default function Drive({row,go,blocked,retry,report}){
         const z=has('d','arrowright')-has('a','arrowleft')
         while(g.remainder>=TICK&&!g.s.verdict){
           if(g.queued&&throwTo(g.s,g.queued))g.queued=0
-          const input=g.s.defend?defenseStick(display.current?pref.current.view:'Sideline',x,z,controls.current):steering(g.s,x,z,controls.current)
+          const input=driveInput(g.s,display.current?pref.current.view:'Map',x,z,controls.current,display.current?.facing)
           tick(g.s,input);g.remainder-=TICK
           if(g.s.throw?.t===g.s.time)g.release=capture(g.s)
           if(g.s.verdict){
@@ -222,8 +230,8 @@ export default function Drive({row,go,blocked,retry,report}){
       <span className="driveMode">Simulation · 11 on 11</span>
       <div className="driveOptions">
         <Camera size={16}/>
-        <select aria-label="Game camera" value={view} onChange={e=>setView(e.target.value)}>{views.map(v=><option key={v}>{v}</option>)}</select>
-        <select aria-label="Simulation speed" value={speed} onChange={e=>tempo(+e.target.value)}>{[.35,.5,.75,1,1.25].map(v=><option value={v} key={v}>{v}×</option>)}</select>
+        <select aria-label="Game camera" value={view} onChange={e=>setView(e.target.value)}>{review&&<option>Ball cam</option>}{views.map(v=><option key={v}>{v}</option>)}</select>
+        <select aria-label="Simulation speed" value={speed} onChange={e=>tempo(+e.target.value)}>{[.15,.35,.5,.75,1,1.25].map(v=><option value={v} key={v}>{v}×</option>)}</select>
         {!fallback&&<button className="basic" title="Field map (M)" aria-label="Field map" aria-pressed={radar} onClick={()=>showMap(v=>!v)}><Map size={16}/></button>}
         <button className="basic" title="Change game lighting" onClick={()=>lights(!night)}>{night?<Moon size={16}/>:<Sun size={16}/>}</button>
       </div>
@@ -247,6 +255,7 @@ export default function Drive({row,go,blocked,retry,report}){
             <h2>{finished.title}</h2><strong>{finished.turnover?(s.defend?'Takeaway':'Possession lost'):yardage(finished.gain)}{finished.first&&!finished.over?' · First down':''}</strong>
             <div className="driveReplays">
               <button onClick={()=>replayAt(0,false,null)}><Play size={14} fill="currentColor"/>Replay</button>
+              {s.throw&&!fallback&&<button onClick={reviewFlight}><Camera size={15}/>Flight</button>}
               {s.contact&&!fallback&&<button onClick={reviewHit}><Camera size={15}/>Tackle</button>}
             </div>
           </div>}

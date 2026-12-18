@@ -79,3 +79,6 @@
 .replayMoments button[aria-pressed=true]{border-color:#adcf60;color:var(--lime);background:#232d19}
 .replayMoments small{font:500 11px var(--mono);text-transform:none;color:inherit}
 @media(max-width:670px){.driveRadar{width:clamp(97px,27%,135px);bottom:9px;right:8px}.replayMoments button{font-size:14px;flex:1;gap:2px;flex-direction:column;padding:4px}.driveOptions button{padding-inline:7px}.driveStatus{max-width:65%}}
+@media(max-width:500px){
+ .driveResult{max-width:96%;width:max-content}.driveReplays{gap:7px}.driveReplays button{min-width:0;font-size:16px;flex:1;padding-inline:4px}
+}
