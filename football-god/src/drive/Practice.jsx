@@ -94,9 +94,10 @@ function LaneReport({rows,start}){
   <div className="nextRead">
    {next?<><small>{next.miss?'Missed first down':'Another lane gained more'}</small>
     <h2>{calls[r.concept].name} · {label(r)}</h2>
-    <p>{shells[shell(r)]} · {pickedName(r)} gained {decimal(r.lanes.trials[r.lanes.pick].gain)} yd. {laneLabels(r.concept)[next.best]} gained {decimal(r.lanes.trials[next.best].gain)} yd.</p>
+    <p>{shells[shell(r)]} · {pickedName(r)} gained {decimal(r.lanes.trials[r.lanes.pick].gain)} yd. {laneLabels(r.concept)[next.best]} gained {decimal(r.lanes.trials[next.best].gain)} yd{next.miss?' and converted':''}.</p>
     <button className="basic" onClick={()=>start(r)}><RotateCcw size={14}/>Retry this read</button></>:<>
-    <h2>Best lanes found</h2><p>Your latest try in each situation matched its longest guided run. Change the defensive look to test the read again.</p>
+    {report.moving?<><h2>Best lanes found</h2><p>Your latest pick matched the longest run in each moving gap drill. Change the defensive look to test the read again.</p></>:
+     <><h2>Follow the block</h2><p>Earlier runs used fixed aiming points. Try a new handoff to see how the lane moves with your blockers.</p></>}
     <a className="basic" href="#cutback">Read blocks</a></>}
   </div>
  </section>

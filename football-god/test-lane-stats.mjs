@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import {makeSnap,tick,snap} from './src/drive/engine.js'
 import {lessonRun,readFront,atMesh,laneInput,compareLanes} from './src/drive/laneRead.js'
-import {pickedName,laneStats,hasLanes,recordLanes} from './src/drive/laneStats.js'
+import {comparePicks,pickedName,laneStats,hasLanes,recordLanes} from './src/drive/laneStats.js'
 import {practiceLog,recordPractice,clearLog} from './src/drive/practice.js'
 const store=new Map()
 const previous=Object.getOwnPropertyDescriptor(globalThis,'localStorage')
@@ -18,12 +18,22 @@ function play(laneChoice,distance=4){
  recordPractice(s,null,null,g)
  return practiceLog().rows.at(-1)
 }
+for(const [a,b,longest,gap] of [[3.46,3.44,false,.1],[3.49,3.46,true,0],[4.01,3.99,false,0]]){
+ const report=comparePicks([a,b,2].map(gain=>({gain,converted:gain>=4})),1)
+ assert.equal(report.longest,longest)
+ assert.equal(report.yards,gap)
+}
 const miss=play(1)
 assert(hasLanes(miss))
 assert.equal(pickedName(miss),'Press right')
 assert(!hasLanes({...miss,defend:true}))
 assert(!hasLanes({...miss,game:true}))
 assert(!hasLanes({...miss,lanes:{...miss.lanes,trials:[null,null,null]}}))
+const old={...miss,lanes:{...miss.lanes,version:undefined}}
+assert.equal(laneStats([old]).moving,0)
+assert.equal(laneStats([old]).next,undefined)
+assert.equal(laneStats([miss,old]).next.r,miss)
+assert.equal(laneStats([old,miss]).moving,1)
 const long=play(2,12)
 let stats=laneStats([miss,long,{concept:8}])
 assert.equal(stats.n,2)

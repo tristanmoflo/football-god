@@ -109,9 +109,9 @@ The **Run test** grades each later meeting using earlier games from the same sea
 
 ## Read the blocks
 
-Start [Read blocks](https://football-god.vercel.app/#cutback) on third and four. Snap the ball. Time stops at the exchange. Choose one of three numbered lanes by clicking, tapping or pressing 1, 2 or 3. Each color identifies an aiming point and the nearest defender at that instant. The guide moves the runner toward the lane. Steer or use a skill move to take control.
+Start [Read blocks](https://football-god.vercel.app/#cutback) on third and four. Snap the ball. Time stops at the exchange. Choose one of three numbered lanes by clicking, tapping or pressing 1, 2 or 3. Each color identifies an aiming point and the nearest defender at that instant. The guide follows the blockers as they move, then turns the runner upfield. A defender can still get there first. Steer or use a skill move to take control.
 
-After the whistle, **Compare lanes** shows what happened with the same handoff and different steering. The three guided trials use the same defense. Your snap includes any steering or skill move you added. Saved practice clips preserve these choices. You can turn on **Read blocks** for Inside zone, Wide zone, Counter and Lead right in Drive Lab.
+After the whistle, **Compare lanes** shows what happened with the same handoff and different steering. The three guided trials use the same defense. Your snap includes any steering or skill move you added. Equal gains at the displayed tenth of a yard share credit unless only one crossed the line to gain. Saved practice clips preserve the guide used on the original snap. You can turn on **Read blocks** for Inside zone, Wide zone, Counter and Lead right in Drive Lab.
 
 The [practice report](https://football-god.vercel.app/#practice) shows how often you chose the longest lane and how often your choice moved the chains when a conversion was available. Retry a missed read against the same defense. Recommendations use your latest try for each situation and prioritize missed first downs. Every live attempt contributes to the rates.
 

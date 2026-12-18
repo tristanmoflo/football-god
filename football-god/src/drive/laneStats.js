@@ -13,7 +13,7 @@ export function recordLanes(s,g){
     !Number.isFinite(v?.gain)||typeof v.first!=='boolean'||typeof v.touch!=='boolean')return
   trials.push({gain:v.gain,converted:v.first||v.touch})
  }
- return {pick,trials,manual:!!g.manual}
+ return {pick,trials,manual:!!g.manual,version:g.read.version}
 }
 export function hasLanes(r){
  const a=r?.lanes
@@ -21,19 +21,25 @@ export function hasLanes(r){
   typeof a.manual==='boolean'&&Array.isArray(a.trials)&&a.trials.length===3&&
   a.trials.every(t=>Number.isFinite(t?.gain)&&Math.abs(t.gain)<=100&&typeof t.converted==='boolean'))
 }
-export const pickedName=r=>hasLanes(r)?laneLabels(r.concept)[r.lanes.pick]:''
+export const pickedName=r=>hasLanes(r)?laneLabels(r.concept,r.lanes.version??1)[r.lanes.pick]:''
 const identity=r=>JSON.stringify([r.seed,r.scheme,r.concept,r.spot,r.down,r.distance,r.adjustment])
+// Use the same tenth of a yard as the split-screen and practice cards.
+// Crossing the line to gain wins even if both displays round to 4.0.
+export function comparePicks(trials,pick){
+ const best=trials.reduce((j,t,i)=>t.gain>trials[j].gain?i:j,0)
+ const selected=trials[pick]
+ const yards=Number((Number(trials[best].gain.toFixed(1))-Number(selected.gain.toFixed(1))).toFixed(1))
+ const canConvert=trials.some(x=>x.converted)
+ const miss=canConvert&&!selected.converted
+ return {best,yards,canConvert,miss,longest:!miss&&yards===0}
+}
 export function laneStats(rows){
  const samples=rows.filter(hasLanes),recent=new Map()
  let opportunity=0,converted=0,top=0,extra=0,manual=0
  const byCall=new Map()
  for(const r of samples){
   const {pick,trials}=r.lanes,selected=trials[pick]
-  const best=trials.reduce((j,t,i)=>t.gain>trials[j].gain?i:j,0)
-  const yards=trials[best].gain-selected.gain
-  const canConvert=trials.some(x=>x.converted)
-  const miss=canConvert&&!selected.converted
-  const longest=!miss&&yards<.05
+  const {best,yards,canConvert,miss,longest}=comparePicks(trials,pick)
   if(canConvert)opportunity++
   if(selected.converted)converted++
   if(longest)top++
@@ -46,9 +52,9 @@ export function laneStats(rows){
   byCall.set(r.concept,call)
   // Repeating the same situation replaces its recommendation. History
   // and rates still include every attempt.
-  recent.set(identity(r),{r,best,miss,yards,longest})
+  if(r.lanes.version===2)recent.set(identity(r),{r,best,miss,yards,longest})
  }
  const next=[...recent.values()].filter(x=>!x.longest)
   .sort((a,b)=>Number(b.miss)-Number(a.miss)||b.yards-a.yards)[0]
- return {n:samples.length,opportunity,converted,top,manual,extra,calls:[...byCall.values()],next}
+ return {n:samples.length,moving:recent.size,opportunity,converted,top,manual,extra,calls:[...byCall.values()],next}
 }

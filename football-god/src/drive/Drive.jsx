@@ -471,7 +471,7 @@ export default function Drive({row,go,blocked,retry,report,match,startGame,saved
       </select>
       <button className="basic" title="Reset drive" onClick={()=>reset()}><RotateCcw size={15}/></button>
       <button className="playGame" disabled={live} onClick={startGame}><Play size={14} fill="currentColor"/>{final?'Final score':saved?'Resume game':'Play game'}</button>
-      {ready&&!guided&&!s.defend&&<a href="#cutback" className="shortLink">Read blocks</a>}
+      {ready&&!guided&&!s.defend&&!runLab&&location.hash!=='#cutback'&&<a href="#cutback" className="shortLink">Read blocks</a>}
       <a href="#short" className="shortLink" hidden={live}>3rd &amp; short</a>
       {!live&&<a href="#decisions" className="dsLaunch" title="Watch recent decisions and examples">Replays</a>}</>}
       <div className="driveOptions">

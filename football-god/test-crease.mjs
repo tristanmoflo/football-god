@@ -14,7 +14,8 @@ for(const legacyGaps of [true,false]){
   const g={s,record:[capture(s)],actual:[capture(s)],controls:[]}
   let gate
   while(!s.verdict){
-   if(atMesh(s)&&lane!==null)gate=readFront(s).gates[lane]
+   // Compare both contact models against the same original, fixed target.
+   if(atMesh(s)&&lane!==null)gate=readFront(s,1).gates[lane]
    const input=laneInput(s,gate)
    if(keep)recordControl(g,input)
    const prev={...s.players[5]}
