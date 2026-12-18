@@ -2,6 +2,7 @@ import {readFileSync,existsSync} from 'node:fs'
 import {strFromU8, unzipSync} from 'fflate'
 import assert from 'node:assert/strict'
 import {backtest,summarize} from './src/forecast.js'
+import {pairedFrames} from './src/pairing.js'
 import {lineupsFor} from './src/lineups.js'
 import {preview} from './src/preview.js'
 import {situation,teamInsights} from './src/analysis.js'
@@ -56,6 +57,14 @@ if(existsSync(path)){
   assert(tests.every(v=>v.r.season!==2026||v.r.w!=='15'||!v.used))
   const stats=summarize(tests)
   console.log(year,team,t,tests.length,'Brier',...[stats.base,stats.situ,stats.model].map(v=>v.toFixed(4)))
+ }
+ const withFrames=all.filter(r=>r.frames).concat([{}])
+ for(const a of withFrames)for(const b of withFrames){
+  const series=pairedFrames(a,b)
+  assert(series.length)
+  for(const [side,r] of [a,b].entries()){
+   assert.deepEqual(series.map(s=>s.indices[side]).filter(i=>i!==-1),(r.frames||[]).map((f,i)=>i))
+  }
  }
  let cards=0,positions=0
  function validate(c){

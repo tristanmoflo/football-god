@@ -1,3 +1,4 @@
+import Drill from './Drill.jsx'
 import React, {useState} from 'react'
 import {ArrowUpRight, ChevronLeft, ChevronRight} from 'lucide-react'
 import {club, rows, downText, result} from './data'
@@ -51,7 +52,7 @@ export default function Forecast({row, go}) {
   const delta = stats && stats.model - stats.situ
   return <main className="fc">
     <div className="fcFilters">
-      <h1>Pre-snap test</h1>
+      <h1>Pre-snap test</h1><Drill pool={pool} task={task} go={go}/>
       <select aria-label="Prediction" value={task} onChange={e=>change(setTask,e.target.value)}>
         <option value="run">Run or dropback</option><option value="convert">3rd & 4th down conversion</option>
       </select>

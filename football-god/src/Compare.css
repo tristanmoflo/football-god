@@ -23,3 +23,11 @@
 @media(max-width:1000px){.duoTitle{gap:6px}.duoTitle select{margin:0}.duoPhases button{padding:6px 3px;font-size:13px}.duoTop select{font-size:12px}.duoCams button{font-size:14px;padding:7px}.duoTop .link{font-size:11px}}
 @media(max-width:800px){.duo{padding:9px}.duoPair{grid-template-columns:1fr}.duoTitle h1{flex:1}.duoTitle select{min-width:135px;max-width:45vw}.duoCams{margin-left:0;flex:1;justify-content:space-around}.duoControls{gap:9px;margin:8px 0}.duoScreen{height:clamp(245px,53vw,380px)}.duoRail button{padding:6px;font-size:14px}.duoControls [aria-pressed]{min-width:82px}.duoNote{font-size:12px}}
 @media(max-width:390px){.duoTitle h1{font-size:20px}.duoTitle select{max-width:137px}.duoTop{padding:8px}.duoInfo{font-size:10px;gap:6px}}
+.duoRoster{border-top:1px solid var(--line);background:#141b21;padding:11px 14px;font-size:12px}
+.duoRoster summary{color:#cbdce5;font-weight:600}.duoRoster>div{margin:15px 0 9px}.duoRoster>div>div{display:flex;flex-wrap:wrap;gap:5px;margin:7px 0}
+.duoRoster span{color:#cdd9e0;font:11px var(--mono);background:#222c34;border-radius:2px;padding:3px 6px}
+.duoRoster span.changed{background:#314120;color:var(--lime)}.duoRoster small{font-size:12px;line-height:1.45;color:var(--lime)}
+.duoRoster p,.duoUnavailable{color:#a4b1bd;line-height:1.5}.duoUnavailable{padding:15px 14px;background:#0d1013;font:12px var(--mono)}
+.duoPhases:empty{display:none}.duoSource{flex-wrap:wrap}
+@media(max-width:580px){.duoRail button{font-size:12px;padding:6px 1px}.duoPhases button{font-size:11px;display:flex;flex-direction:column;gap:3px}.duoPhases{padding:4px;gap:1px}.duoPhases small{font-size:9px}.duoInfo{padding-inline:8px}.duoSource a{overflow-wrap:anywhere}.duoCams button{padding-inline:5px}.duoTitle select{min-width:115px}}
+.duoUnavailable .plot{display:block;width:100%;height:clamp(150px,17vw,245px);margin-bottom:10px}.duoUnavailable span{display:block;text-align:center}

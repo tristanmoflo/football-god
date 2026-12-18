@@ -1,0 +1,47 @@
+.drillAction{background:var(--lime);color:#101608;border-radius:5px;min-height:32px;font-size:12px;font-weight:700;padding:6px 12px}
+.drillAction:hover:not(:disabled){background:#d7ff89;color:#101608}
+dialog.drill{width:min(94vw,548px);max-height:92dvh;color:#f4f7f9;background:#11161a;border:1px solid #3d4850;box-shadow:0 24px 60px #0009;overscroll-behavior:contain}
+dialog.drill::backdrop{background:#05090deb;backdrop-filter:blur(10px)}
+.drillBody{padding:clamp(13px,4vw,24px)}
+.drillSpread,.drillSituation,.drillTotals{display:flex;align-items:center;justify-content:space-between;gap:9px}
+.drillBody .drillSpread h2{margin:0 auto 0 0;font-size:24px}
+.drillSpread>span,.drillBody small,.drillSummary summary{font:500 11px var(--mono);color:#bdc8d0}
+.drillSpread>button:not(.link){height:32px;width:32px;border:1px solid #344048;border-radius:4px}
+.drillProgress{display:flex;gap:4px;margin:13px 0 17px}
+.drillProgress i{height:3px;flex:1;background:#30383f}
+.drillProgress .up{background:#e8eff6}
+.drillProgress .scored{background:var(--lime)}
+.drillContext{padding:12px;border-radius:5px;background:#1b2228;border:1px solid #333f47}
+.drillContext .drillSpread{flex-wrap:wrap}
+.drillContext svg{width:100%;display:block}
+.drillSituation{margin:13px 0;flex-wrap:wrap;justify-content:flex-start;gap:5px 15px}
+.drillSituation strong,.drillGuess label,.drillGuess strong,.drillReveal h3{font:italic 800 23px/1.1 var(--display);text-transform:uppercase}
+.drillSituation strong:first-child,.drillGuess strong,.drillReveal h3,.drillTotals span:nth-child(2) b{color:var(--lime)}
+.drillSituation span{margin-left:auto}
+.drillGuess,.drillReveal{min-height:145px;padding:20px 0 14px}
+.drillGuess input[type=range]{display:block;cursor:pointer;height:31px;accent-color:var(--lime);background:transparent;margin:4px 0 0}
+.drillGuess input[type=range]:focus-visible{outline:1px dashed #77818c;outline-offset:1px}
+.drillGuess>small,.drillReveal>small{display:block;margin-top:12px;line-height:1.45}
+.drillGuess strong,.drillReveal h3{font-size:29px}
+.drillReveal .drillSpread{flex-wrap:wrap}
+.drillReveal p{margin-top:14px;line-height:1.5}
+.drillTotals{border-top:1px solid var(--line);padding:15px 0}
+.drillTotals span{display:grid;gap:4px;font-size:12px}
+.drillTotals span:not(:first-child){text-align:right}
+.drillTotals b{font:600 16px var(--mono)}
+.drillTotals span:last-child b{color:#73c9ff}
+.drillSummary{padding-bottom:15px}
+.drillSummary summary{padding:8px 0}
+.drillSummary button{display:grid;width:100%;grid-template-columns:1fr 1fr 1.7fr 15px;justify-items:start;text-align:left;font-size:11px;border-top:1px solid var(--line);padding:9px 0}
+.drillBody>.drillAction{width:100%;min-height:42px;font-size:14px}
+@media(max-width:470px){
+ .drillBody .drillSpread h2{font-size:20px}
+ .drillSituation strong,.drillGuess label,.drillReveal h3{font-size:20px}
+ .drillSituation span{width:100%;margin:1px 0 0;color:#bdc8d0;font-size:12px}
+ .drillSituation{gap:6px 12px}
+ .drillSpread>span,.drillBody small{font-size:10px}
+ .drillContext{padding:10px}
+ .drillBody .drillTotals b{font-size:14px}
+ .drillSummary button{grid-template-columns:1fr 1fr 15px}
+ .drillSummary button span:nth-child(3){grid-row:2;grid-column:1/3;color:#bbc6d1}
+}

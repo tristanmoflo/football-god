@@ -1,32 +1,54 @@
 import React,{useEffect,useState,useRef} from 'react'
 import {ArrowUpRight,ArrowLeftRight,ChevronRight,ChevronLeft,Link2,Unlink,RotateCcw,Play,Pause,Moon,Sun} from 'lucide-react'
-import {byID,mapped,club,downText,result,gain,positionOf,viewAt,demo} from './data'
+import {byID,mapped,rows,lineup,club,downText,result,gain,positionOf,viewAt,demo} from './data'
 import {setup} from './scene'
 import {Plot,useLight} from './Viewer'
 import {Link} from './Library'
+import {pairedFrames} from './pairing'
 import './Compare.css'
+
+const choices=mapped.concat(rows.filter(r=>!r.frames&&r.season===2026&&lineup(r).length))
+const enabled=new Set(choices.map(r=>r.event))
 
 const presets=[
  ['Interceptions','W01-044','W01-051'],
+ ['Opening completions','W01-008','W01-009'],
+ ['Evans · 3rd & 4','W01-008','W01-013'],
  ['Evans at the boundary','W01-074','W01-084'],
  ['Backfield action','W02-088','W02-097'],
+ ['Red zone · 1st down','W14-032','W14-131'],
+ ['Red zone · 2nd down','W14-033','W14-132'],
  ['Red zone · 3rd & 4','W14-034','W14-133'],
  ['Right-side spacing','W14-102','W14-105'],
  ['Third & two','W14-108','W15-032'],
  ['McCaffrey targets','W15-032','W15-079'],
+ ['Seattle · 4th & 2','2025-REG-01-103','2025-REG-01-121'],
+ ['Seattle · TD passes','2025-REG-01-023','2025-REG-01-152'],
+ ['Pearsall downfield','2025-REG-01-013','2025-REG-01-145'],
  ['Seattle opening drive','2025-REG-01-008','2025-REG-01-010']
-].filter(([,a,b])=>[a,b].every(id=>byID.get(id)?.frames?.length))
+].filter(([,a,b])=>[a,b].every(id=>enabled.has(id)))
 const info=r=>[r.event,club(r.t)+' · '+result(r),r.y!=null?gain(r)+' yd':null].filter(Boolean).join('    ')
 const pointName=(r,[team,n])=>r.observations?.find(a=>a[0]===team&&a[1]===n)?.[2]||team
 const keyOf=([t,n])=>t+n
 const sides=['A','B']
-const phaseGroup=(f,i,r)=>demo?["Setup","Development","Finish"][i]:f[0]==='Setup'?'Setup':i<r.frames.length-1||['Exchange','Pocket','Release','Inside','Backfield','Rush','Crossers','Loose ball'].includes(f[0])?'Development':'Finish'
-export function pairedFrames(a,b){
- // Find matching phases. A missing phase never inherits a position from its neighbor.
- return ['Setup','Development','Finish'].flatMap(phase=>{
-  const perSide=[a,b].map(r=>r.frames.flatMap((f,i)=>phaseGroup(f,i,r)===phase?[i]:[]))
-  return Array.from({length:Math.max(...perSide.map(list=>list.length))},(_,n)=>({phase,indices:perSide.map(list=>list[n]??-1)}))
- })
+function Personnel({row,other}){
+ const group=lineup(row), against=lineup(other)
+ if(!group.length)return null
+ const compare=!!against.length&&row.game_id===other.game_id&&club(row.t)===club(other.t)
+ return <details className="duoRoster" open={!row.frames}>
+  <summary>{group[0].provider} lineup · {group.length} listed{compare?' · Changes highlighted':''}</summary>
+  {['offense','defense'].map(side=>{
+   const team=group.filter(p=>p.side===side)
+   if(!team.length)return null
+   const names=team.filter(p=>!compare||!against.some(v=>v.side===side&&v.gsis_id&&v.gsis_id===p.gsis_id))
+   return <div key={side}>
+    <b>{club(team[0].team)} {side}</b>
+    <div>{team.map((v,i)=><span key={i} title={v.full_name} className={compare&&names.includes(v)?'changed':''}>{v.jersey||'—'} {v.position}</span>)}</div>
+    {!!compare&&<small>{names.map(p=>p.full_name).join(' · ')||'Same personnel'}</small>}
+   </div>
+  })}
+  <p>Listed participants only. Positions on the field require separate film evidence.</p>
+ </details>
 }
 
 function Canvas({row,frame,camera,selected,select,channel,reset,night}){
@@ -45,9 +67,9 @@ function Canvas({row,frame,camera,selected,select,channel,reset,night}){
  </div>
 }
 
-function Panel({side,row,idx,choose,channel,camera,reset,go,step,locked,night}){
+function Panel({side,row,other,idx,choose,channel,camera,reset,go,step,locked,night}){
  const [key,setKey]=useState('')
- const frame=row.frames[idx]
+ const frame=row.frames?.[idx]
  const point=frame?.[3].find(p=>keyOf(p)===key)
  const active=point?key:''
  const view=viewAt(row,idx)
@@ -59,13 +81,14 @@ function Panel({side,row,idx,choose,channel,camera,reset,go,step,locked,night}){
   <div className="duoTop">
    <span className="duoLetter">{sides[side]}</span>
    <select aria-label={'Play '+sides[side]} value={row.event} onChange={e=>choose(e.target.value)}>
-    {mapped.map(p=><option key={p.event} value={p.event}>{info(p)}</option>)}
+    {choices.map(p=><option key={p.event} value={p.event}>{info(p)}{p.frames?'':' · Lineup'}</option>)}
    </select>
    <button className="link" onClick={()=>go(row.event)}>Film room <ArrowUpRight size={15}/></button>
   </div>
   <div className="duoInfo"><b>{club(row.t)} → {row.spot}</b><span>{downText(row)}</span><span>Q{row.q} {row.clock}</span><span>SF {row.sf_before} · {club(row.opp)} {row.opp_before}</span></div>
-  <Canvas {...{row,frame,camera,selected:active,select:choosePoint,channel,reset,night}}/>
-  <div className="duoPhases">{row.frames.map(([label],i)=><button key={i} className={idx===i?'current':''} onClick={()=>step(i)}>{label}{row.frame_times&&<small>{row.frame_times[i]>0?'+':''}{row.frame_times[i]}s</small>}</button>)}</div>
+  {row.frames?<Canvas {...{row,frame,camera,selected:active,select:choosePoint,channel,reset,night}}/>:<div className="duoUnavailable"><Plot row={row}/><span>Recorded field position · No mapped film for this play</span></div>}
+  <Personnel row={row} other={other}/>
+  <div className="duoPhases">{row.frames?.map(([label],i)=><button key={i} className={idx===i?'current':''} onClick={()=>step(i)}>{label}{row.frame_times&&<small>{row.frame_times[i]>0?'+':''}{row.frame_times[i]}s</small>}</button>)}</div>
   {frame&&<div className="duoNote">
    <div className="duoSource">{view&&<Link href={row.view_sources?.[frame[1]]}>{frame[1]} · {frame[2]}</Link>}
    <span>{counts.map(([team,n])=>team+' '+n+'/11').join('  ·  ')}</span></div>
@@ -76,11 +99,11 @@ function Panel({side,row,idx,choose,channel,camera,reset,go,step,locked,night}){
     <p>{note?.[3]}</p></div>}
    <div className="duoPlayers">{frame[3].map(p=><button title={pointName(row,p)} className={(p[0]==='SF'?'sf':'opp')+(active===keyOf(p)?' current':'')} key={keyOf(p)} onClick={()=>choosePoint(keyOf(p))}>{p[1]} <small>{positionOf(row,p[0],p[1])}</small></button>)}</div>
   </div>}
-  {!frame&&<p className="duoNote">This angle does not have a position estimate at {locked?'the matching phase':'this point'}. Choose a sampled moment above.</p>}
+  {!frame&&row.frames&&<p className="duoNote">This angle does not have a position estimate at {locked?'the matching phase':'this point'}. Choose a sampled moment above.</p>}
  </section>
 }
 export default function Compare({row,go}){
- const original=row.frames?row:mapped[0]
+ const original=enabled.has(row.event)?row:mapped[0]
  const match=presets.find(([,a,b])=>original.event===a||original.event===b)
  const other=match?byID.get(match[1]===original.event?match[2]:match[1]):mapped.find(r=>r!==original)
  const [pair,setPair]=useState([original,other])
@@ -117,13 +140,13 @@ export default function Compare({row,go}){
    <button className="basic" title="Reset both cameras" onClick={()=>refit(v=>v+1)}><RotateCcw size={15}/></button>
   </div>
   <div className="duoControls">
-   <button aria-pressed={locked} onClick={()=>{play(false);if(locked)seek(indices.map((v,j)=>v===-1?(index===0?0:pair[j].frames.length-1):v));else to(Math.max(0,phases.findIndex(p=>p.indices[0]===indices[0])));lock(!locked);refit(v=>v+1)}}>{locked?<Link2 size={16}/>:<Unlink size={16}/>}{locked?'Linked':'Independent'}</button>
+   <button aria-pressed={locked} onClick={()=>{play(false);if(locked)seek(indices.map((v,j)=>v===-1?(index===0?0:(pair[j].frames?.length||0)-1):v));else to(Math.max(0,phases.findIndex(p=>p.indices[0]===indices[0])));lock(!locked);refit(v=>v+1)}}>{locked?<Link2 size={16}/>:<Unlink size={16}/>}{locked?'Linked':'Independent'}</button>
    {locked?<><button aria-label="Earlier phase" disabled={!index} onClick={()=>to(index-1)}><ChevronLeft size={19}/></button>
-   <button aria-label="Play comparisons" className="duoPlay" onClick={()=>{if(index===phases.length-1)seek(phases[0].indices);play(!run)}}>{run?<Pause size={14}/>:<Play size={14} fill="currentColor"/>}</button>
+   <button aria-label="Play comparisons" className="duoPlay" disabled={phases.length===1} onClick={()=>{if(index===phases.length-1)seek(phases[0].indices);play(!run)}}>{run?<Pause size={14}/>:<Play size={14} fill="currentColor"/>}</button>
    <button aria-label="Later phase" disabled={index===phases.length-1} onClick={()=>to(index+1)}><ChevronRight size={19}/></button>
-   <div className="duoRail">{phases.map((p,i)=><button key={i} className={i===index?'current':''} onClick={()=>to(i)}>{demo?['Formation','Front','Depth'][i]:p.phase}</button>)}</div></>:<span>Choose each moment separately. Drag either camera to orbit.</span>}
+   <div className="duoRail">{phases.map((p,i)=><button key={i} className={i===index?'current':''} onClick={()=>to(i)}>{demo?['Formation','Front','Depth'][i]:phases.length>3?p.phase.replace('Development','Mid'):p.phase}</button>)}</div></>:<span>Choose each moment separately. Drag either camera to orbit.</span>}
   </div>
-  <div className="duoPair">{pair.map((r,i)=><Panel key={i} row={r} side={i} idx={indices[i]} camera={camera} locked={locked} reset={reset} night={night} go={go}
+  <div className="duoPair">{pair.map((r,i)=><Panel key={i} row={r} side={i} other={pair[1-i]} idx={indices[i]} camera={camera} locked={locked} reset={reset} night={night} go={go}
    step={j=>step(i,j)} choose={id=>i?both(pair[0],byID.get(id)):both(byID.get(id),pair[1])}
    channel={{attach:fn=>bus.current.senders[i]=fn,send:v=>{if(bus.current.linked)bus.current.senders[1-i]?.(v)}}}/>)}</div>
   <p className="fine">{demo?'Practice formations only.':'Positions are estimated within roughly four yards. Times are relative to each snap, with about one second of uncertainty. Linked views pair comparable phases, even when their times differ. Only sampled players appear.'}</p>
