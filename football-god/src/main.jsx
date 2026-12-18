@@ -68,6 +68,12 @@ function App(){
  const [folder,setFolder]=useState(false)
  const [focus,file]=useState(null),[person,who]=useState(null)
  const [idx,setIdx]=useState(0),[selected,setSelected]=useState('')
+ useEffect(()=>{
+  if(innerWidth<900)window.scrollTo(0,0)
+ },[tab,report])
+ useEffect(()=>{
+  if(selected&&tab==='Film room'&&innerWidth<900)document.querySelector('.screen')?.scrollIntoView({block:'nearest'})
+ },[selected,tab])
  const game=games.get(r.game_id),i=game.indexOf(r)
  function go(id,save=true){
   if(!byID.has(id))return

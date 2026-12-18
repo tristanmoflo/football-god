@@ -45,7 +45,7 @@ function Personnel({row,other}){
    const names=team.filter(p=>!compare||!against.some(v=>v.side===side&&v.gsis_id&&v.gsis_id===p.gsis_id))
    return <div key={side}>
     <b>{club(team[0].team)} {unitName(row,team[0])}</b>
-    <div>{team.map((v,i)=><span key={i} title={v.full_name+(v.reported_position?' · Gamebook '+v.position:'')} className={compare&&names.includes(v)?'changed':''}>{v.jersey||'—'} {v.reported_position||v.position}</span>)}</div>
+    <div>{team.map((v,i)=><span key={i} title={v.reported_position?'Gamebook · '+v.position:undefined} className={compare&&names.includes(v)?'changed':''}>{v.jersey||'—'} {v.reported_position||v.position} <b>{v.full_name||'Unknown'}</b></span>)}</div>
     {!!compare&&<small>{names.map(p=>p.full_name).join(' · ')||'Same personnel'}</small>}
    </div>
   })}

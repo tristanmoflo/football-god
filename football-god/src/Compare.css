@@ -31,3 +31,6 @@
 .duoPhases:empty{display:none}.duoSource{flex-wrap:wrap}
 @media(max-width:580px){.duoRail button{font-size:12px;padding:6px 1px}.duoPhases button{font-size:11px;display:flex;flex-direction:column;gap:3px}.duoPhases{padding:4px;gap:1px}.duoPhases small{font-size:9px}.duoInfo{padding-inline:8px}.duoSource a{overflow-wrap:anywhere}.duoCams button{padding-inline:5px}.duoTitle select{min-width:115px}}
 .duoUnavailable .plot{display:block;width:100%;height:clamp(150px,17vw,245px);margin-bottom:10px}.duoUnavailable span{display:block;text-align:center}
+
+.duoRoster>div>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,165px),1fr))}
+.duoRoster span{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:5px 7px}.duoRoster span b{font:500 11px Inter;text-align:right}
