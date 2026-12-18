@@ -115,7 +115,7 @@
   display: flex; min-height: 122px; gap: clamp(3px, .5vw, 10px); padding-top: 12px; overflow-x: auto;
   scrollbar-width: thin; scrollbar-color: #465156 transparent;
 }
-.ins-bars button { min-width: 32px; flex: 1 1 0; max-width: 80px; padding: 4px 1px; }
+.ins-bars button { display:block; min-width: 32px; flex: 1 1 0; max-width: 80px; padding: 4px 1px; }
 .ins-game-pct { display: block; margin-bottom: 5px; font-size: 11px; color: var(--ins-dim); }
 .ins-column {
   display: flex; align-items: end; height: 68px; width: 100%; background:

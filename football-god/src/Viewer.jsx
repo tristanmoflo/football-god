@@ -21,7 +21,7 @@ export default function Viewer({row:r,idx,setIdx,selected,setSelected}){
  const ref=useRef(),scene=useRef(),player=useRef()
  const frames=r.frames||[],frame=frames[idx],view=r.views?.[idx]
  const phases=frames.length?frames.map(f=>f[0]):r.views?.map((v,i)=>v[0]+' '+v[1])||[]
- const n=phases.length, canPlay=n>1
+ const n=phases.length, canPlay=n>1,dt=r.frame_times?.[idx]
  const step=i=>{setIdx(i);setSelected('')}
  const pick=i=>{step(i);run(false)}
  useEffect(()=>{
@@ -60,7 +60,7 @@ export default function Viewer({row:r,idx,setIdx,selected,setSelected}){
  <button title="Reset camera" onClick={()=>{setSelected('');scene.current.align()}}><RotateCcw size={16}/></button>
  <button className={lines?'':'muted'} title="Toggle yard lines" onClick={()=>setLines(!lines)}><Layers size={16}/></button></div>}</div>
  {missing&&<div className="fieldAlert">{description}</div>}
- <div className="lower"><span>{frame?frame[1]+'  /  '+frame[2]+'   ·   ±4 yd':r.spot&& !missing?club(r.t)+'   →   '+r.spot+'   ·   '+downText(r):r.event}</span>
+ <div className="lower"><span>{frame?frame[1]+'  /  '+frame[2]+(dt!=null?'  ·  '+(dt>0?'+':'')+dt+'s':'')+'   ·   ±4 yd':r.spot&& !missing?club(r.t)+'   →   '+r.spot+'   ·   '+downText(r):r.event}</span>
  <span>{fallback?'Diagram mode':!frame?'No tracked positions':frame[3].length+' of 22 located'}</span></div>
  </div>
  <div className="transport">
@@ -75,7 +75,7 @@ export default function Viewer({row:r,idx,setIdx,selected,setSelected}){
  <div className="headline"><b className={'teamFlag '+(r.t==='SF'?'sf':'')}>{club(r.t)}</b><h1>{label(r)}</h1></div>
  <div className="metas">Play {num(r)} <em/> Q{r.q} &nbsp; {r.clock} <em/> {downText(r)} <em/> {r.spot||'—'} {r.y!=null&&<><em/>{gain(r)} YD</>}</div>
  {active&&<button className="selection" onClick={()=>setSelected('')}><Focus size={18}/><span><strong>{active[2]}</strong> · {active[3]}</span> ×</button>}
- {notes.map(([cam,a,b,txt],i)=><div key={i} className="obs"><b>{i+1}</b><p><strong>{cam} <small>{a}–{b}</small></strong> {txt}</p></div>)}
+ {notes.map(([cam,a,b,txt],i)=><div key={i} className="obs"><b>{i+1}</b><p><strong>{r.view_sources?.[cam]?.startsWith('https://')?<a href={r.view_sources[cam]} target="_blank" rel="noreferrer">{cam} ↗</a>:cam} <small>{a}–{b}</small></strong> {txt}</p></div>)}
  {!notes.length&&<p>{description}</p>}
  {r.note&&<div className="note"><strong>{r.coach?'Record & reported account':'Event record'}</strong> {r.note}</div>}
  {r.segments?.map(([i,what,team,who,from,to,detail])=><p key={i} className="segment"><b>{i} · {what}</b> {team} {who} &nbsp; {from} {to?'→ '+to:''} {detail}</p>)}

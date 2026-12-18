@@ -6,6 +6,8 @@ import {club, startAt} from './data'
 const clamp=T.MathUtils.clamp
 const kit={
  SF:{primary:'#f4f2ec',secondary:'#bd0927',helmet:'#cfab68',pants:'#d6ae70'},
+ SEA:{primary:'#152943',secondary:'#98e445',helmet:'#152943',pants:'#152943'},
+ MIA:{primary:'#f5f5f2',secondary:'#007f85',helmet:'#f7f7fa',pants:'#009496'},
  LAR:{primary:'#1241ba',secondary:'#ffcd10',helmet:'#1746ae',pants:'#ffca20'}
 }
 function free(o){
@@ -41,13 +43,13 @@ export function setup(el,select){
  scene.add(light,light.target,new T.HemisphereLight(0xe1ebff,0xaeb592,1.56))
  const stage=new T.Group()
  scene.add(stage)
- let tags=[],focus,mode,camPos,selection,ptr
+ let tags=[],focus,mode,camPos,selection,ptr,landmarks=[]
  function draw(){
   renderer.render(scene,cam)
   const occupied=[]
   for(const t of tags){
    const p=t.point.clone().project(cam)
-   const x=(1+p.x)*el.clientWidth/2,y=(1-p.y)*el.clientHeight/2
+   const x=(1+p.x)*el.clientWidth/2,y=(1-p.y)*el.clientHeight/2-(mode==='Overhead'?17:0)
    const show=x>45&&x<el.clientWidth-45&&y>59&&y<el.clientHeight-30&&p.z<1&&!occupied.some(([a,b])=>Math.abs(a-x)<104&&Math.abs(b-y)<33)
    t.element.hidden=!show
    if(show){
@@ -66,7 +68,19 @@ export function setup(el,select){
  observer.observe(el)
  controls.addEventListener('change',draw)
  function align(){
-  const zoom=Math.max(1,1.35/cam.aspect)
+  let zoom=Math.max(1,1.35/cam.aspect)
+  if(!selection&&landmarks.length&&mode!=='Low'){
+   // Fit the top and bottom of each visible figure in camera space.
+   const axis=camPos.clone().normalize()
+   const right=new T.Vector3().crossVectors(cam.up,axis).normalize()
+   const up=new T.Vector3().crossVectors(axis,right)
+   const lens=Math.tan(T.MathUtils.degToRad(cam.fov/2))
+   const distance=Math.max(...landmarks.map(pt=>{
+    const v=pt.clone().sub(focus)
+    return v.dot(axis)+Math.max((Math.abs(v.dot(right))+.6)/(.93*cam.aspect),(Math.abs(v.dot(up))+.5)/.79)/lens
+   }))
+   zoom=Math.max(1,distance/camPos.length())
+  }
   cam.position.copy(camPos).multiplyScalar(zoom).add(focus)
   controls.target.copy(focus)
   controls.enableRotate=mode!=='Overhead'
@@ -92,11 +106,11 @@ export function setup(el,select){
   const x=(start??50)+d
   focus=new T.Vector3(x,points.length?.86:0,z)
   const span=xs.length?Math.max(Math.max(...xs)-Math.min(...xs),Math.max(...zs)-Math.min(...zs)):0
-  const scale=subject?.50:points.length?clamp(span/14,.68,1.38):1.52
+  const scale=subject ? .42 : points.length ? clamp(span/18,.56,1.38) : 1.52
   camPos=(mode==='Overhead'?new T.Vector3(0,points.length?25:87,.01):
     mode==='End zone'?new T.Vector3(-17,7,.001):
     mode==='Low'?new T.Vector3(-10.5,3.75,9):
-    new T.Vector3(-9,7.6,14)).multiplyScalar(mode==='Overhead'&&!points.length?1:scale)
+    new T.Vector3(-9,6.15,14)).multiplyScalar(mode==='Overhead'&&!points.length?1:scale)
   light.target.position.set(x,0,z)
   light.position.set(x-23,36,z-16)
   if(start!=null&&lines){
@@ -106,21 +120,25 @@ export function setup(el,select){
     mark(clamp(start+row.y,0,100),'#c1fa4b',.23)
    }
   }
-  const priorities=[]
+  const priorities=[];landmarks=[]
   for(const [team,n,dep,lat] of points){
    const off=club(team)===club(row.t),f=frame[0]
-   const qb=off&&(n===13||n===9||n===14)
-   const stance=f==='Contest'?'catch':f==='Setup'?(n>=60||n===10?'line':qb?'qb':off?'set':'cover'):qb?'qb':n>=60?'line':'run'
-   const actor=createAthlete({...kit[club(team)],number:n,pose:stance,seed:n+1})
+   const qb=off&&((team==='SF'&&(n===13||n===48))||(club(team)==='LAR'&&n===9)||(team==='SEA'&&n===14))
+   const stance=['Contest','Pylon','Catch'].includes(f)&&n<60?'catch':f==='Setup'?(n>=60||n===10?'line':qb?'qb':off?'set':'cover'):qb?'qb':n>=60?'line':'run'
+   let uniform=kit[club(team)]
+   if(team==='SF'&&['MIA'].includes(row.opp))uniform={...uniform,primary:'#b90d25',secondary:'#fffaf5'}
+   if(row.season===2026&&+row.w===14)uniform=team==='SF'?{...uniform,primary:'#19181b',secondary:'#e11635',pants:'#222126'}:{...uniform,primary:'#fafcfb',secondary:'#194cb8',pants:'#194cb8'}
+   const actor=createAthlete({...uniform,number:n,pose:stance,seed:n+1})
    actor.position.set(start+dep,0,lat-80/3)
    if(!off)actor.rotation.y=Math.PI
    actor.userData.key=team+n
    stage.add(actor)
-   const halo=new T.Mesh(new T.RingGeometry(.48,.56,64),new T.MeshBasicMaterial({color:team+n===selected?'#c1fa4b':team==='SF'?'#ff4c4e':'#75bcff',transparent:true,opacity:.94}))
+   landmarks.push(actor.position.clone(),actor.position.clone().add(new T.Vector3(0,2,0)))
+   const halo=new T.Mesh(new T.RingGeometry(.46,.51,64),new T.MeshBasicMaterial({color:team+n===selected?'#c1fa4b':team==='SF'?'#ff4c4e':'#75bcff',transparent:true,opacity:.69}))
    halo.rotation.x=-Math.PI/2;halo.position.copy(actor.position);halo.position.y=.022;stage.add(halo)
    const found=row.observations?.find(a=>a[0]===team&&+a[1]===+n)
    const text=n+'  '+(found?found[2].split(' ').at(-1):team)
-   const priority=selected===team+n?0:row.mentions?.some(m=>m[0]===team&&+m[1]===n)?1:2
+   const priority=selected===team+n?0:qb||row.mentions?.some(m=>m[0]===team&&+m[1]===n)?1:2
    priorities.push({actor,priority,text,team})
   }
   for(const {actor,priority,text,team} of priorities.sort((a,b)=>a.priority-b.priority)){

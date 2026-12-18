@@ -112,8 +112,8 @@ function marking(mesh,num,apply,w,h,foreground,border){
 const poses={
   // hip height, forward lean, ankles (x,width,lift), then elbows and
   // glove centers relative to each shoulder. First entry is the near arm at -Z.
-  set:[.94,23,[[-.21,.245,0],[.16,.245,0]],[[.036,-.335,.363,.259,-.529,.238],[-.05,-.333,.363,.184,-.555,.264]]],
-  qb:[.998,11,[[-.118,.195,0],[.081,.205,0]],[[.016,-.324,.317,.355,-.234,.076],[.012,-.322,.307,.348,-.239,.073]]],
+  set:[.904,31,[[-.334,.21,0],[.14,.222,0]],[[-.04,-.317,.355,.246,-.418,.224],[-.161,-.282,.37,.068,-.516,.283]]],
+  qb:[.929,24,[[-.21,.215,0],[.05,.197,0]],[[.046,-.312,.32,.329,-.34,.033],[.03,-.33,.334,.315,-.38,.039]]],
   line:[.688,69,[[-.303,.319,0],[.002,.302,0]],[[.044,-.36,.34,.041,-.756,.32],[-.277,-.191,.408,.009,-.392,.222]]],
   run:[.949,31,[[.326,.102,0],[-.655,.129,.326]],[[-.261,-.224,.33,.04,-.408,.225],[.247,-.238,.302,.52,.033,.168]]],
   cover:[.88,34,[[.124,.305,0],[-.235,.285,0]],[[-.017,-.337,.432,.306,-.369,.344],[.04,-.328,.415,.33,-.291,.291]]],
@@ -129,34 +129,47 @@ function head(shell,soft,center,primary,helmet,accent,skin,yaw){
     let a=j*TAU/32,b=limit(a);
     return [dome(a,b+(Math.PI/2-b)*i/11),helmet];
   });
-  shell.cord(arc(0,TAU,36,a=>dome(a,limit(a))),.004,shade(helmet,.54));
+  shell.cord(arc(0,TAU,32,a=>dome(a,limit(a))),.006,shade(helmet,.33));
+  // Rear bumper, brow pad and two light-catching ridges in the outer shell.
+  for(const [a,b] of [[-.42,.42],[Math.PI-.41,Math.PI+.41]]){
+    shell.grid(2,8,false,(i,j)=>{
+      const az=a+(b-a)*j/8;
+      const t=limit(az)+.135*i/2;
+      return [h(.164*cos(t)*cos(az),.174*sin(t),.144*cos(t)*sin(az)),i===0?shade(pearl,.47):pearl];
+    });
+  }
   // Crown trim follows the helmet, including the portion below the rear rim.
-  for(let [l,r,c] of [[-.018,-.010,accent],[-.010,.010,primary],[.010,.018,accent]]){
+  for(let [l,r,c] of [[-.024,-.013,accent],[-.013,.013,primary],[.013,.024,accent]]){
     shell.grid(21,1,false,(i,j)=>{
-      let a=.225+i*3.55/21,z=j?r:l,curve=sqrt(1-(z/.141)**2);
+      let a=.38+i*3.27/21,z=j?r:l,curve=sqrt(1-(z/.141)**2);
       return [h(.162*curve*cos(a),.172*curve*sin(a),z),c];
     });
   }
   for(let sign of [-1,1]){
+    shell.cord(arc(.63,3.21,14,t=>h(.151*cos(t),.161*sin(t),.047*sign)),.003,shade(helmet,.55),5);
     shell.ell(h(-.029,-.05,.132*sign),.022,.022,.005,shade(helmet,.42),Y,f,10,4);
     shell.ell(h(-.029,-.05,.137*sign),.012,.012,.004,ink,Y,f,10,4);
     shell.ell(h(.044,-.042,.135*sign),.015,.015,.007,pearl,Y,f,8,4);
-    shell.ell(h(.015,.153,.054*sign),.029,.006,.009,shade(helmet,.28),Y,f,8,4);
+    for(const x of [.038,-.034,-.092]){
+      const y=.17*sqrt(1-(x/.16)**2-(.061/.14)**2);
+      shell.ell(h(x,y,.061*sign),.02,.006,.009,shade(helmet,.18),Y,f,8,4);
+    }
+    shell.cord([h(-.05,-.071,.118*sign),h(.041,-.112,.1*sign),h(.134,-.142,.057*sign)],.007,pearl);
     shell.cord([h(.035,-.035,.132*sign),h(.111,-.124,.092*sign),h(.147,-.137,.05*sign)],.008,pearl);
   }
   soft.ell(h(.028,-.029,0),.117,.139,.105,skin,Y,f);
   soft.ell(h(.133,-.141,0),.041,.031,.064,pearl,Y,f);
   // Smoked shield protects the eye region. Thin curved metal cage sits clear.
-  shell.grid(4,14,false,(i,j)=>{
+  shell.grid(6,14,false,(i,j)=>{
     const a=(j/14-.5)*2.34;
-    return [h(.158*cos(a)+.003,-.041+.019*i,.137*sin(a)),i===3?color(0x304457):color(0x121e28)];
+    return [h(.161*cos(a)+.003,-.055+.015*i,.138*sin(a)),i===4?color(0x40677a):color(0x101923)];
   });
   const mask=shade(ink,1.9);
-  for(let [height,depth,rad] of [[-.023,.2,.15],[-.094,.215,.142],[-.148,.187,.12]]){
+  for(let [height,depth,rad] of [[-.046,.2,.15],[-.094,.215,.142],[-.148,.187,.12]]){
     shell.cord(arc(-1.27,1.27,14,a=>h(depth*cos(a),height+.025*abs(sin(a)),rad*sin(a))),.0055,mask);
   }
   for(let side of [-1,1])for(let angle of [.26,.89]){
-    shell.cord([h(.2*cos(angle),-.021+.025*sin(angle),side*.15*sin(angle)),h(.215*cos(angle),-.094+.025*sin(angle),side*.142*sin(angle)),h(.187*cos(angle),-.148+.025*sin(angle),side*.12*sin(angle))],.005,mask);
+    shell.cord([h(.2*cos(angle),-.046+.025*sin(angle),side*.15*sin(angle)),h(.215*cos(angle),-.094+.025*sin(angle),side*.142*sin(angle)),h(.187*cos(angle),-.148+.025*sin(angle),side*.12*sin(angle))],.005,mask);
   }
 }
 
@@ -180,6 +193,13 @@ function leg(mesh,center,foot,side,pants,primary,accent,bulk,seed){
   const sections=[[0,.092,.087],[.18,.101,.092],[.36,.12,.112],[.54,.136,.121],[.74,.143,.127],[.88,.149,.125],[1,.124,.109],[1.1,.075,.071]];
   const parts=sections.map(([t,w,d])=>[knee.clone().lerp(hip,t),bulk*w,bulk*d]);
   mesh.loft(parts,fore,wide,pants,16);
+  // Quilted reinforcement across the thigh and the seam above the knee pad.
+  for (const [k,j] of [[1,2],[3,4]]) {
+    mesh.grid(1,6,false,(ii,jj)=>{
+      const [pos,w,d]=parts[ii?k:j],a=(jj-3)*.245;
+      return [at(pos,fore,(w+.004)*cos(a),wide,(d+.002)*sin(a)),shade(pants,ii?.9:1.025)];
+    },true);
+  }
   for(let [a,b,c] of [[-.039,-.023,primary],[-.023,.023,accent],[.023,.039,primary]]){
     mesh.grid(parts.length-1,1,false,(i,j)=>{
       let [center,w,d]=parts[i],off=j?b:a;
@@ -195,6 +215,7 @@ function leg(mesh,center,foot,side,pants,primary,accent,bulk,seed){
   mesh.loft([[-.094,.165,.058,.072],[-.078,.177,.067,.078],[-.041,.17,.066,.073],[.005,.108,.062,.015],[.041,.077,.059,-.01],[.049,.064,.056,-.005],[.046,.044,.041,0]].map(([y,w,d,x])=>[shoe(x,y),w,d]),forward,lateral,base,12,.8);
   mesh.ell(shoe(.076,-.084),.179,.014,.068,ink,up,forward,12,4);
   mesh.ell(shoe(.078,-.03),.084,.045,.049,shade(base,.48),up,forward,10,4);
+  mesh.bone(shoe(0,.014),shoe(0,.077),[[0,.069,.065],[.45,.065,.06],[.49,.066,.061,shade(base,.7)],[.91,.06,.055],[.93,.046,.038]],base);
   for(let i=0;i<4;i++)mesh.cord([shoe(.055+.021*i,.017-.006*i,-.039),shoe(.055+.021*i,.017-.006*i,.039)],.004,pearl,4);
   for(let j of [-1,1])mesh.cord([shoe(-.05,-.04,.06*j),shoe(.055,-.057,.067*j),shoe(.166,-.05,.061*j)],.009,primary);
 }
@@ -226,11 +247,41 @@ function arm(mesh,shoulder,elbow,hand,side,primary,secondary,skin,bulk,seed,pose
     const base=place(-.038,s,0),mid=place(-.082,open?s*1.28:s,-.006),end=place(open?-.13+.007*abs(i-1):-.086,open?s*1.49:s,open?-.025:-.042);
     mesh.cord([base,mid,end],.012,glove,6);
   }
-  if(pose!=='qb')mesh.ell(place(.016,0,.027),.022,.032,.012,primary,axis,flat,8,4);
+  if(pose!=='qb'){
+    const piping=seed%2?primary:secondary;
+    mesh.ell(place(.016,0,.027),.035,.038,.012,piping,axis,flat,8,4);
+    for(let i=-1;i<=1;i++){
+      const b=i*.021;
+      mesh.cord([place(-.069,b,.009),place(-.04,b,.029),place(-.017,b*.83,.037)],.004,piping,4);
+    }
+    mesh.bone(hand,elbow,[[.093,.046],[.18,.053]],glove);
+  }else if(side<0){
+    // Wrist coach with fabric binding and an inset play card.
+    mesh.bone(hand,elbow,[[.31,.06],[.49,.068],[.66,.082],[.735,.084]],charcoal);
+    mesh.grid(2,4,false,(i,j)=>{
+      const a=(j-2)*.31,rr=[.067,.076,.087][i];
+      return [place((.36+i*.163)*elbow.distanceTo(hand),rr*sin(a),rr*cos(a)),i===0?shade(pearl,.69):pearl];
+    });
+  }
 }
 
-const cloth=new T.MeshStandardMaterial({vertexColors:true,roughness:.78,metalness:.015,side:T.DoubleSide});
-const enamel=new T.MeshStandardMaterial({vertexColors:true,roughness:.28,metalness:.19,side:T.DoubleSide});
+const cloth=new T.MeshStandardMaterial({vertexColors:true,roughness:.72,metalness:0,side:T.DoubleSide});
+const enamel=new T.MeshStandardMaterial({vertexColors:true,roughness:.24,metalness:.16,side:T.DoubleSide});
+// A soft sky and floodlight reflection on enamel, evaluated in world space.
+// This keeps the highlight stable when the interactive camera changes sides.
+enamel.onBeforeCompile=shader=>{
+  shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
+    vec3 eye = normalize(vViewPosition);
+    vec3 viewRay = inverseTransformDirection(reflect(-eye, normal),viewMatrix);
+    float grazing = pow(1.0 - clamp(dot(normal,eye),0.0,1.0), 4.0);
+    float sky = smoothstep(.28,.42,viewRay.y);
+    float lamps = (1.0 - smoothstep(.015,.105,abs(viewRay.y-.25))) *
+      (.42 + .32*cos(10.*atan(viewRay.x,viewRay.z+.0001)));
+    outgoingLight += (.045 + grazing*.38) *
+      (vec3(.04,.07,.03) + sky*vec3(.42,.61,.88) + lamps*vec3(1.25,1.43,1.52));
+    #include <opaque_fragment>
+  `);
+};
 const palette=[0x6b402a,0x87563d,0x513021,0xb47751,0x976040,0xce9368,0x633e32,0xd89d72];
 
 export function createAthlete({primary=0xa51932,secondary=0xffffff,helmet=0xcab17f,pants=0xd8be8c,skin,number,pose='set',seed=0}={}){
@@ -248,11 +299,18 @@ export function createAthlete({primary=0xa51932,secondary=0xffffff,helmet=0xcab1
   const point=(x,y,z=0)=>at(hip,forward,x,up,y,Z,z);
   const bulk=pose==='line'?1.16:.974+.012*(seed%5);
   for(let i=0;i<2;i++)leg(lower,hip,feet[i],2*i-1,trouser,c,a,bulk,seed);
-  lower.ell(at(hip,Y,.02),.174*bulk,.177,.229*bulk,trouser,Y,X,16,8);
+  lower.ell(at(hip,Y,.024),.164*bulk,.159,.214*bulk,trouser,Y,X,16,8);
   // Compression waist, belt, widening rib cage, chest pads, collar and neck.
   kit.loft([[-.129,.096,.154],[-.085,.154,.211],[-.043,.174,.229],[0,.177,.233],[.131,.149,.195],[.18,.153,.192]].map(([y,w,d])=>[point(0,y),w*bulk,d*bulk]),forward,Z,trouser,16,.78);
-  kit.loft([.092,.132].map(y=>[point(0,y),.165*bulk,.219*bulk]),forward,Z,shade(trouser,.57),20,.76);
-  kit.ell(point(.165*bulk,.11),.014,.021,.037,pearl,up,forward,8,4);
+  kit.loft([.074,.082,.121,.13].map((y,i)=>[point(0,y),.171*bulk,.225*bulk,shade(trouser,[.18,.34,.39,.19][i])]),forward,Z,trouser,24,.76);
+  for(let n=0;n<8;n++){
+    kit.grid(3,2,false,(i,j)=>{
+      const a=TAU*(n+.5)/8+(j-1)*.079;
+      return [point([.167,.176,.176,.164][i]*bulk*pow(cos(a),.76),.066+.023*i,[.218,.231,.231,.215][i]*bulk*pow(sin(a),.76)),trouser];
+    });
+  }
+  kit.ell(point(.17*bulk,.101),.014,.024,.042,charcoal,up,forward,8,4);
+  kit.ell(point(.182*bulk,.101),.006,.017,.03,shade(pearl,.6),up,forward,8,4);
   const shape=[
     [.125,.15,.201,0,.69],[.155,.163,.211,0,.86],[.184,.163,.207,0,1],
     [.227,.162,.207,0,.95],[.272,.167,.213,.002,1],[.354,.175,.23,.004,.99],
@@ -261,6 +319,13 @@ export function createAthlete({primary=0xa51932,secondary=0xffffff,helmet=0xcab1
     [.737,.091,.132,-.006,.92],[.749,.079,.025,0,.74]];
   kit.loft(shape.map(([y,w,d,off,tint])=>[point(off,y),bulk*w,bulk*d,shade(c,tint)]),forward,Z,c,24,.72);
   for(let side of [-1,1]){
+    // Ribbed side panel follows the body through the shoulder pad.
+    for(const edge of [-1,1]){
+      kit.grid(8,2,false,(i,j)=>{
+        const [y,w,d,off]=shape[i],t=.25*edge+.032*(j-1);
+        return [point(off+(w*bulk+.002)*pow(sin(t),.72),y,(d*bulk+.002)*pow(cos(t),.72)*side),shade(c,j===1?.46:.94)];
+      },side===-1);
+    }
     marking(kit,number,(x,y,z)=>{
       const h=.443+y;
       const i=shape.findIndex(r=>r[0]>h);
@@ -286,7 +351,7 @@ export function createAthlete({primary=0xa51932,secondary=0xffffff,helmet=0xcab1
     const elbow=at(shoulder,X,ex,Y,ey,Z,side*(ez-.259)*bulk),hand=at(shoulder,X,hx,Y,hy,Z,side*(hz-.259)*bulk);
     arm(kit,shoulder,elbow,hand,side,c,a,complexion,bulk,seed,pose);
   }
-  head(shell,kit,at(neck,Y,.133,X,.042+.06*sin(lean)),c,hat,a,complexion,((seed%5)-2)*.034);
+  head(shell,kit,at(neck,Y,.133,X,.049+.06*sin(lean)),c,hat,a,complexion,((seed%5)-2)*.034);
   const pivot=new T.Group();pivot.position.copy(hip);group.add(pivot);
   function section(surface,parent,origin,mat,name){
     const mesh=new T.Mesh(surface.resolve(origin),mat);

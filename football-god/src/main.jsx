@@ -48,13 +48,13 @@ function Index({row:r,pick,close}){
  </aside>
 }
 function Finder({go,close}){
- const [s,set]=useState('')
- const list=s?rows.filter(r=>matches(r,s)):rows.filter(r=>r.frames||r.film==='Partial')
+ const [s,set]=useState(''), [only3D,choose3D]=useState(false)
+ const list=only3D?rows.filter(r=>r.frames&&matches(r,s)):s?rows.filter(r=>matches(r,s)):rows.filter(r=>r.frames||r.film==='Partial')
  const dialog=useRef()
  useEffect(()=>{dialog.current.showModal()},[])
  return <dialog ref={dialog} onCancel={close} onClick={e=>{if(e.target===dialog.current)close()}}>
  <div className="finder"><label className="searchField"><Search/><input autoFocus value={s} placeholder="Find a play, player or concept" onChange={e=>set(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'&&list[0])go(list[0].event)}}/><button onClick={close}><X size={18}/></button></label>
- <h3>{s?list.length+' results':'Film selections'} · Both seasons</h3>
+ <div className="bar"><h3>{s||only3D?list.length+' results':'Film selections'} · Both seasons</h3><button onClick={()=>choose3D(!only3D)} className="link">{only3D?'Show all':'3D only'}</button></div>
  <nav>{list.slice(0,100).map(p=><button key={p.event} onClick={()=>go(p.event)}><b>{p.event}</b><span>{label(p)}<small>{p.season} · SF / {club(p.opp)} · Q{p.q} {p.clock} {p.frames?' · 3D':''}</small></span><ChevronRight size={16}/></button>)}
  {list.length>100&&<p>First 100 results. Type more to narrow the list.</p>}</nav></div></dialog>
 }
