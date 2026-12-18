@@ -28,7 +28,7 @@ export function recordPractice(s){
   const {spot,distance,down,concept,seed,time,releaseInfo:f,verdict:v}=s
   // Save only simulation parameters and outcomes, never player identities,
   // archive labels, games or observations from the film room.
-  const row={spot,distance,down,concept,seed,defend:s.defend,defender:s.startDefender,scheme:s.scheme,
+  const row={spot,distance,down,concept,seed,game:!!s.game,defend:s.defend,defender:s.startDefender,scheme:s.scheme,
     credit:playerCredit(s),sack:v.play==='Sack',elapsed:time,play:v.title,gain:v.turnover?0:v.gain,
     first:v.first,td:v.touch,loss:v.turnover||v.downs||v.safety,interception:v.turnover,
     target:f?.target||0,release:f?.time??null,space:f?.space??null,pressure:f?.pressure??null,

@@ -82,6 +82,7 @@ function end(s,label,x,turnover=false){
   const outOfBounds=label==='Out of bounds'||(s.phase==='contact'&&Math.abs(s.players[s.carrier].z)>=EDGE)
   const to=clamp(x,0,100)
   const gain=to-s.spot
+  if(label==='Sack'&&gain>=0)label='Scramble'
   const first=gain>=s.distance-1e-6&&!turnover&&!safety
   const downs=s.down===4&&!first&&!turnover&&!safety&&!touch
   const over=touch||turnover||downs||safety
@@ -136,7 +137,9 @@ function release(s){
   const drift=Math.max(0,flight-.48)*1.13
   b.x+=Math.cos(s.seed*4.394+s.time*2.7)*drift
   b.z+=side*(error+.65*drift)
-  b.x-=Math.abs(side)*error*.44
+  // Target buttons always call a forward pass, including a checkdown
+  // when the quarterback is moving upfield faster than his back.
+  b.x=Math.max(a.x+.01,b.x-Math.abs(side)*error*.44)
   s.throw={a,b,t:s.time,duration:flight}
   s.releaseInfo={time:s.time,pressure,space:nearest(s,s.target).distance,
     target:s.target,windows:[1,2,3,4,5].map(i=>({i,space:nearest(s,i).distance,depth:s.players[i].x-s.spot}))}

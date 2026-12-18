@@ -1,4 +1,5 @@
 import {calls,names} from './engine.js'
+import {possessions} from './series.js'
 import {shells} from './defense.js'
 export const TEAM=['Forge','Harbor']
 export const minutes=t=>Math.floor(t/60)+':'+String(t%60).padStart(2,'0')
@@ -118,7 +119,7 @@ export function settlePlay(m,s,quick=false){
   const sec=m.tryPlay?0:Math.max(1,Math.ceil(v.time))
   next.seconds=Math.max(0,m.seconds-sec-huddle)
   const scored=next.home+next.away-m.home-m.away
-  const record={q:m.q,time:m.seconds,awayBall:defend,spot:s.spot,down:s.down,distance:s.distance,
+  const record={seed:s.seed,defender:s.startDefender,q:m.q,time:m.seconds,awayBall:defend,spot:s.spot,down:s.down,distance:s.distance,
     call:kick?.kind||calls[s.concept].name,scheme:kick?null:shells[s.scheme],
     kick:!!kick,run:!kick&&!!calls[s.concept].run,tryPlay:m.tryPlay,
     title:m.tryPlay&&!kick?(scored?'Two points':'Try failed'):v.title,
@@ -138,8 +139,7 @@ export function boxScore(m,awayBall){
   const downs=d=>[count(r=>r.down===d&&r.first),count(r=>r.down===d)].join(' / ')
   const yards=plays.reduce((n,r)=>n+r.gain,0)
   const completions=count(r=>r.completed),attempts=count(r=>r.target)
-  const drives=all.filter((r,i)=>i===0||r.q>2&&all[i-1].q<=2||all[i-1].kick||
-    all[i-1].turnover||all[i-1].title==='Turnover on downs'||all[i-1].title==='Safety'||all[i-1].title==='Touchdown')
+  const drives=possessions(m).filter(d=>d.away===awayBall)
   return {
     'Points':awayBall?m.away:m.home,
     'Total yards':Math.round(yards),'Plays':plays.length,'Yards per play':plays.length?(yards/plays.length).toFixed(1):'—',

@@ -82,29 +82,45 @@ class Surface {
   }
 }
 
-// Outlined block numerals bend over pads. No bitmap, font or external textures.
+// Tackle twill cut into beveled block numerals. Each row gives the height
+// from the top and the two edges of the patch, in a five-by-seven grid.
+const cap=[[0,.8,4.2],[.62,0,5],[1.12,0,5]];
+const base=[[5.88,0,5],[6.38,0,5],[7,.8,4.2]];
+const bar=[[2.94,0,5],[4.06,0,5]];
+const left=(a,b)=>[[a,0,1.48],[b,0,1.48]];
+const right=(a,b)=>[[a,3.52,5],[b,3.52,5]];
+const loop=(a,b)=>[left(a,b),right(a,b)];
 const glyphs=[
-  ['01110','11011','11011','11011','11011','11011','01110'],
-  ['00110','01110','00110','00110','00110','00110','01111'],
-  ['01110','11011','00011','00110','01100','11000','11111'],
-  ['11110','00011','00011','01110','00011','00011','11110'],
-  ['10011','10011','10011','11111','00011','00011','00011'],
-  ['11111','11000','11000','11110','00011','11011','01110'],
-  ['01110','11000','11000','11110','11011','11011','01110'],
-  ['11111','00011','00011','00110','00110','01100','01100'],
-  ['01110','11011','11011','01110','11011','11011','01110'],
-  ['01110','11011','11011','01111','00011','00011','01110']
+  [cap,...loop(1.12,5.88),base],
+  [[[0,2.22,3.68],[.79,.65,3.68],[1.3,.65,3.68]],
+    [[1.3,2.12,3.68],[5.88,2.12,3.68]],[[5.88,.5,4.87],[7,.5,4.87]]],
+  [cap,left(1.12,2.04),[[1.12,3.52,5],[2.43,3.52,5],[2.97,2.56,5],
+    [4.25,.25,2.78],[4.62,0,2.14],[5,0,1.48],[5.88,0,1.48]],[[5.88,0,5],[7,0,5]]],
+  [cap,left(1.12,2.01),right(1.12,2.94),[[2.94,1.58,5],[3.5,1.58,4.2],[4.06,1.58,5]],
+    right(4.06,5.88),left(5.03,5.88),base],
+  [left(0,3.98),right(0,3.98),[[3.98,0,5],[5.09,0,5]],right(5.09,7)],
+  [[[0,0,5],[1.12,0,5]],left(1.12,2.94),[[2.94,0,4.2],[3.56,0,5],[4.06,0,5]],
+    right(4.06,5.88),left(5.04,5.88),base],
+  [cap,left(1.12,2.94),right(1.12,2.01),[[2.94,0,4.2],[3.56,0,5],[4.06,0,5]],...loop(4.06,5.88),base],
+  [[[0,0,5],[1.12,0,5]],left(1.12,2.04),[[1.12,3.46,5],[1.72,3.13,5],[5.33,1.08,2.66],[7,1.08,2.66]]],
+  [cap,...loop(1.12,2.94),[[2.94,0,5],[3.5,.65,4.35],[4.06,0,5]],...loop(4.06,5.88),base],
+  [cap,...loop(1.12,2.94),bar,right(4.06,5.88),left(5.04,5.88),base]
 ];
 function marking(mesh,num,apply,w,h,foreground,border){
   const chars=String(num??'').replace(/[^0-9]/g,'').slice(-2);
-  for (let layer=0;layer<2;layer++){
-    const pad=layer===0?.11:0;
-    for(let k=0;k<chars.length;k++){
-      const data=glyphs[+chars[k]];
-      for(let y=0;y<7;y++)for(let x=0;x<5;x++){
-        if(data[y][x]!=='1') continue;
-        const x0=(k*6.1+x-(chars.length*6.1-1.1)/2),y0=2.5-y;
-        mesh.grid(1,1,false,(i,j)=>[apply((x0+i+(i?pad:-pad))*w,(y0+j+(j?pad:-pad))*h,layer*.002),layer?foreground:border]);
+  for(let k=0;k<chars.length;k++){
+    const origin=k*6.1-(chars.length*6.1-1.1)/2;
+    for(const strip of glyphs[+chars[k]])for(let n=1;n<strip.length;n++){
+      const [y0,l0,r0]=strip[n-1],[y1,l1,r1]=strip[n];
+      // Short spans follow the curved shoulder pads without a decal texture.
+      const rows=Math.ceil((y1-y0)/1.4),cols=Math.ceil(Math.max(r0-l0,r1-l1)/1.7);
+      for(const pad of [.12,0]){
+        mesh.grid(rows,cols,false,(i,j)=>{
+          const a=i/rows,b=j/cols;
+          const x=l0+(l1-l0)*a+(r0-l0+(r1-l1-r0+l0)*a)*b+pad*(2*b-1);
+          const y=y0+(y1-y0)*a+pad*((n===strip.length-1?a:0)-(n===1?1-a:0));
+          return [apply((origin+x)*w,(3.5-y)*h,pad?0:.0025),pad?border:foreground];
+        });
       }
     }
   }
@@ -196,7 +212,7 @@ function leg(mesh,center,foot,side,pants,primary,accent,bulk,seed,kneeling,parts
   const u=knee.clone().sub(ankle).normalize(),front=X.clone().projectOnPlane(u).normalize();
   const tape=seed%3===0?primary:pearl;
   mesh.bone(ankle,knee,[[-.06,.049],[.08,.054],[.26,.056],[.47,.077],[.65,.082],[.76,.076],[.94,.071],[1,.059]],pearl);
-  mesh.bone(ankle,knee,[[.13,.058],[.32,.061],[.485,.08],[.616,.084],[.682,.084]],tape);
+  mesh.bone(ankle,knee,[[.13,.058,.058,shade(tape,.62)],[.25,.06],[.32,.061],[.485,.08],[.616,.084],[.682,.084,.084,shade(tape,.75)]],tape);
   mesh.bone(ankle,knee,[[.68,.085],[.72,.081]],accent);
   mesh.bone(ankle,knee,[[.72,.082],[.84,.079],[.96,.075]],primary);
   mesh.ell(knee,.097,.112,.091,pants,u,front);
@@ -204,7 +220,8 @@ function leg(mesh,center,foot,side,pants,primary,accent,bulk,seed,kneeling,parts
   const thigh=hip.clone().sub(knee).normalize();
   const fore=X.clone().projectOnPlane(thigh).normalize(),wide=fore.clone().cross(thigh);
   const sections=[[0,.092,.087],[.18,.101,.092],[.36,.12,.112],[.54,.136,.121],[.74,.143,.127],[.88,.149,.125],[1,.124,.109],[1.1,.075,.071]];
-  const panels=sections.map(([t,w,d])=>[knee.clone().lerp(hip,t),bulk*w,bulk*d]);
+  const panels=sections.map(([t,w,d],i)=>[knee.clone().lerp(hip,t),bulk*w,bulk*d,
+    shade(pants,[.64,.94,.98,1.05,1,.84,.65,.56][i])]);
   mesh.loft(panels,fore,wide,pants,16);
   // Quilted reinforcement across the thigh and the seam above the knee pad.
   for (const [k,j] of [[1,2],[3,4]]) {
@@ -228,6 +245,10 @@ function leg(mesh,center,foot,side,pants,primary,accent,bulk,seed,kneeling,parts
   const base=seed%2?pearl:charcoal;
   mesh.loft([[-.094,.165,.058,.072],[-.078,.177,.067,.078],[-.041,.17,.066,.073],[.005,.108,.062,.015],[.041,.077,.059,-.01],[.049,.064,.056,-.005],[.046,.044,.041,0]].map(([y,w,d,x])=>[shoe(x,y),w,d]),forward,lateral,base,12,.8);
   mesh.ell(shoe(.076,-.084),.179,.014,.068,ink,up,forward,12,4);
+  mesh.grid(2,4,false,(i,j)=>{
+    const a=(j-2)*.49;
+    return [shoe(-[.104,.108,.096][i]*cos(a),-.074+.03*i,.075*sin(a)),i?primary:ink];
+  },true);
   mesh.ell(shoe(.078,-.03),.084,.045,.049,shade(base,.48),up,forward,10,4);
   mesh.bone(shoe(0,.014),shoe(0,.077),[[0,.069,.065],[.45,.065,.06],[.49,.066,.061,shade(base,.7)],[.91,.06,.055],[.93,.046,.038]],base);
   for(let i=0;i<4;i++)mesh.cord([shoe(.055+.021*i,.017-.006*i,-.039),shoe(.055+.021*i,.017-.006*i,.039)],.004,pearl,4);
@@ -244,7 +265,7 @@ function arm(mesh,shoulder,elbow,hand,side,primary,secondary,skin,bulk,seed,pose
   mesh.bone(elbow,shoulder,[[-.085,.052],[0,.075],[.33,.087*bulk],[.6,.094*bulk],[.84,.098*bulk],[1,.08]],shirt);
   if(parts)mesh=parts.at(-1).lower
   mesh.bone(hand,elbow,[[.1,.044],[.29,.049],[.48,.061],[.66,.076],[.75,.079],[.95,.07],[1.07,.057],[1.14,.031],[1.15,0]],shirt);
-  mesh.bone(hand,elbow,[[.2,.053],[.34,.058]],seed%2?pearl:primary);
+  mesh.bone(hand,elbow,[[.2,.053],[.31,.058],[.345,.057,.057,charcoal]],seed%2?pearl:primary);
   mesh.bone(hand,elbow,[[.216,.054],[.25,.056]],secondary);
   if(parts)mesh=parts.at(-1).upper
   const span=elbow.distanceTo(shoulder);
@@ -252,7 +273,8 @@ function arm(mesh,shoulder,elbow,hand,side,primary,secondary,skin,bulk,seed,pose
   const rib=shade(primary,.8);
   const trim=secondary;
   const sleeve=[[d(.188),.087],[d(.158),.11],[d(.13),.123],[d(.088),.13],[d(.04),.136],[1,.137],[d(-.052),.125],[d(-.091),.098],[d(-.113),.064],[d(-.124),.002]];
-  mesh.bone(elbow,shoulder,sleeve.map(([t,r])=>[t,r*bulk,r*.96*bulk]),primary,16);
+  mesh.bone(elbow,shoulder,sleeve.map(([t,r],i)=>[t,r*bulk,r*.96*bulk,
+    shade(primary,[.49,.79,.98,1.04,1,.97,.85,1.08,1.03,.86][i])]),primary,16);
   for(let [start,end,r1,r2,col] of [[.182,.171,.094,.106,rib],[.152,.134,.118,.126,trim],[.124,.107,.129,.133,trim]]){
     mesh.bone(elbow,shoulder,[[d(start),r1*bulk],[d(end),r2*bulk]],col,16);
   }
@@ -276,7 +298,8 @@ function arm(mesh,shoulder,elbow,hand,side,primary,secondary,skin,bulk,seed,pose
       mesh.cord([place(-.069,b,.009),place(-.04,b,.029),place(-.017,b*.83,.037)],.004,piping,4);
     }
     mesh.bone(hand,elbow,[[.093,.046],[.18,.053]],glove);
-  }else if(side<0){
+  }
+  if(side<0&&(pose==='qb'||(pose==='live'&&seed%7===0))){
     // Wrist coach with fabric binding and an inset play card.
     mesh.bone(hand,elbow,[[.31,.06],[.49,.068],[.66,.082],[.735,.084]],charcoal);
     mesh.grid(2,4,false,(i,j)=>{
@@ -324,39 +347,58 @@ export function createAthlete({primary=0xa51932,secondary=0xffffff,helmet=0xcab1
   for(let i=0;i<2;i++)leg(lower,hip,feet[i],2*i-1,trouser,c,a,bulk,seed,kneeling,legs);
   lower.ell(at(hip,Y,.024),.164*bulk,.159,.214*bulk,trouser,Y,X,16,8);
   // Compression waist, belt, widening rib cage, chest pads, collar and neck.
-  kit.loft([[-.129,.096,.154],[-.085,.154,.211],[-.043,.174,.229],[0,.177,.233],[.131,.149,.195],[.18,.153,.192]].map(([y,w,d])=>[point(0,y),w*bulk,d*bulk]),forward,Z,trouser,16,.78);
+  const waist=[[-.129,.096,.154],[-.085,.154,.211],[-.043,.174,.229],[0,.177,.233],[.131,.149,.195],[.18,.153,.192]];
+  kit.loft(waist.map(([y,w,d],i)=>[point(0,y),w*bulk,d*bulk,
+    shade(trouser,[.59,.85,1.02,1,.75,.72][i])]),forward,Z,trouser,16,.78);
+  kit.grid(4,2,false,(i,j)=>{
+    const [y,w]=waist[i];
+    return [point(-w*bulk-.002,y,(1-j)*.009),shade(trouser,j===1?.4:.9)];
+  });
   kit.loft([.074,.082,.121,.13].map((y,i)=>[point(0,y),.171*bulk,.225*bulk,shade(trouser,[.18,.34,.39,.19][i])]),forward,Z,trouser,24,.76);
   for(let n=0;n<8;n++){
     kit.grid(3,2,false,(i,j)=>{
       const a=TAU*(n+.5)/8+(j-1)*.079;
-      return [point([.167,.176,.176,.164][i]*bulk*pow(cos(a),.76),.066+.023*i,[.218,.231,.231,.215][i]*bulk*pow(sin(a),.76)),trouser];
+      return [point([.167,.176,.176,.164][i]*bulk*pow(cos(a),.76),.066+.023*i,[.218,.231,.231,.215][i]*bulk*pow(sin(a),.76)),shade(trouser,i===0||i===3?.62:j===1?1.12:.9)];
     });
   }
   kit.ell(point(.17*bulk,.101),.014,.024,.042,charcoal,up,forward,8,4);
   kit.ell(point(.182*bulk,.101),.006,.017,.03,shade(pearl,.6),up,forward,8,4);
   const shape=[
-    [.125,.15,.201,0,.69],[.155,.163,.211,0,.86],[.184,.163,.207,0,1],
-    [.227,.162,.207,0,.95],[.272,.167,.213,.002,1],[.354,.175,.23,.004,.99],
+    [.125,.15,.201,0,.52],[.155,.166,.211,0,.94],[.176,.158,.205,0,.78],
+    [.198,.164,.209,0,1.03],[.227,.162,.207,0,.91],[.272,.167,.213,.002,1],[.354,.175,.23,.004,.99],
     [.407,.179,.246,.003,1],[.47,.19,.264,.006,1],[.552,.193,.279,.004,1],
     [.602,.188,.294,-.002,.98],[.661,.161,.286,-.013,1],[.704,.12,.241,-.02,1],
     [.737,.091,.132,-.006,.92],[.749,.079,.025,0,.74]];
-  kit.loft(shape.map(([y,w,d,off,tint])=>[point(off,y),bulk*w,bulk*d,shade(c,tint)]),forward,Z,c,24,.72);
+  // Gathered fabric below the numerals and darker stretch panels under the arms.
+  kit.grid(shape.length-1,24,true,(i,j)=>{
+    const [y,w,d,off,tint]=shape[i],ang=j*TAU/24;
+    const fold=i>0&&i<5?.012*sin(3*ang+seed+i*.42):0;
+    const panel=abs(sin(ang))**8;
+    return [point(off+bulk*w*pow(cos(ang),.72),y+fold,bulk*d*pow(sin(ang),.72)),
+      shade(c,tint*(1-(i<11?.29:.12)*panel))];
+  });
   for(let side of [-1,1]){
     // Ribbed side panel follows the body through the shoulder pad.
     for(const edge of [-1,1]){
-      kit.grid(8,2,false,(i,j)=>{
+      kit.grid(9,2,false,(i,j)=>{
         const [y,w,d,off]=shape[i],t=.25*edge+.032*(j-1);
         return [point(off+(w*bulk+.002)*pow(sin(t),.72),y,(d*bulk+.002)*pow(cos(t),.72)*side),shade(c,j===1?.46:.94)];
       },side===-1);
     }
-    marking(kit,number,(x,y,z)=>{
-      const h=.443+y;
+    const patch=(x,h,z)=>{
       const i=shape.findIndex(r=>r[0]>h);
       const [h0,w0,d0,off0]=shape[i-1],[h1,w1,d1,off1]=shape[i];
       const alpha=(h-h0)/(h1-h0),w=(w0+(w1-w0)*alpha)*bulk,d=(d0+(d1-d0)*alpha)*bulk;
       const width=w*Math.pow(1-Math.pow(abs(x/d),2/.72),.72/2);
-      return point(off0+(off1-off0)*alpha+side*(width+.005+z),h,-x*side);
-    },.028,.041,print,outline);
+      return point(off0+(off1-off0)*alpha+side*(width+z),h,-x*side);
+    };
+    // Padded yoke with a raised welt. The seam runs below the collar.
+    kit.grid(3,14,false,(i,j)=>{
+      const t=(j-7)/7;
+      const p=patch(.249*t*bulk,.602+.01*i-.04*t*t,[.002,.005,.006,.003][i]);
+      return [p,shade(c,[.88,.45,1.19,.96][i])];
+    },true);
+    marking(kit,number,(x,y,z)=>patch(x,.443+y,.005+z),.028,.041,print,outline);
   }
   const neck=point(.032,.752);
   kit.bone(point(0,.665),at(neck,Y,.096),[[0,.122],[.5,.111],[1,.093]],complexion);

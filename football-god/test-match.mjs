@@ -5,7 +5,24 @@ import {makeSnap,snap,tick,throwTo,compareCoverages,EDGE} from './src/drive/engi
 import {prepareKick} from './src/drive/kick.js'
 import {boxScore,newMatch,plan,settlePlay,saveMatch,loadMatch,retryMatchSave} from './src/drive/match.js'
 import {opponentModel} from './src/forecast.js'
+import {possessions,trialFrom} from './src/drive/series.js'
 const game=newMatch(5)
+const checkdown=makeSnap(plan(newMatch(0)))
+snap(checkdown)
+while(!checkdown.throw&&!checkdown.verdict){
+  if(checkdown.time>=.8)throwTo(checkdown,5)
+  tick(checkdown,{x:1,z:0})
+}
+assert(checkdown.throw.b.x>checkdown.throw.a.x)
+const inches={...newMatch(0),down:4,distance:.1}
+const escaped=makeSnap(plan(inches))
+snap(escaped)
+while(!escaped.verdict)tick(escaped,{x:1,z:.23})
+const escapedBox=boxScore(settlePlay(inches,escaped),false)
+assert.equal(escaped.verdict.play,'Scramble')
+assert.equal(escapedBox['Fourth down'],'1 / 1')
+assert.equal(escapedBox['Sacks taken'],0)
+assert.equal(escapedBox.Completions,'0 / 0')
 const mock=(m,v,other={})=>({...makeSnap(plan(m)),verdict:{play:'Run',title:'Run',time:4,gain:2,down:2,distance:8,spot:32,...v},...other})
 const score={title:'Touchdown',touch:true,spot:100,first:true,over:true}
 assert.equal(settlePlay(game,mock(game,{})).seconds,103)
@@ -125,6 +142,12 @@ for(let i=1;i<=16;i++){
    assert(next.tryPlay||m.tryPlay||next.seconds<m.seconds||next.q>m.q)
    assert(next.spot>0&&next.spot<100&&next.down>=1&&next.down<=4&&next.distance>0)
    assert(next.records.length===m.records.length+1&&next.records.length<510)
+   const trial=trialFrom(next,m.records.length)
+   if(s.kick||m.tryPlay)assert.equal(trial,null)
+   else{
+     const fresh=makeSnap(trial)
+     for(const k of ['seed','scheme','defend','startDefender','game','concept','spot','down','distance'])assert.equal(fresh[k],s[k],k)
+   }
    m=next;snaps++
  }
  wins.add(Math.sign(m.home-m.away))
@@ -132,6 +155,10 @@ for(let i=1;i<=16;i++){
  for(const away of [true,false]){
    assert.equal(boxScore(m,away).Points,m.records.reduce((n,r)=>n+(r.creditedAway===away?r.scored:0),0))
  }
+ const drives=possessions(m)
+ assert.deepEqual(drives.flatMap(d=>d.snaps),m.records)
+ assert.equal(drives.reduce((n,d)=>n+d.elapsed,0),m.length*4)
+ assert.equal(drives.reduce((n,d)=>n+d.points,0),m.home+m.away)
  assert.equal(m.records.reduce((t,r)=>t+r.seconds+r.huddle,0),m.length*4)
 }
 let saved

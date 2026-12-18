@@ -1,6 +1,7 @@
 import React from 'react'
 import {ArrowLeft,ArrowRight,ChevronsRight} from 'lucide-react'
 import {TEAM,boxScore,fgLength,minutes,plan} from './match.js'
+import {possessions,trialFrom} from './series.js'
 import {sideline} from './strategy.js'
 import './match.css'
 
@@ -35,23 +36,62 @@ function Summary({m}){
   </>
 }
 
-function Ledger({m}){
+function Ledger({m,series,practice}){
+  const records=series?.snaps||m.records
   return <div className="matchPlays">
-    {[...m.records].reverse().map((r,i)=><div key={m.records.length-i} className={r.scored?'scored':''}>
+    {[...records].reverse().map((r,i)=>{
+      const index=(series?.index??0)+records.length-i-1
+      return <div key={index} className={r.scored?'scored':''}>
       <small>Q{r.q} · {minutes(r.time)} · {team(r.awayBall)} · {r.tryPlay?'Try':r.down+' & '+Math.ceil(r.distance-1e-6)+' · '+yardline(r.spot)}</small>
-      <b>{r.call} · {r.title}</b><strong>{r.scored?'+'+r.scored+' '+team(r.creditedAway):r.kick?r.call==='Punt'?Math.round(r.net)+' net':'':r.turnover?'INT':sign(r.gain)+' yd'}</strong>
+      <b>{r.call} · {r.title}{!r.kick&&!r.tryPlay&&typeof r.play==='string'&&r.play!==r.title&&' · '+r.play}</b><strong>{r.scored?'+'+r.scored+' '+team(r.creditedAway):r.kick?r.call==='Punt'?Math.round(r.net)+' net':'':r.turnover?'INT':sign(r.gain)+' yd'}</strong>
       {!r.kick&&<small>{r.scheme}{r.target?' · '+r.target+' at '+r.release.toFixed(2)+'s':''}{r.pressure!=null?' · QB space '+r.pressure.toFixed(1)+' yd':''}</small>}
-    </div>)}
+      {practice&&trialFrom(m,index)&&<button className="link" aria-label={'Practice snap '+(index+1)} onClick={()=>practice(index)}>Practice snap {index+1} <ArrowRight size={13}/></button>}
+    </div>})}
   </div>
 }
 
-export function Final({m,restart,leave}){
+function FieldProgress({d}){
+  const from=d.start.spot,to=d.end
+  return <div className="fieldProgress" aria-hidden>
+    <i style={{left:Math.min(from,to)+'%',width:Math.abs(to-from)+'%',background:to<from?'#ff8b79':undefined}}/>
+    <span style={{left:from+'%'}}/><b style={{left:to+'%'}}/>
+  </div>
+}
+
+export function Final({m,restart,leave,practice}){
+  const drives=possessions(m)
+  const [picked,pick]=React.useState(null)
+  const series=drives[picked]
+  const log=React.useRef(null)
+  function selectSeries(i){
+    pick(i===picked?null:i)
+    if(innerWidth<=700&&i!==picked)requestAnimationFrame(()=>log.current?.scrollIntoView({block:'start'}))
+  }
   return <div className="matchEnd">
     <div className="matchFinalTop"><div><small>FINAL · FOUR QUARTERS</small><h1>{result(m)}</h1></div><Score m={m}/>
     <button className="driveSnap" onClick={restart}>Rematch <ArrowRight size={16}/></button>
     <button className="basic" onClick={leave}>Drive Lab</button></div>
-    <div className="matchColumns"><section><h2>Box score</h2><Summary m={m}/></section>
-    <section><h2>Game log</h2><Ledger m={m}/></section></div>
+    <div className="matchColumns">
+      <section><h2>Possessions</h2>
+        <p>Both teams move right. Bars show net yards on offense. Choose a possession to inspect each snap.</p>
+        <div className="seriesScale"><span>Own goal</span><span>50</span><span>End zone</span></div>
+        <div className="seriesList">
+        {drives.map((d,i)=><button key={i} aria-pressed={i===picked} className={d.away?'visiting':''} onClick={()=>selectSeries(i)}>
+          <div><b>{team(d.away)}</b> · Q{d.start.q} {minutes(d.start.time)}<strong>{d.outcome}</strong></div>
+          <FieldProgress d={d}/>
+          <div>{yardline(d.start.spot)} · {sign(d.gain)} yd · {minutes(d.elapsed)}
+           {d.points>0&&<strong>+{d.points} {team(d.credited)}</strong>}</div>
+        </button>)}
+        </div>
+        <h2>Box score</h2><Summary m={m}/>
+      </section>
+      <section ref={log}>
+        <div className="seriesTitle"><h2>Game log</h2>{series&&<button className="link" onClick={()=>pick(null)}>Show all snaps</button>}</div>
+        {series&&<h3>{team(series.away)} · Q{series.start.q} {minutes(series.start.time)}</h3>}
+        {m.records.some((r,i)=>trialFrom(m,i))&&<p>Try a different decision in Drive Lab from the same spot, call and coverage. The final score stays saved.</p>}
+        <Ledger {...{m,series,practice}}/>
+      </section>
+    </div>
   </div>
 }
 

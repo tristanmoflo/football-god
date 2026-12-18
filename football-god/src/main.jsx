@@ -13,6 +13,8 @@ import './style.css'
 import {rows,byID,club,seasons,seasonWeek,games,gain,num,downText,result,label,matches,hosted,demo,mapped} from './data'
 import Compare,{readPair} from './Compare'
 import Practice from './drive/Practice.jsx'
+import {loadMatch} from './drive/match'
+import {trialFrom} from './drive/series'
 import {practiceLog} from './drive/practice'
 import Coverage from './Coverage.jsx'
 import Pocket from './Pocket.jsx'
@@ -73,15 +75,19 @@ function readLocation(){
  const tab=pair?'Compare':(hash==='#drive'||hash==='#match')?'Drive':(hash==='#coverage'||hash==='#rush')&&!demo?'Insights':'Film room'
  const saved=history.state?.route===hash&&tab!=='Film room'?history.state:null
  const play=pair?.first||byID.get(saved?.event)||byID.get(hash.slice(1))||byID.get('W01-044')||rows[0]
- const retry=hash==='#drive'&&saved?.trial?practiceLog().rows.find(s=>trialKey(s)===saved.trial):null
+ let retry=hash==='#drive'&&saved?.trial?practiceLog().rows.find(s=>trialKey(s)===saved.trial):null
+ if(hash==='#drive'&&Number.isInteger(saved?.snap)){
+  const game=loadMatch()
+  if(game?.over&&game.seed===saved.gameSeed)retry=trialFrom(game,saved.snap)
+ }
  return {tab,pair,report:hash==='#rush'?'Pass rush':'Study coverage',game:hash==='#match',play,saved,retry}
 }
 function App(){
  const [entry,enter]=useState(readLocation)
  const [r,set]=useState(entry.play)
  const [retry,repeat]=useState(entry.retry)
- function practice(snap){
-  history.pushState({route:'#drive',event:r.event,trial:snap?trialKey(snap):null},'','#drive')
+ function practice(snap,fromGame){
+  history.pushState({route:'#drive',event:r.event,...(fromGame||{trial:snap?trialKey(snap):null})},'','#drive')
   enter({tab:'Drive',play:r,game:false})
   repeat(snap||null);nav('Drive');window.scrollTo(0,0)
  }
@@ -168,7 +174,7 @@ function App(){
  <Index row={r} key={r.game_id} pick={go} close={()=>open(false)}/>
  <Viewer {...{row:r,idx,setIdx,selected,setSelected}}/>
  <Analysis openForecast={()=>{nav('Insights');setReport('Pre-snap')}} key={r.event} {...{row:r,idx,go,openFile,openPlayer,selected,setSelected}}/>
- </div>:<div className="workspace" key={tab}>{tab==='Drive'?<GameRoom key={entry.game?'game':'lab'} game={entry.game} setGame={game=>{
+ </div>:<div className="workspace" key={tab}>{tab==='Drive'?<GameRoom trial={(m,i)=>practice(trialFrom(m,i),{gameSeed:m.seed,snap:i})} key={entry.game?'game':'lab'} game={entry.game} setGame={game=>{
   const route=game?'#match':'#drive'
   history.replaceState({route,event:r.event},'',route)
   enter({play:r,tab:'Drive',game})

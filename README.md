@@ -1,0 +1,58 @@
+# Football God
+
+[Open Football God](https://football-god.vercel.app/) to study 49ers plays or play an original 11-on-11 game in the browser. The app opens your saved study automatically. On a fresh browser it starts with illustrated practice plays, ready to use.
+
+## Study film
+
+Use the folder button **Manage local study → Connect study** to open a compatible two-season charting ZIP. **Update study** validates a replacement before saving it. The archive stays in IndexedDB for this site and browser profile. It does not sync across devices. **Forget on this device** removes the browser copy and leaves the original file alone.
+
+| View | What to look for |
+| --- | --- |
+| Film room | Search with Cmd/Ctrl + K. Step through events with the left and right arrows. Choose **3D** to browse plays with sampled positions. |
+| Compare | Align two plays by phase or, when available, time from the snap. Open the comparison in a new tab to bookmark it. |
+| [Study coverage](https://football-god.vercel.app/#coverage) | Find partial reviews, missing footage and conflicting formation tags. |
+| [Pass rush](https://football-god.vercel.app/#rush) | Filter dropbacks, expand matched plays and save the selected log as JSON. |
+
+An indexed event can have a gamebook entry without any film review. The 3D study shows estimates at observed moments. Missing positions stay blank. A roster entry alone cannot establish participation, and a broadcast angle may leave assignments or intent unresolved.
+
+## Play
+
+Practice either side in [Drive Lab](https://football-god.vercel.app/#drive) or take Forge against Harbor in [Play a game](https://football-god.vercel.app/#match). The athletes and outcomes are fictional. A study play can supply the starting down, distance and field position. Harbor can use historical run tendencies when a study is connected.
+
+| Control | Action |
+| --- | --- |
+| Space | Snap, start a kick, pause a live play or advance after the whistle |
+| WASD, arrows or drag | Steer the active player |
+| 1–5 or tap a target | Throw to X, Slot, TE, Z or Back |
+| Q / E | Switch defenders / attack the ball |
+| P / C / M | Pause or resume / change camera / toggle the field map |
+| Stadium sound | Enable optional crowd and play sounds. Sound starts off and pauses during replay. |
+
+Choose one to three minutes per quarter before the first snap. An inbounds huddle uses 13 seconds, or three in hurry-up. Set aim and power for kicks. Kickoffs place the receiving team at its 30. Interceptions stop at the catch, and ties stand after four quarters.
+
+At the final whistle, select a possession to inspect its game log. **Practice snap** reopens a scrimmage play in Drive Lab with its starting spot, play call and defensive coverage. The inputs are yours to try again. Your final score stays saved.
+
+The browser saves one game after each whistle. Resume returns to the last saved result. Restart or rematch replaces the game. If storage fails, keep the tab open until saving recovers. Reloading can lose unsaved progress. Practice history stays separate, and alternate replays leave the original result intact.
+
+## Read the pass-rush comparison
+
+Season, offense, passer and down set the comparison pool. Splits narrow the summary and play list. The result filter narrows the log and export. Dropbacks include sacks and scrambles. Flagged plays, disputed events and invalid downs or distances are excluded. Incompletions and interceptions count as zero yards. Pressure and time to throw are available for 2025 only.
+
+Each play facing five or more rushers needs at least two four-man rushes with the same season, offense, passer, down, field zone and distance group. The two 20-yard lines divide the field into three zones. Use bands of 1–2, 3–6, 7–10 and 11+ yards or select **Exact yards to go**.
+
+For each qualifying play, subtract its four-man peers’ average yardage from its gain. The headline is the mean of those differences. A four-man play can serve several comparisons, so the weighted baseline can differ from the log’s simple average. The leave-one-game-out range shows sensitivity to game selection. Coverage and game context can still differ, so the comparison cannot establish cause.
+
+The charting and participation tables use FTN Data via nflverse under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
+
+## Run and verify
+
+Use Node.js 22.12 or newer and npm. From the repository root, run
+
+```sh
+cd football-god
+npm ci
+npm test
+npm run dev
+```
+
+`npm test` builds the public app and checks game rules, controls, storage, comparisons and sample isolation. Additional archive checks run when the local study is present. Vercel runs `npm run build` in the app directory. Keep private archives, exports and the optional `npm run study` build off public hosting.

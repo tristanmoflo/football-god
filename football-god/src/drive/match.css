@@ -23,7 +23,7 @@
 .periodSelect,.windGauge,.kickSlider{font-size:12px;justify-content:space-between;margin-bottom:12px}
 .kickSlider{flex-wrap:wrap;font-size:14px}
 .windGauge{margin:12px 0}
-.kickSlider input{accent-color:var(--lime);flex-basis:100%}
+.kickSlider input{height:32px;accent-color:var(--lime);flex-basis:100%}
 .scouting>div{background:#2f3b43;height:5px;margin:9px 0}
 .scouting i{display:block;height:100%;background:var(--lime)}
 .gameLog summary{font-size:16px;margin:8px 0}
@@ -48,3 +48,21 @@
 @media(max-width:700px){.matchColumns{grid-template-columns:1fr}.matchEnd{margin-top:10px}.driveHeader:has(.gameScore) .driveOptions{width:100%}.gameScore{flex:1}.gameScore em{margin-left:auto}.driveHeader:has(.gameScore){gap:5px}.matchFinalTop .gameScore{order:1;flex:1 0 100%}}
 @media(max-width:500px){.driveHeader:has(.gameScore) .leaveGame{padding-inline:6px;font-size:11px}.gameScore>*{padding:6px 5px}.clubScore{gap:5px;min-width:72px}.clubScore i{width:4px;height:15px}.clubScore b{font-size:18px}.gameScore{font-size:15px}.gameScore time{font-size:12px}.gameScore em{font-size:13px}.clubScore span{left:16px;font-size:8px}.driveHeader .playGame{font-size:15px;padding-inline:8px}}
 @media(max-width:374px){.gameScore em{display:none}.gameScore{justify-content:space-between}.gameScore .clubScore{flex:1}}
+.matchColumns p{color:#b4bdc5;font-size:13px;line-height:1.55;margin:9px 0 15px}
+.matchPlays button.link{justify-self:start;display:flex;align-items:center;gap:6px;margin-block:4px;padding-block:4px}
+.seriesScale,.seriesTitle,.seriesList button>div{display:flex;align-items:center}
+.seriesScale,.seriesTitle{justify-content:space-between}
+.seriesTitle+h3{margin-top:12px}
+.seriesScale,.seriesList button{font:500 11px var(--mono);color:#bac6cc}
+.seriesScale{padding:0 12px 4px}
+.seriesList{display:grid;gap:5px;margin-bottom:20px;max-height:430px;overflow:auto;scrollbar-gutter:stable}
+.seriesList button{display:block;--team:#fc7a7f;width:100%;text-align:left;background:#1f2429;border:1px solid #303940;border-radius:4px;padding:8px 12px}
+.seriesList button.visiting{--team:#86c9ff}
+.seriesList button:hover,.seriesList button[aria-pressed=true]{border-color:var(--lime);background:#212e24}
+.seriesList b{color:var(--team)}.seriesList strong{margin-left:auto;color:white;font:600 12px var(--sans,Inter,sans-serif);text-align:right}
+.seriesList button>div{gap:4px;flex-wrap:wrap}
+.fieldProgress{margin:6px 0;height:15px;position:relative;background:linear-gradient(90deg,transparent 49.8%,#76818a 49.8% 50.2%,transparent 50.2%),repeating-linear-gradient(90deg,#4a565f 0 1px,#101619 1px 10%)}
+.fieldProgress>*{position:absolute;height:55%;background:var(--team)}
+.fieldProgress b,.fieldProgress span{height:80%;background:white;width:2px;transform:translateX(-50%)}
+.fieldProgress b{height:8px;width:8px;border-radius:50%;background:var(--team);box-shadow:0 0 0 1px #0f1418}
+@media(max-width:700px){.seriesList{max-height:282px}.matchColumns>section{padding:12px}}

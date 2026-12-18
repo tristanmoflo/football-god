@@ -128,7 +128,7 @@ export default function Drive({row,go,blocked,retry,report,match,startGame,saved
     const {down,distance,spot}=s.verdict
     history(v=>v.concat([{...s.verdict,call:calls[s.concept].name,downAtSnap:line(s)}]))
     const seed=s.seed+1
-    load({down,distance,spot,seed,defend:s.defend,defender:s.startDefender,scheme:s.defend?s.scheme:seed%4,
+    load({down,distance,spot,seed,game:s.game,defend:s.defend,defender:s.startDefender,scheme:s.defend?s.scheme:seed%4,
       concept:s.defend?cpuCall(seed,down,distance):s.concept})
   }
   function hike(){
@@ -306,7 +306,7 @@ export default function Drive({row,go,blocked,retry,report,match,startGame,saved
             {shown.throw&&!fallback&&<button className="basic trace" aria-pressed={trace} onClick={()=>setTrace(v=>!v)}>Path</button>}
             <button className="basic" onClick={()=>replayAt(-1,false)}>End replay</button></>:<>
             {ready?<button className="driveSnap" onClick={hike}><Play size={16} fill="currentColor"/>{s.kick?s.defend?'Start kick':s.kick.kind==='Punt'?'Punt ball':'Kick ball':'Snap ball'} <kbd>Space</kbd></button>
-              :dead?<button className="driveSnap" onClick={advance}>{match?(match.after?.over?'Final score':match.after?.tryPlay?'Play try':finished.over?'Switch sides':'Next play'):finished.over?'New drive':'Next down'}<ArrowRight size={16}/></button>
+              :dead?<button className="driveSnap" onClick={advance}>{match?(match.after?.over?'Final score':match.after?.tryPlay?'Play try':match.after?.awayBall!==match.m.awayBall?'Switch sides':'Next play'):finished.over?'New drive':'Next down'}<ArrowRight size={16}/></button>
               :<button className="basic" title="Pause or resume play" onClick={pause}>{g.paused?<Play size={16}/>:<Pause size={16}/>}</button>}
             {!s.kick&&s.defend&&!dead?<DefenseControls s={s} choose={switchTo} onBreak={attack} paused={g.paused||!!s.contact}/>:!s.kick&&!s.defend&&!action.run&&(pass||ready)?<div className="driveTargets">{names.slice(1).map((name,i)=>
               <button key={name} disabled={!pass||g.paused} onClick={()=>target(i+1)}><b>{i+1}</b>{name}</button>)}</div>

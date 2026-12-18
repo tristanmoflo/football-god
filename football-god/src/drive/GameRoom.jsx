@@ -27,7 +27,7 @@ export default function GameRoom(props){
  if(!active)return <Drive key="lab" {...props} startGame={start} saved={m.records.length>0} final={m.over}/>
  if(m.over)return <>
    {!storage&&<p role="status">Browser storage unavailable. Keep this tab open to retain your final score.</p>}
-   <Final m={m} restart={restart} leave={leave}/>
+   <Final m={m} restart={restart} leave={leave} practice={index=>props.trial(m,index)}/>
  </>
  const match={m,after,config,model,quick,hurry,leave,storage,
    reset(){if(confirm('Start a new game and replace this score and game log? Your study and practice history will stay saved.')){restart();return true}return false},
