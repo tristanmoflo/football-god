@@ -112,7 +112,8 @@ const presets=[
  ['Saints · third down against Cover 1','2025-REG-02-086','2025-REG-02-117','shared'],
  ['Saints · Pearsall and Bourne over the middle','2025-REG-02-111','2025-REG-02-114','shared'],
  ['Miami and New Orleans · red zone scores against five','W02-073','2025-REG-02-108','shared'],
- ['Seattle and New Orleans · field goal setups','2025-REG-01-081','2025-REG-02-118','shared']
+ ['Seattle and New Orleans · field goal setups','2025-REG-01-081','2025-REG-02-118','shared'],
+ ['Saints · four shared linemen, quick out vs sack','2025-REG-02-075','2025-REG-02-022','shared']
 ].filter(([,a,b])=>[a,b].every(id=>enabled.has(id)))
 // Some cuts start at different points in the play. Open these pairs on
 // the first sample visible on both sides, leaving earlier frames seekable.

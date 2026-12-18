@@ -4,7 +4,7 @@ import {strFromU8,unzipSync} from 'fflate'
 import csv from 'papaparse'
 import {lineupsFor} from './src/lineups.js'
 import {collectDropbacks} from './src/pocket.js'
-import {lineRecords,groupLines,linePeers,matchedLines,lineSensitivity} from './src/lineStudy.js'
+import {lineRecords,groupLines,linePeers,matchedLines,lineSensitivity,lineFilm} from './src/lineStudy.js'
 
 const positions=['LT','LG','C','RG','RT','TE','WR','WR','WR','QB','RB']
 const offense=positions.map((position,i)=>({gsis_id:'p'+i,full_name:'Player '+i,jersey:String(50+i),side:'offense',team:'LAR',position}))
@@ -113,6 +113,15 @@ if(existsSync(zip)){
   assert.deepEqual(linePeers(g,units),peers)
   for(const h of peers){
    const match=matchedLines(g,h)
+   const clips=lineFilm(match)
+   assert.equal(clips.length,match.cells.reduce((n,{rows})=>n+rows.reduce((prod,list)=>prod*list.filter(d=>d.r.frames?.length).length,1),0))
+   for(const [i,pair] of clips.entries()){
+    const {left,right,contrast,index}=pair
+    assert(left.r.frames?.length&&right.r.frames?.length)
+    assert(match.cells[index].rows[0].includes(left)&&match.cells[index].rows[1].includes(right))
+    assert.equal(contrast,left.pressure!==right.pressure)
+    if(i&&contrast)assert(clips[i-1].contrast)
+   }
    if(!match.weight)continue
    paired++
    // Verify each play contributes min(1, other count / own count) to its unit.

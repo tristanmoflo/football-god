@@ -88,3 +88,8 @@
  .olEvidence button{white-space:nowrap}
  .olTools label,.olTools select{max-width:100%}
 }
+.olFilm{display:flex;align-items:flex-end;gap:8px 14px;flex-wrap:wrap;border-top:1px solid var(--line);margin:14px 0;padding-top:12px}
+.olFilm label{display:grid;min-width:0;gap:5px;flex:1 1 350px}
+.olFilm .basic{min-height:36px;color:var(--lime)}
+.olFilm>span{font-size:12px;align-self:center}
+.olFilm small{flex:1 0 100%;font-family:Inter,sans-serif}

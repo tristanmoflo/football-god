@@ -2,12 +2,12 @@ import React,{useState,useMemo,useRef,useLayoutEffect} from 'react'
 import {Download,ArrowUpRight,RotateCcw} from 'lucide-react'
 import {club,downText,label,download} from './data'
 import {lineDrops} from './lineData'
-import {groupLines,linePeers,matchedLines,lineSensitivity} from './lineStudy.js'
+import {groupLines,linePeers,matchedLines,lineSensitivity,lineFilm} from './lineStudy.js'
 import {useReportHistory} from './reportHistory'
 import './lineStudy.css'
 
 const start={team:'SF',year:'',rush:'',player:'',unit:'',other:'',filter:'All',side:'Both',cell:'',details:false,limit:40}
-const clear={filter:'All',side:'Both',cell:'',details:false,limit:40}
+const clear={focus:null,film:'',filter:'All',side:'Both',cell:'',details:false,limit:40}
 const count=(n,label)=>n+' '+label+(n===1?'':'s')
 const pct=n=>n==null?'—':(100*n).toFixed(1)+'%'
 const gap=n=>n==null?'—':(n>0?'+':'')+(100*n).toFixed(1)+' pp'
@@ -20,6 +20,30 @@ const method='Same team, season, passer, down, distance band (1–2, 3–6, 7–
 const filters={All:()=>true,Pressure:d=>d.pressure===true,Sacks:d=>d.taken,'3D':d=>d.r.frames?.length,'No tag':d=>d.pressure==null}
 function Pick({title,value,change,children}){
  return <label>{title}<select aria-label={title} value={value} onChange={e=>change(e.target.value)}>{children}</select></label>
+}
+function FilmLinks({a,b,groups,match,q,update}){
+ const options=useMemo(()=>linePeers(a,groups).map(peer=>({peer,clips:lineFilm(peer===b?match:matchedLines(a,peer))})).filter(o=>o.clips.length),[a,b,groups,match])
+ if(!options.length)return null
+ const current=options.find(o=>o.peer===b)
+ if(!current){
+  const next=options[0]
+  return <div className="olFilm"><span>Unit A has matched film with another line.</span>
+   <button className="basic" onClick={()=>update({...clear,other:next.peer.unit})}>Compare with {different(next.peer,a).full_name} · {count(next.clips.length,'pair')}</button></div>
+ }
+ const {clips}=current
+ const key=({left,right})=>left.r.event+'/'+right.r.event
+ const target=q.film||q.focus?.join('/')
+ const clip=clips.find(v=>key(v)===target)||clips[0]
+ const {left,right}=clip
+ const desc=d=>d.r.event+' · '+(d.pressure?'Pressure':'Clean')+' · '+d.r.k
+ function select(v){update({...clear,film:v})}
+ return <div className="olFilm">
+  <Pick title="Matched film" value={key(clip)} change={select}>
+   {clips.map(c=><option key={key(c)} value={key(c)}>{desc(c.left)} vs {desc(c.right)}</option>)}
+  </Pick>
+  <a className="basic" href={'#compare/'+key(clip)+'/phase/0'}>Compare in 3D <ArrowUpRight size={15}/></a>
+  <small>{situation(left)} · {count(clips.length,'pair')} available. A play may appear in several pairs.</small>
+ </div>
 }
 function Unit({g,other,side}){
  const s=g.stats
@@ -103,6 +127,7 @@ export default function LineStudy({row,go,resume}){
       <span className="olBadge">{i?'B':'A'}</span><span className="olTrack"><i style={{width:pct(rate)}}/></span><strong>{pct(rate)}</strong><small>{count(match.n[i],'play')}</small></div>)}</div>
      <div className="olDelta"><b>A − B &nbsp; {gap(match.delta)}</b><span>{count(match.cells.length,'shared situation')} · {count(match.weight,'weighted drop')} per unit</span></div>
      <p>Leaving one game out at a time{match.sensitivity.valid?' gives a gap of '+gap(match.sensitivity.lo)+' to '+gap(match.sensitivity.hi)+'.':' removes all matches.'} {match.sensitivity.valid} of {match.sensitivity.games} omissions retained matches. This range measures sensitivity to the games included.</p></>:<p>No shared situations with enough data for a comparison.</p>}
+     <FilmLinks {...{a,b,groups,match,q,update}}/>
      <details open={q.details} onToggle={e=>{if(e.currentTarget.open!==q.details)update({details:e.currentTarget.open})}}><summary>How the comparison works</summary><p>{method} The gap is in percentage points (pp). Small samples can swing sharply.</p></details>
     </div>}
     <div className="olEvidence"><h3>Supporting plays <small>{plays.length} {plays.length===1?'play':'plays'}</small></h3>

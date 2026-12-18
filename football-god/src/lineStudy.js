@@ -74,3 +74,17 @@ export function lineSensitivity(a,b){
  const deltas=[...games].map(g=>matchedLines(a,b,g).delta).filter(v=>v!=null)
  return {games:games.size,valid:deltas.length,lo:deltas.length?Math.min(...deltas):null,hi:deltas.length?Math.max(...deltas):null}
 }
+
+// A viewer needs both mapped plays. Pair counts are navigation aids, not
+// additional observations for the pressure-rate estimator.
+export function lineFilm(match){
+ const pairs=[]
+ for(const [index,c] of match.cells.entries()){
+  const [a,b]=c.rows.map(side=>side.filter(d=>d.r.frames?.length))
+  for(const left of a)for(const right of b)pairs.push({left,right,index,
+   contrast:left.pressure!==right.pressure,
+   sameGame:left.r.game_id===right.r.game_id,
+   distance:Math.abs(left.r.dist-right.r.dist)})
+ }
+ return pairs.sort((a,b)=>b.contrast-a.contrast||b.sameGame-a.sameGame||a.distance-b.distance)
+}

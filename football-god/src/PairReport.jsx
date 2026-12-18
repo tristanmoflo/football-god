@@ -115,7 +115,7 @@ function LineLink({pair,openLine}){
    <div>{same?'':'A · '}{names(a)}</div>
    {!same&&<div>B · {names(b)}</div>}
   </div>
-  <button className="basic" onClick={()=>openLine({team:a.team,unit:a.unit,other:same?'':b.unit})}>{same?'Study this unit':'Compare units'}</button>
+  <button className="basic" onClick={()=>openLine({team:a.team,unit:a.unit,other:same?'':b.unit,focus:same?null:[a.r.event,b.r.event]})}>{same?'Study this unit':'Compare units'}</button>
  </div>
 }
 function PairReport({pair,openLine}){
