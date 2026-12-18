@@ -12,6 +12,8 @@ Use the folder button **Manage local study → Connect study** to open a compati
 | Compare | Align two plays by phase or, when available, time from the snap. Open the comparison in a new tab to bookmark it. |
 | [Study coverage](https://football-god.vercel.app/#coverage) | Find partial reviews, missing footage and conflicting formation tags. |
 | [Rematches](https://football-god.vercel.app/#rematches) | Compare two meetings, find repeated three-play sequences and test run predictions on later games. |
+| [Opponent scout](https://football-god.vercel.app/#scout) | Select an opponent, filter by game, score or down, inspect runs, throws and rush counts, then open a source play or launch a game. |
+| [Practice report](https://football-god.vercel.app/#practice) | Review your own snaps by call, coverage and ball carrier move. Retry any saved snap. |
 | [Pass rush](https://football-god.vercel.app/#rush) | Filter dropbacks, expand matched plays and save the selected log as JSON. |
 
 An indexed event can have a gamebook entry without any film review. The 3D study shows estimates at observed moments. Missing positions stay blank. A roster entry alone cannot establish participation, and a broadcast angle may leave assignments or intent unresolved.
@@ -25,13 +27,18 @@ Practice either side in [Drive Lab](https://football-god.vercel.app/#drive) or t
 | Space | Snap, start a kick, pause a live play or advance after the whistle |
 | WASD, arrows or drag | Steer the active player |
 | 1–5 or tap a target | Throw to X, Slot, TE, Z or Back |
+| J / K / L or tap a move | Cut to the offense’s left, burst forward or cut right. One move per carry. |
 | Q / E | Switch defenders / attack the ball |
 | P / C / M | Pause or resume / change camera / toggle the field map |
 | Stadium sound | Enable optional crowd and play sounds. Sound starts off and pauses during replay. |
 
 Ten plays use Doubles, Trips, Bunch and Pistol alignments. In Drive Lab, **Practice against** holds a defensive call fixed or rotates through six coverages. The practice report shows each call against its actual coverage. After a defensive snap, replay other coverages to see how the quarterback responds.
 
-When the study is connected, Harbor can use the rush-size distribution from SF dropbacks with four or more known rushers. The sample starts with the same down, distance band and field zone. With fewer than 24 examples, it broadens to down and distance, then down and finally the full pool. Six or more maps to Zero blitz. Coverage rotates separately and recent calls can change Harbor's response. Neither an assignment nor the result of a specific past play is copied into the simulation.
+After the whistle, **Broadcast** cuts between views of the recorded snap. Scrub or change angles to inspect the ball and first contact. When you used a move, **Decision review** also shows four simulated endings. They start at your input and use automatic steering thereafter. The practice report counts only your live snaps. Average yards after a move include any subsequent steering and contact, so they do not measure the effect of the move alone.
+
+With a connected study, choose a **Harbor profile** before the first snap. The selected opponent uses all of its meetings, even if you filtered the scouting report. Offensive play selection combines its run rate on similar downs and distances with 16 plays’ worth of estimates from other opponents. Run lanes and pass depth weight fictional plays. This is a retrospective practice setting. The separate forecast tests use earlier games only.
+
+For defense, Harbor samples rush counts of four or more against SF. It starts with the same down, distance band and field zone. With fewer than 24 examples, the sample broadens to down and distance, then down and finally all situations. Thin team samples use the full opponent pool. Six or more maps to Zero blitz. With at least eight recognized coverage tags on four-man rushes, the selected team can also shape the coverage mix. Recent calls can change Harbor’s response.
 
 Choose one to three minutes per quarter before the first snap. An inbounds huddle uses 13 seconds, or three in hurry-up. Set aim and power for kicks. Kickoffs place the receiving team at its 30. Interceptions stop at the catch, and ties stand after four quarters.
 

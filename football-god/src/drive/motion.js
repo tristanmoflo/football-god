@@ -54,6 +54,13 @@ export function movement(s,p,ball){
    collapse:(wrap||runner)?s.collapse||0:0,lean:s.contact?.side||1,
    strike:s.kick&&i===0?t-s.kick.start:undefined,holder:s.kick&&s.kick.kind!=='Punt'&&i===5}
  if(s.kick)return state
+ if(carrying&&s.skill&&s.phase==='carry'){
+   const u=clip((s.time-s.skill.from)/s.skill.duration)
+   const drive=sin(Math.PI*u)
+   const direction=s.skill.kind==='left'?-1:s.skill.kind==='right'?1:0
+   state.push=drive*(direction?.64:1)
+   state.plant=direction*drive*(1-.5*u)
+ }
  if(wrap){
    const other=s.players[s.carrier],dx=other.x-p.x,dz=other.z-p.z
    const blend=smooth((t-s.contact.from)/.17)

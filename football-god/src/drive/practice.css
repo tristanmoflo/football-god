@@ -16,6 +16,14 @@
 .matchMatrix button[aria-pressed=true]{border-color:var(--lime)}
 .practiceBand{grid-template-columns:108px 1fr auto;padding:6px 0}.practiceBand b,.practiceRow b{font-weight:600}
 .practiceBand strong{font:500 12px var(--mono);min-width:55px;text-align:right}
+.practiceMoves{margin-top:16px;padding-top:12px;border-top:1px solid #36434d}
+.practiceMoves table{width:100%;border-collapse:collapse;font:500 12px var(--mono)}
+.practiceMoves :is(th,td){padding:6px 0;text-align:right}
+.practiceMoves th{font:600 12px Inter,sans-serif}
+.practiceMoves th:first-child{text-align:left}
+.practiceMoves thead{color:#a6b8c5}
+.practiceMoves tbody tr{border-top:1px solid #303e48}
+.practiceMoves td:last-child,.practice small.practiceMove{color:#79cfff}
 .practiceMeter{height:8px;background:#2c3944;border-radius:1px;overflow:hidden}.practiceMeter i{display:block;height:100%;background:#79cfff}
 .practiceRow{grid-template-columns:1fr 1fr 1fr 1fr auto;border-top:1px solid #303e48;padding:10px 0;line-height:1.4}
 .practice .link{margin:9px 0;display:block}

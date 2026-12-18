@@ -1,4 +1,5 @@
 import {calls,names} from './engine.js'
+import {moves} from './branches.js'
 const key='football-god.practice.v1'
 import {shells,isDefender,playerCredit} from './defense.js'
 export {shells}
@@ -8,7 +9,10 @@ function valid(r){
   return r&&(r.scheme==null&&!r.defend||Number.isInteger(r.scheme)&&!!shells[r.scheme])&&(!r.defend||r.defend===true&&isDefender(r.defender))&&Number.isInteger(r.seed)&&r.seed>=0&&Number.isInteger(r.concept)&&!!calls[r.concept]&&
     Number.isInteger(r.down)&&r.down>=1&&r.down<=4&&r.spot>0&&r.spot<100&&r.distance>0&&r.distance<=100&&
     Number.isInteger(r.target)&&!!names[r.target]&&[r.spot,r.distance,r.gain,r.elapsed,r.seed].every(Number.isFinite)&&
-    [r.space,r.pressure,r.release].every(n=>r.target===0?n===null:Number.isFinite(n)&&n>=0)&&typeof r.play==='string'
+    [r.space,r.pressure,r.release].every(n=>r.target===0?n===null:Number.isFinite(n)&&n>=0)&&typeof r.play==='string'&&
+    (r.move==null||!r.defend&&moves.some(([kind])=>kind===r.move.kind)&&
+      Number.isFinite(r.move.from)&&r.move.from>=0&&r.move.from<=r.elapsed&&
+      (r.move.gain==null||Number.isFinite(r.move.gain)))
 }
 export function practiceLog(){
   if(!volatile)try{
@@ -23,7 +27,7 @@ function save(rows){
   return {rows,volatile}
 }
 export const clearLog=()=>save([])
-export function recordPractice(s){
+export function recordPractice(s,cutPoint){
   if(!s.verdict)return
   const {spot,distance,down,concept,seed,time,releaseInfo:f,verdict:v}=s
   // Save only simulation parameters and outcomes, never player identities,
@@ -33,7 +37,25 @@ export function recordPractice(s){
     first:v.first,td:v.touch,loss:v.turnover||v.downs||v.safety,interception:v.turnover,
     target:f?.target||0,release:f?.time??null,space:f?.space??null,pressure:f?.pressure??null,
     caught:s.catchTime!==null&&!!f}
+  if(s.skill&&!s.defend){
+    const {kind,from}=s.skill
+    // Measure field position from the actual input, including contact and
+    // subsequent steering. Never save the replay or infer a missing origin.
+    const x=cutPoint?.ball?.x
+    const gain=cutPoint?.time===from&&Number.isFinite(x)?v.spot-Math.max(0,Math.min(x,100)):null
+    row.move={kind,from,gain}
+  }
   if(valid(row))return save([...practiceLog().rows.slice(-199),row])
+}
+export function moveStats(rows){
+  return moves.flatMap(([kind,name])=>{
+    const sample=rows.filter(r=>!r.defend&&r.move?.kind===kind)
+    const n=sample.length
+    if(!n)return []
+    const avg=sample.reduce((sum,r)=>sum+r.gain,0)/n
+    const after=sample.every(r=>Number.isFinite(r.move.gain))?sample.reduce((sum,r)=>sum+r.move.gain,0)/n:null
+    return [{kind,name,n,avg,after}]
+  })
 }
 export function statsFor(rows){
   const n=rows.length

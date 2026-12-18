@@ -1,6 +1,7 @@
 import React,{useState} from 'react'
 import {Gamepad2,RotateCcw} from 'lucide-react'
-import {practiceLog,clearLog,statsFor,shells} from './practice'
+import {practiceLog,clearLog,statsFor,moveStats,shells} from './practice'
+import {moveLabel} from './branches'
 import {calls,names,PRESSURE_YARDS} from './engine'
 import './practice.css'
 
@@ -16,6 +17,20 @@ function Band({title,rows}){
    <div><b>{title}</b><small>{s.throws} throws · {s.interceptions} INT</small></div>
    <div className="practiceMeter"><i style={{width:100*s.completions/(s.throws||1)+'%'}}/></div>
    <strong>{ratio(s.completions,s.throws)}</strong>
+ </div>
+}
+function CarrierReport({rows}){
+ const summary=moveStats(rows)
+ if(!summary.length)return null
+ return <div className="practiceMoves">
+   <h2>Ball carrier moves</h2>
+   <p>Average yards for the full snap and from the moment you made the move to the whistle.</p>
+   <table aria-label="Ball carrier moves">
+    <thead><tr><th scope="col">Move</th><th scope="col">Snaps</th><th scope="col">Full snap</th><th scope="col">After move</th></tr></thead>
+    <tbody>{summary.map(({kind,name,n,avg,after})=><tr key={kind}>
+      <th scope="row">{name}</th><td>{n}</td><td>{signed(avg)}</td><td>{after==null?'—':signed(after)}</td>
+    </tr>)}</tbody>
+   </table>
  </div>
 }
 export default function Practice({start}){
@@ -71,6 +86,7 @@ export default function Practice({start}){
      <p>Completions by nearest defender to QB</p>
      <Band title={'Under '+PRESSURE_YARDS+' yd'} rows={throws.filter(r=>r.pressure<PRESSURE_YARDS)}/>
      <Band title={PRESSURE_YARDS+' yd or more'} rows={throws.filter(r=>r.pressure>=PRESSURE_YARDS)}/>
+     {!defending&&<CarrierReport rows={shown}/>}
     </section>
    </div>
    <section><h2>Snap history</h2><p>Retry any snap with the same down, field position, play call and defense.</p>
@@ -78,7 +94,9 @@ export default function Practice({start}){
     {shown.slice(-count).reverse().map((r,i)=><div className="practiceRow" key={i}>
      <div><b>{label(r)}</b><small>{r.spot<50?'Own ':'Opp '}{decimal(Math.min(r.spot,100-r.spot))}</small></div>
      <div>{calls[r.concept].name}<small>{shells[shell(r)]}</small></div>
-     <div>{r.target?names[r.target]+' · '+r.release.toFixed(2)+'s':calls[r.concept].run?'Handoff':'QB'}<small>{r.target?decimal(r.space)+' yd open':decimal(r.elapsed)+'s to whistle'}</small></div>
+     <div>{r.target?names[r.target]+' · '+r.release.toFixed(2)+'s':calls[r.concept].run?'Handoff':'QB'}<small>{r.target?decimal(r.space)+' yd open':decimal(r.elapsed)+'s to whistle'}</small>
+      {r.move&&<small className="practiceMove">{moveLabel(r.move.kind)} at {r.move.from.toFixed(2)}s</small>}
+     </div>
      <div><b>{r.play}</b><small>{defending&&!r.td&&r.credit?'You · '+r.credit:r.interception?(defending?'Takeaway':'Possession lost'):signed(r.gain)+' yd'}</small></div>
      <button className="basic" aria-description={[label(r),calls[r.concept].name,shells[shell(r)],r.play].join(', ')} onClick={()=>start(r)}><RotateCcw size={13}/>Retry</button>
     </div>)}

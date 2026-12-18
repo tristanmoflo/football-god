@@ -126,3 +126,6 @@
  .driveReplays:has(button:nth-child(4)){display:grid;grid-template-columns:repeat(2,1fr);gap:0 10px}
  .driveReplays button{margin-top:7px;padding-top:5px}
 }
+.runnerMoves button[aria-pressed=true]{border-color:#b9da7f;color:var(--lime);background:#25381e;opacity:1}
+.runnerBranches{margin-bottom:5px}
+@media(max-width:520px){.driveControls:has(.runnerMoves){gap:6px;flex-wrap:nowrap}.runnerMoves button{padding-inline:3px}.replayMoments button{min-width:0}}

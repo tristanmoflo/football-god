@@ -40,13 +40,16 @@ export function makeRig(group,pivot,root,torso,helmet,legs,arms,hip,section,clot
     const kick=state.strike
     const stretch=kick==null?0:clamp((kick+.09)/.17,0,1)*clamp((.55-kick)/.27,0,1)
     const wind=kick==null?0:clamp(1-Math.abs(kick+.22)/.19,0,1)
-    const height=state.holder?.56:mix(blocking?.77:.95-.053*set+(.035+.026*bob)*speed,wrap?.58:.519,collapse)
+    const {push=0,plant:cut=0}=state
+    const height=state.holder?.56:mix(blocking?.77:.95-.053*set+(.035+.026*bob)*speed,wrap?.58:.519,collapse)-push*.062
     pivot.position.y=pelvis.position.y=height
     pivot.rotation.z=blocking?-.72:passing?-.07:ready?-.35:-.13-speed*.12+.013*sin(t*4)
     pivot.rotation.y=(state.turn||0)-.15*speed*sin(stride)+.42*(state.windup||0)-.4*(state.follow||0)*(1-(state.follow||0))*4
     if(state.snap)pivot.rotation.z=mix(pivot.rotation.z,-1.27,state.snap)
     pivot.rotation.z=mix(pivot.rotation.z,wrap?-1.03:-.88,collapse)
-    pivot.rotation.x=collapse*lean*(wrap?.22:-.33)
+    pivot.rotation.x=collapse*lean*(wrap?.22:-.33)+.34*cut
+    pivot.rotation.z-=.19*push
+    pivot.rotation.y-=.26*cut
     if(state.holder)pivot.rotation.z=-.42
     if(stretch)pivot.rotation.z+=stretch*.43
     const reach=(receiving||0)*(1-collapse)
@@ -62,7 +65,7 @@ export function makeRig(group,pivot,root,torso,helmet,legs,arms,hip,section,clot
       const pitch=mix(-speed*flex*(1.15-.95*flight),trailing?-1.18:-.035,collapse)
       const swing=i===1?stretch:0
       const dx=state.holder?(i===0?-.69:.41):mix(mix(mix(x,.15*side,set),trailing?-.71:.38,collapse),.91,swing)-(i===1?.59*wind:0)
-      const dz=(.025+.075*set+(blocking?.1:0))*side
+      const dz=(.025+.075*set+(blocking?.1:0)+Math.max(0,-side*cut)*.13)*side
       const lift=flex*(.085+.43*speed)*(1.57-1.08*flight)*Math.min(1,pace/1.25)
       const dy=height-.098-lift*(1-collapse)-(trailing?.185:.01)*collapse-swing*.76-(i===1?.4*wind:0)
       const length=clamp(hypot(dx,dy,dz),.18,.98)

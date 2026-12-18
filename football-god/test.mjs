@@ -110,6 +110,8 @@ if(existsSync(path)){
 console.log('Public build and sample isolation passed')
 
 import './test-drive.mjs'
+import './test-cuts.mjs'
+import './test-branches.mjs'
 
 import './test-defense.mjs'
 

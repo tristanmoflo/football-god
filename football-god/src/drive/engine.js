@@ -1,6 +1,8 @@
 import {tickKick} from './kick.js'
 import {wrap,settle} from './contact.js'
 import {shells,readField,isDefender} from './defense.js'
+import {carryIntent} from './cuts.js'
+export {skillMove} from './cuts.js'
 // An original, fictional scrimmage. Units are yards and seconds.
 // The only study inputs are the situation (spot, down and distance).
 const clamp = (x,a,b) => Math.max(a,Math.min(x,b))
@@ -62,7 +64,7 @@ export function makeSnap({spot=25,down=1,distance=10,concept=0,seed=1,defend=fal
   return {spot,down,distance:Math.min(distance,100-spot),concept,seed,shell,players,paths,
     defend,game,scheme,defender,startDefender:defender,burst:0,cooldown:0,chaser:-1,
     time:0,phase:'ready',ball:{x:spot,y:.14,z:0},carrier:0,throw:null,target:0,verdict:null,
-    catchTime:null,drop:0,releaseInfo:null,active:0,step:0}
+    catchTime:null,drop:0,releaseInfo:null,active:0,step:0,skill:null}
 }
 export function snap(s){
   if(s.phase!=='ready')return false
@@ -328,16 +330,8 @@ function offense(s,p,dt,control){
     return move(p,s.spot+depth,local*(block?1.55:1.76)+(block?(local<0?-.75:1.36):0),dt,4,12,0)
   }
   if(s.phase==='carry'&&s.carrier===p.i){
-    if(p.i===5&&call.lane&&!control.x&&!control.z&&t<2.8){
-      // Leave space for a human cut. Releasing the stick resumes the aiming point ahead.
-      const z=call.lane===1?9.8:-3.12
-      const x=call.lane===1?s.spot+2.9:s.spot+.6
-      return move(p,Math.max(x,p.x+2.5),z,dt,p.top*.94,18)
-    }
-    const dz=clamp(control.z||(p.i===5&&s.time<1.04&&call.run&&!call.lane?-.15:0),-1,1)
-    const dx=clamp(control.x??(s.time-s.catchTime<.45?.7:1),-.7,1)
-    const catching=s.throw&&s.time-s.catchTime<.28
-    return move(p,p.x+dx*8,p.z+dz*8,dt,catching?4.7:p.top*.935,17)
+    const {x,z,pace,acceleration}=carryIntent(s,p,control,call)
+    return move(p,x,z,dt,pace,acceleration)
   }
   if(p.i===0){
     const x=control.x||0,z=control.z||0

@@ -39,12 +39,13 @@ export function Radar({state:s,frames,end}){
   </svg>
 }
 
-export function ReplayMoments({frames,index,jump}){
-  const moments=[
+export function ReplayMoments({frames,index,jump,branch}){
+  const moments=branch?[[branch,()=>frames[0].time]]:[
     ['Kick',f=>f.kick&&f.time>=f.kick.start?f.kick.start:null],['Fake',f=>f.phase==='fake'&&f.time>=.63?.63:null],['Release',f=>f.throw?.t],['Handoff',f=>!f.throw&&f.carrier===5?f.catchTime:null],
-    ['Catch',f=>f.throw?f.catchTime:null],['Contact',f=>f.contact?.from],
-    ['Whistle',f=>f.verdict?.time]
+    ['Catch',f=>f.throw?f.catchTime:null],['Move',f=>f.skill?.from]
   ]
+  moments.push(['Contact',f=>f.contact?.from],
+    ['Whistle',f=>f.verdict?.time])
   return <div className="replayMoments" role="group" aria-label="Replay moments">
     {moments.map(([name,when])=>{
       const i=frames.findIndex(f=>when(f)!=null)
